@@ -1,32 +1,4 @@
-import {
-  Banknote,
-  Bitcoin,
-  Calendar,
-  ChartBar,
-  CheckSquare,
-  ContactRound,
-  Fingerprint,
-  FolderOpen,
-  Forklift,
-  Gauge,
-  GraduationCap,
-  HeartPulse,
-  Kanban,
-  LayoutDashboard,
-  ListTodo,
-  Lock,
-  type LucideIcon,
-  Mail,
-  MessageSquare,
-  Package,
-  ReceiptText,
-  ScanBarcode,
-  Server,
-  ShoppingBag,
-  SquareArrowUpRight,
-  UserRound,
-  Users,
-} from "lucide-react";
+import { Banknote, CalendarDays, ChartBar, ClipboardCheck, ContactRound, FileText, LayoutDashboard, Settings2, UserRound, Users, Wallet, Clock3, BriefcaseBusiness, type LucideIcon } from "lucide-react";
 
 export type NavBadge = "new" | "updated" | "soon";
 
@@ -66,203 +38,28 @@ export interface NavGroup {
   items: NavMainItem[];
 }
 
+
 export const sidebarItems: NavGroup[] = [
-  {
-    id: 1,
-    label: "Dashboards",
-    items: [
-      {
-        id: "default",
-        title: "Default",
-        url: "/dashboard/default",
-        icon: LayoutDashboard,
-      },
-      {
-        id: "crm",
-        title: "CRM",
-        url: "/dashboard/crm",
-        icon: ChartBar,
-      },
-      {
-        id: "finance",
-        title: "Finance",
-        url: "/dashboard/finance",
-        icon: Banknote,
-      },
-      {
-        id: "analytics",
-        title: "Analytics",
-        url: "/dashboard/analytics",
-        icon: Gauge,
-      },
-      {
-        id: "productivity",
-        title: "Productivity",
-        url: "/dashboard/productivity",
-        icon: ListTodo,
-      },
-      {
-        id: "ecommerce",
-        title: "E-commerce",
-        url: "/dashboard/ecommerce",
-        icon: ShoppingBag,
-      },
-      {
-        id: "academy",
-        title: "Academy",
-        url: "/dashboard/academy",
-        icon: GraduationCap,
-      },
-      {
-        id: "logistics",
-        title: "Logistics",
-        url: "/dashboard/logistics",
-        icon: Forklift,
-      },
-      {
-        id: "infrastructure",
-        title: "Infrastructure",
-        url: "/dashboard/infrastructure",
-        icon: Server,
-      },
-      {
-        id: "file-manager",
-        title: "File Manager",
-        url: "/dashboard/file-manager",
-        icon: FolderOpen,
-      },
-      {
-        id: "patient-monitoring",
-        title: "Patient Monitoring",
-        url: "/dashboard/patient-monitoring",
-        icon: HeartPulse,
-      },
-      {
-        id: "crypto",
-        title: "Crypto",
-        url: "/dashboard/crypto",
-        icon: Bitcoin,
-      },
-      {
-        id: "pos",
-        title: "POS",
-        url: "/dashboard/pos",
-        icon: ScanBarcode,
-        badge: "new",
-      },
-      {
-        id: "hr",
-        title: "HR",
-        url: "/dashboard/hr",
-        icon: ContactRound,
-      },
-    ],
-  },
-  {
-    id: 2,
-    label: "Pages",
-    items: [
-      {
-        id: "products",
-        title: "Products",
-        url: "/dashboard/products",
-        icon: Package,
-      },
-      {
-        id: "email",
-        title: "Email",
-        url: "/dashboard/mail",
-        icon: Mail,
-      },
-      {
-        id: "chat",
-        title: "Chat",
-        url: "/dashboard/chat",
-        icon: MessageSquare,
-      },
-      {
-        id: "calendar",
-        title: "Calendar",
-        url: "/dashboard/calendar",
-        icon: Calendar,
-      },
-      {
-        id: "kanban",
-        title: "Kanban",
-        url: "/dashboard/kanban",
-        icon: Kanban,
-      },
-      {
-        id: "tasks",
-        title: "Tasks",
-        url: "/dashboard/tasks",
-        icon: CheckSquare,
-      },
-      {
-        id: "invoice",
-        title: "Invoice",
-        url: "/dashboard/invoice",
-        icon: ReceiptText,
-      },
-      {
-        id: "profile",
-        title: "Profile",
-        url: "/dashboard/profile",
-        icon: UserRound,
-      },
-      {
-        id: "users",
-        title: "Users",
-        url: "/dashboard/users",
-        icon: Users,
-      },
-      {
-        id: "roles",
-        title: "Roles",
-        url: "/dashboard/roles",
-        icon: Lock,
-      },
-      {
-        id: "authentication",
-        title: "Authentication",
-        icon: Fingerprint,
-        subItems: [
-          { id: "auth-login-v1", title: "Login v1", url: "/auth/v1/login", newTab: true },
-          { id: "auth-login-v2", title: "Login v2", url: "/auth/v2/login", newTab: true },
-          { id: "auth-register-v1", title: "Register v1", url: "/auth/v1/register", newTab: true },
-          { id: "auth-register-v2", title: "Register v2", url: "/auth/v2/register", newTab: true },
-        ],
-      },
-    ],
-  },
-  {
-    id: 3,
-    label: "Legacy",
-    items: [
-      {
-        id: "legacy-dashboards",
-        title: "Dashboards",
-        subItems: [
-          { id: "legacy-default", title: "Default V1", url: "/dashboard/default-v1" },
-          { id: "legacy-crm", title: "CRM V1", url: "/dashboard/crm-v1" },
-          { id: "legacy-finance", title: "Finance V1", url: "/dashboard/finance-v1" },
-          { id: "legacy-analytics", title: "Analytics V1", url: "/dashboard/analytics-v1" },
-        ],
-      },
-    ],
-  },
-  {
-    id: 4,
-    label: "Misc",
-    items: [
-      {
-        id: "others",
-        title: "Others",
-        url: "/dashboard/coming-soon",
-        icon: SquareArrowUpRight,
-        badge: "soon",
-        disabled: true,
-      },
-    ],
-  },
+ { id: 1, label: "WORKSPACE", items: [
+  { id: "overview", title: "Overview", url: "/dashboard/hr", icon: LayoutDashboard },
+  { id: "employees", title: "Employees", url: "/dashboard/hr/employees", icon: Users },
+  { id: "attendance", title: "Attendance", url: "/dashboard/hr/attendance", icon: Clock3 },
+  { id: "shifts", title: "Shifts & timesheets", url: "/dashboard/hr/shifts", icon: CalendarDays },
+  { id: "leave", title: "Leave & absence", url: "/dashboard/hr/leave", icon: BriefcaseBusiness },
+ ]},
+ { id: 2, label: "PAY & BENEFITS", items: [
+  { id: "payroll", title: "Payroll", url: "/dashboard/hr/payroll", icon: Wallet },
+  { id: "wages", title: "Pay rates", url: "/dashboard/hr/pay-rates", icon: Banknote },
+  { id: "expenses", title: "Expenses", url: "/dashboard/hr/expenses", icon: FileText },
+ ]},
+ { id: 3, label: "PEOPLE & COMPLIANCE", items: [
+  { id: "recruitment", title: "Recruitment", url: "/dashboard/hr/recruitment", icon: ContactRound },
+  { id: "documents", title: "Documents & contracts", url: "/dashboard/hr/documents", icon: FileText },
+  { id: "policies", title: "UK HR policies", url: "/dashboard/hr/policies", icon: ClipboardCheck },
+  { id: "reports", title: "Reports", url: "/dashboard/hr/reports", icon: ChartBar },
+ ]},
+ { id: 4, label: "ADMINISTRATION", items: [
+  { id: "settings", title: "Company settings", url: "/dashboard/hr/settings", icon: Settings2 },
+  { id: "users", title: "Access & roles", url: "/dashboard/hr/access", icon: UserRound },
+ ]},
 ];
