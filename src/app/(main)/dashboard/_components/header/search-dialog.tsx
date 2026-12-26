@@ -35,7 +35,7 @@ type SearchItem = {
 
 function getSearchItems(role: OrgRole): SearchItem[] {
   return getSidebarItems(getPermissions(role)).flatMap(({ items }) =>
-    items.flatMap((item) => {
+    items.flatMap((item): SearchItem[] => {
       if (item.subItems)
         return item.subItems.map((sub) => ({ ...sub, group: item.title, label: sub.title, icon: item.icon }));
       return [{ ...item, group: "Start", label: item.title }];
