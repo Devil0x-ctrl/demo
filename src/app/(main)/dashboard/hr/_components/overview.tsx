@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
+import { getServiceReviews } from "@/lib/hr/employer-check";
 import { formatDate, formatMoneyWhole, formatTime, startOfWeek, toDateKey, todayKey } from "@/lib/hr/format";
 import {
   approvedLeaveBetween,
@@ -27,10 +28,26 @@ import {
   timesheetHours,
 } from "@/lib/hr/metrics";
 
+import { GettingStarted } from "./getting-started";
 import { HrCharts } from "./hr-charts";
 import { useHr } from "./hr-provider";
 import { EmptyState, PageHeader, StatGrid } from "./page-kit";
 import { usePeople } from "./use-people";
+
+const QUICK_ACTIONS = [
+  { label: "Request leave", href: "/dashboard/hr/leave", icon: CalendarDays },
+  { label: "Clock in or record hours", href: "/dashboard/hr/attendance", icon: Clock3 },
+  { label: "Claim an expense", href: "/dashboard/hr/expenses", icon: PoundSterling },
+  { label: "See the rota", href: "/dashboard/hr/rota", icon: Users },
+];
+
+function greeting() {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(),
+  );
+  if (hour < 12) return "Good morning";
+  return hour < 18 ? "Good afternoon" : "Good evening";
+}
 
 export function Overview() {
   const { workspace, data, can } = useHr();
@@ -41,6 +58,16 @@ export function Overview() {
   const attention = can.review
     ? getAttentionItems(data).filter((item) => can.manageHr || !item.id.startsWith("rtw"))
     : [];
+  const reviewsDue = can.manageHr ? getServiceReviews(data).filter(({ daysLeft }) => daysLeft <= 30).length : 0;
+  if (reviewsDue > 0) {
+    attention.unshift({
+      id: "six-month-reviews",
+      title: `${reviewsDue} six-month ${reviewsDue === 1 ? "review" : "reviews"} due`,
+      detail: "UK employer check",
+      href: "/dashboard/hr/employer-check",
+      urgent: true,
+    });
+  }
   const todayShifts = data.shifts
     .filter((shift) => shift.status === "published" && toDateKey(new Date(shift.starts_at)) === today)
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
@@ -56,8 +83,8 @@ export function Overview() {
     <>
       <PageHeader
         section={`${workspace.organisation.name} · ${formatDate(today)}`}
-        title="People overview"
-        description="Your workforce, time, pay and compliance in one place."
+        title={`${greeting()}${workspace.mode === "live" ? `, ${workspace.user.name.split(" ")[0]}` : ""}`}
+        description={can.review ? "Here is what needs you today." : "What would you like to do?"}
       >
         <Link className={cn(buttonVariants({ variant: "outline" }))} href="/dashboard/hr/ai-workspace">
           <BrainCircuit data-icon="inline-start" />
@@ -68,6 +95,17 @@ export function Overview() {
           {can.manageHr ? "Employees" : "Request leave"}
         </Link>
       </PageHeader>
+
+      <nav aria-label="Quick actions" className="flex flex-wrap gap-2">
+        {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
+          <Link key={href} className={cn(buttonVariants({ variant: "outline" }))} href={href}>
+            <Icon data-icon="inline-start" />
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      {can.manageHr && <GettingStarted />}
 
       <StatGrid
         stats={[

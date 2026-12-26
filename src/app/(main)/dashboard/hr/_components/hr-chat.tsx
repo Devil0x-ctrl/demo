@@ -46,6 +46,7 @@ const TOOL_LABELS: Record<string, string> = {
   getWorkforceReport: "Read workforce figures",
   getHoursAndCover: "Checked hours and cover",
   getRightToWork: "Checked right-to-work dates",
+  getEmployerCheck: "Ran the UK employer check",
   getPay: "Checked pay rates",
   calculatePayReview: "Calculated pay review",
 };

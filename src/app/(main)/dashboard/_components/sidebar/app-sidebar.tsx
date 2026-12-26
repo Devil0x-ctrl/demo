@@ -15,13 +15,19 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { APP_CONFIG } from "@/config/app-config";
-import { sidebarItems } from "@/navigation/sidebar/sidebar-items";
+import { getPermissions } from "@/lib/hr/permissions";
+import type { OrgRole } from "@/lib/hr/types";
+import { getSidebarItems } from "@/navigation/sidebar/sidebar-items";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 
 import { NavMain } from "./nav-main";
 import { type Account, NavUser } from "./nav-user";
 
-export function AppSidebar({ account, ...props }: React.ComponentProps<typeof Sidebar> & { account: Account }) {
+export function AppSidebar({
+  account,
+  role,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & { account: Account; role: OrgRole }) {
   const { sidebarVariant, sidebarCollapsible, isSynced } = usePreferencesStore(
     useShallow((s) => ({
       sidebarVariant: s.values.sidebar_variant,
@@ -46,7 +52,7 @@ export function AppSidebar({ account, ...props }: React.ComponentProps<typeof Si
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={sidebarItems} />
+        <NavMain items={getSidebarItems(getPermissions(role))} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={account} />

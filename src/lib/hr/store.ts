@@ -24,7 +24,7 @@ export interface HrStore {
 
 export type OrganisationChanges = Partial<Omit<Organisation, "id">>;
 
-const DEMO_KEY = "hr-workspace-demo-v1";
+const DEMO_KEY = "hr-workspace-demo-v2";
 const DEMO_ORGANISATION_KEY = "hr-workspace-demo-organisation-v1";
 const PAGE_SIZE = 1000;
 

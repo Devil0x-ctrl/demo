@@ -159,6 +159,8 @@ function NavItem({ item, isItemActive, isSubItemActive, isSubmenuOpen }: NavItem
 
   return (
     <NavCollapsibleItem
+      // Starts fresh when the current page moves in or out of this section, so the section opens.
+      key={String(isSubmenuOpen(item))}
       item={item}
       isActive={isItemActive(item)}
       defaultOpen={isSubmenuOpen(item)}

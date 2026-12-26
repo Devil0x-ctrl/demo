@@ -33,7 +33,7 @@ const PEOPLE: Person[] = [
   ["Mia", "Evans", "Finance Assistant", "Finance", 400, 27500, null],
   ["James", "Wilson", "Warehouse Supervisor", "Operations", 1900, 36200, null],
   ["Priya", "Shah", "Store Manager", "Retail", 1320, 38900, null],
-  ["Daniel", "Hughes", "Delivery Driver", "Operations", 145, null, 14.1],
+  ["Daniel", "Hughes", "Delivery Driver", "Operations", 165, null, 14.1],
   ["Sofia", "Rossi", "Retail Assistant", "Retail", 96, null, 12.9],
   ["Ethan", "Clarke", "Warehouse Associate", "Operations", 48, null, 13.6],
   ["Grace", "Okafor", "Recruitment Adviser", "People", 260, 31400, null],
@@ -62,7 +62,7 @@ export function createDemoData(): HrData {
     job_title: title,
     location:
       department === "Operations" ? "Warehouse" : department === "Retail" ? "High Street store" : "London office",
-    employment_status: daysEmployed < 90 ? "probation" : "active",
+    employment_status: daysEmployed < 180 ? "probation" : "active",
     manager_employee_id: managers[department] === index ? null : employeeId(managers[department]),
   }));
   employees.push({

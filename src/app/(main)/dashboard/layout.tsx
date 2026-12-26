@@ -7,6 +7,8 @@ import { cn } from "cn";
 import { AppSidebar } from "@/app/(main)/dashboard/_components/sidebar/app-sidebar";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { DEMO_WORKSPACE } from "@/lib/hr/demo-data";
+import { getLiveWorkspace } from "@/lib/hr/workspace";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getPreference } from "@/server/server-actions";
@@ -16,16 +18,16 @@ import { SearchDialog } from "./_components/header/search-dialog";
 import { ThemeSwitcher } from "./_components/header/theme-switcher";
 
 async function getAccount() {
-  if (!isSupabaseConfigured()) return { name: "Demo user", email: "Sample workspace", avatar: "", canSignOut: false };
-  const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.auth.getClaims();
-  const email = data?.claims.email ?? "";
-  const fullName: unknown = data?.claims.user_metadata?.full_name;
+  const workspace = isSupabaseConfigured()
+    ? await getLiveWorkspace(await createSupabaseServerClient())
+    : DEMO_WORKSPACE;
   return {
-    name: typeof fullName === "string" && fullName ? fullName : email || "Account",
-    email,
+    name: workspace?.user.name ?? "Account",
+    email: workspace?.user.email ?? "",
     avatar: "",
-    canSignOut: true,
+    canSignOut: isSupabaseConfigured(),
+    // Someone who has not joined a company yet gets the smallest menu.
+    role: workspace?.role ?? ("employee" as const),
   };
 }
 
@@ -47,7 +49,7 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
         } as React.CSSProperties
       }
     >
-      <AppSidebar account={account} variant={variant} collapsible={collapsible} />
+      <AppSidebar account={account} role={account.role} variant={variant} collapsible={collapsible} />
       <SidebarInset
         className={cn(
           "[html[data-content-layout=centered]_&>*]:mx-auto",
@@ -72,7 +74,7 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
                 orientation="vertical"
                 className="mx-2 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center"
               />
-              <SearchDialog />
+              <SearchDialog role={account.role} />
             </div>
             <div className="flex items-center gap-2">
               <LayoutControls />
