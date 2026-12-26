@@ -76,7 +76,8 @@ export default function RotaPage() {
   setShifts(old => [...old, { ...form, id: "MAN-" + Date.now(), status: "Draft" }]); setFormOpen(false); setNotice("Shift added as a draft. Publish it when you're ready.");
  };
  const clockAction = () => { const next = !clockedIn; const time = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); setClockedIn(next); setClockTime(time); setNotice(next ? "Clocked in at " + time + " (demo record)." : "Clocked out at " + time + " (demo record)."); };
- const approveLeave = (id: string) => setLeave(old => old.map(x => x.id === id ? { ...x, status: "Approved" } : x));\n const requestLeave = () => { if (!leaveForm.date || !leaveForm.reason.trim()) return; setLeave(old => [...old, { ...leaveForm, id: "L-" + Date.now(), status: "Pending" }]); setLeaveFormOpen(false); setNotice("Leave request submitted for review (demo)."); };
+ const approveLeave = (id: string) => setLeave(old => old.map(x => x.id === id ? { ...x, status: "Approved" } : x));
+ const requestLeave = () => { if (!leaveForm.date || !leaveForm.reason.trim()) return; setLeave(old => [...old, { ...leaveForm, id: "L-" + Date.now(), status: "Pending" }]); setLeaveFormOpen(false); setNotice("Leave request submitted for review (demo)."); };
  const exportRota = () => {
   const rows = [["Date","Employee","Role","Start","Finish","Status"], ...weekShifts.map(s => [s.date,s.employee,s.role,s.start,s.end,s.status])];
   const csv = rows.map(r => r.map(v => '"' + v.replaceAll('"','""') + '"').join(",")).join("\n");
