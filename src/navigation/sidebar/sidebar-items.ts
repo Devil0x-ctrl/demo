@@ -39,6 +39,7 @@ export interface NavGroup {
 }
 
 
+
 export const sidebarItems: NavGroup[] = [
  { id: 1, label: "WORKSPACE", items: [
   { id: "overview", title: "Overview", url: "/dashboard/hr", icon: LayoutDashboard },
