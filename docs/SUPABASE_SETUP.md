@@ -1,63 +1,63 @@
 # Supabase setup — HR SaaS UK
 
-## Status
+## Current status
 
-The repository contains the first database migration and environment-variable template. No Supabase project has been created or connected yet. Do not add real employee data until authentication, tenant isolation, backups and access controls have been verified.
+The repository now includes an initial PostgreSQL schema, tenant-scoped Row Level Security policies, an organisation onboarding RPC, and an environment template. It is prepared for a new Supabase project but is not connected to one yet. No live employee data should be entered until the authentication and access-control tests are complete.
 
 ## 1. Create the project
 
-1. Create a new project in the Supabase dashboard.
-2. Name it `hr-saas-uk`.
-3. Choose a strong database password and store it in a password manager.
-4. Select a region appropriate for your organisation's data residency and contractual requirements. For a UK-focused service, review available UK/EU regions and the applicable data-processing terms before choosing.
-5. Wait for the database to finish provisioning.
+1. Create a new project in the Supabase dashboard and name it `hr-saas-uk`.
+2. Set a strong database password and store it in a password manager.
+3. Choose a region after reviewing available UK/EU hosting regions, data-processing terms and your residency requirements.
+4. Wait for provisioning to finish.
 
-## 2. Apply the schema
+## 2. Apply the database migration
 
-Open **SQL Editor** in the new project and run the migration:
+Open **SQL Editor** and run:
 
 `supabase/migrations/202612260001_initial_hr_schema.sql`
 
-The migration creates organisation membership, employee, contract, shift, timesheet, leave, pay-rate, pay-run, document, candidate and audit-log tables. Row Level Security is enabled on each application table. The organisation-creation RPC creates the first owner membership for the authenticated user.
+It creates profiles, organisations, memberships, employees, contracts, shifts, timesheets, leave types and requests, pay rates, pay runs, documents, candidates and audit logs. RLS is enabled on every application table. New auth users receive a profile row. The `create_organisation` RPC creates an organisation and assigns the signed-in user as its first owner.
 
-Review the migration in a non-production project first. In particular, test that a user in Organisation A cannot read or mutate Organisation B records.
+Run this in a new development project first. Test two users in two organisations and verify that neither can read or modify the other's records.
 
-## 3. Add local environment variables
+## 3. Configure local environment
 
-Copy `.env.example` to `.env.local`, then enter the project URL and publishable/anon key from **Project Settings → API**:
+Copy `.env.example` to `.env.local` and enter the Project URL and publishable key from **Project Settings → API**:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 
-Never commit `.env.local`. Never put a service-role key in a `NEXT_PUBLIC_*` variable or client-side code.
+The configuration helper accepts the legacy anon key during transition. Never commit `.env.local`. Never expose a service-role key in browser code or a `NEXT_PUBLIC_*` variable.
 
-## 4. Add Vercel environment variables
+## 4. Configure Vercel
 
-In Vercel → Project → Settings → Environment Variables, add the same two values to Development, Preview and Production as appropriate. Keep separate Supabase projects for development/staging and production when possible. Redeploy after setting variables.
+In Vercel → Project → Settings → Environment Variables, add the same public URL and publishable key for the appropriate Development, Preview and Production environments. Prefer separate Supabase projects for development/staging and production. Redeploy after adding environment variables.
 
-## 5. Authentication integration
+## 5. Authentication integration still required
 
-The existing login and registration forms are still template forms and are not connected to Supabase. The next implementation step is to add the supported Supabase SSR client packages, wire the auth forms to server actions, add session refresh through the Next.js request proxy, and protect dashboard routes. Do not treat the current demo login as secure authentication.
-
-After registration, the authenticated user should create an organisation through `rpc('create_organisation', { org_name })`; do not allow the browser to assign itself an owner role by inserting a membership directly.
-
-## 6. Security and compliance checklist
-
-- Enable email confirmation and configure the production email sender.
-- Configure password reset and account recovery URLs.
-- Verify RLS isolation with at least two test organisations and users.
-- Use private Storage buckets and signed URLs for employee documents.
-- Define retention and deletion rules before uploading employee documents.
-- Restrict access to payroll and contract information by role.
-- Add audit events for changes to employee, contract, leave and payroll records.
-- Configure backups and test restoration.
-- Review UK GDPR, the Data Protection Act 2018, ICO employment-record guidance and data-processing agreements.
-- Do not use this schema as a payroll calculator or HMRC RTI filing engine. Statutory calculations and submissions need a separately validated payroll implementation or compliant provider.
-
-## 7. Install the application SDK
-
-When implementing the client integration, add the current supported packages using the package manager so the lockfile is updated together:
+The existing login and registration forms are still template forms; they do not authenticate users. The next code step is to install the official SDK packages and update the lockfile:
 
 `npm install @supabase/supabase-js @supabase/ssr`
 
-Then implement typed browser and server clients using the official Supabase SSR pattern. This repository intentionally does not contain a hand-rolled auth/session implementation.
+Then implement the official Supabase SSR browser/server clients, session refresh using the Next.js request proxy, server-side dashboard protection, sign-up/sign-in/sign-out, password recovery and organisation onboarding. This repository intentionally does not contain a hand-rolled authentication or session implementation.
+
+After registration, the authenticated user should create an organisation through `rpc('create_organisation', { org_name })`. Do not let the browser assign itself an owner role by inserting a membership directly.
+
+## 6. Security and compliance checks before real data
+
+- Enable email confirmation and configure a production email sender.
+- Configure password reset and account recovery URLs.
+- Test tenant isolation with multiple organisations and users.
+- Test role access for owner, admin, HR manager, manager, payroll and employee.
+- Store employee documents in private Storage buckets and use short-lived signed URLs.
+- Define retention, deletion, access-request and breach-response processes.
+- Restrict payroll and contract information by role.
+- Add audit events for employee, contract, leave and payroll changes.
+- Configure backups and test restoration.
+- Review UK GDPR, the Data Protection Act 2018, ICO employment-record guidance and data-processing agreements.
+- Do not treat this schema as a payroll calculator or HMRC RTI filing engine. Statutory calculations and submissions need a separately validated payroll implementation or compliant provider.
+
+## Important
+
+This is a database foundation, not a completed production HR system. Authentication, UI-to-database workflows, storage, audit-event generation, automated tests and payroll compliance remain to be implemented and verified.
