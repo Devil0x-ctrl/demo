@@ -8,7 +8,6 @@ export const APP_CONFIG = {
   copyright: `© ${currentYear}, HR SaaS UK.`,
   meta: {
     title: "HR SaaS UK - Workforce Management",
-    description:
-      "A UK-focused people and workforce management platform for employees, payroll operations, attendance and HR compliance.",
+    description: "A UK-focused people and workforce management platform for employees, payroll operations, attendance and HR compliance.",
   },
 };
