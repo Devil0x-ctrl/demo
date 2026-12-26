@@ -1,4 +1,4 @@
-import { Banknote, CalendarDays, ChartBar, ClipboardCheck, ContactRound, FileText, LayoutDashboard, Settings2, UserRound, Users, Wallet, Clock3, BriefcaseBusiness, BrainCircuit, Target, UserPlus, Gift, type LucideIcon } from "lucide-react";
+import { Banknote, CalendarDays, ChartBar, ClipboardCheck, ContactRound, FileText, LayoutDashboard, Settings2, UserRound, Users, Wallet, Clock3, BriefcaseBusiness, BrainCircuit, Target, UserPlus, Gift, CircleDollarSign, Search, ChartNoAxesCombined, type LucideIcon } from "lucide-react";
 
 export type NavBadge = "new" | "updated" | "soon";
 export interface NavSubItem { id: string; title: string; url: string; icon?: LucideIcon; badge?: NavBadge; disabled?: boolean; newTab?: boolean; }
@@ -32,6 +32,10 @@ export const sidebarItems: NavGroup[] = [
  ]},
  { id: 4, label: "AI & INSIGHTS", items: [
   { id: "ai-workspace", title: "AI Workspace", url: "/dashboard/hr/ai-workspace", icon: BrainCircuit, badge: "new" },
+  { id: "ai-compensation", title: "AI Compensation Planning", url: "/dashboard/hr/ai-workspace/compensation", icon: CircleDollarSign },
+  { id: "ai-market-pricing", title: "AI Market Pricing", url: "/dashboard/hr/ai-workspace/market-pricing", icon: Search },
+  { id: "ai-analytics", title: "Analytics Agent", url: "/dashboard/hr/ai-workspace/analytics", icon: ChartNoAxesCombined },
+  { id: "ai-hrbp", title: "HRBP Agent", url: "/dashboard/hr/ai-workspace/hrbp", icon: Users },
  ]},
  { id: 5, label: "ADMINISTRATION", items: [
   { id: "settings", title: "Company settings", url: "/dashboard/hr/settings", icon: Settings2 },
