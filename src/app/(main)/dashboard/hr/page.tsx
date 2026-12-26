@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Clock3, PoundSterling, Users, UserPlus, AlertCircle, CheckCircle2, ShieldCheck, PlugZap } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Clock3, PoundSterling, Users, UserPlus, AlertCircle, CheckCircle2, ShieldCheck, PlugZap, Building2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -28,7 +28,7 @@ export default function Page() {
  return <div className="flex flex-col gap-6">
   <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
    <div><div className="text-sm text-muted-foreground">UK workforce workspace · 26 December 2026</div><h1 className="mt-1 text-3xl font-semibold tracking-tight">People overview</h1><p className="mt-1 text-sm text-muted-foreground">Your workforce, time, pay and compliance — in one place.</p></div>
-   <div className="flex flex-wrap gap-2"><Link className={buttonVariants({variant:"outline"})} href="/dashboard/hr/visa-status"><ShieldCheck className="mr-2 size-4"/>Right to work</Link><Link className={buttonVariants()} href="/dashboard/hr/employees"><UserPlus className="mr-2 size-4"/>Employees</Link></div>
+   <div className="flex flex-wrap gap-2"><Link className={buttonVariants({variant:"outline"})} href="/dashboard/hr/organisation"><Building2 className="mr-2 size-4"/>Organisation profile</Link><Link className={buttonVariants({variant:"outline"})} href="/dashboard/hr/visa-status"><ShieldCheck className="mr-2 size-4"/>Right to work</Link><Link className={buttonVariants()} href="/dashboard/hr/employees"><UserPlus className="mr-2 size-4"/>Employees</Link></div>
   </header>
   <div className="rounded-xl border bg-card p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><div className="text-sm font-medium">Northstar Services Ltd</div><div className="text-xs text-muted-foreground">Demo organisation · GBP · UK tax year 2026/27</div></div><Badge variant="secondary">Sample data</Badge></div></div>
   <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{metrics.map((m)=>{const Icon=m.icon;return <Card key={m.label}><CardContent className="p-5"><div className="flex items-center justify-between text-sm text-muted-foreground"><span>{m.label}</span><Icon className="size-4"/></div><div className="mt-3 text-2xl font-semibold tracking-tight">{m.value}</div><div className="mt-1 text-xs text-muted-foreground">{m.note}</div></CardContent></Card>})}</section>
