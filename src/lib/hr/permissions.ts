@@ -13,6 +13,11 @@ export function getPermissions(role: OrgRole) {
     /** Properties, projects, proposals and the rest of the company's own work. */
     manageWork: isHr || role === "manager",
     viewWork: isHr || role === "manager" || role === "payroll",
+    /** Contracts, licences and insurance. */
+    legal: isAdmin || role === "legal",
+    compliance: isHr || role === "legal",
+    /** Connecting services and AI. Never opens staff records by itself. */
+    connect: isAdmin || role === "it",
     viewPay: isHr || role === "payroll",
     reviewTimesheets: isHr || role === "manager" || role === "payroll",
     reviewExpenses: isHr || role === "manager" || role === "payroll",
@@ -27,5 +32,7 @@ export const ROLE_LABELS: Record<OrgRole, string> = {
   hr_manager: "HR manager",
   manager: "Line manager",
   payroll: "Payroll",
+  legal: "Legal",
+  it: "IT",
   employee: "Employee",
 };

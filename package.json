@@ -14,9 +14,15 @@
     "generate:presets": "ts-node -P tsconfig.scripts.json src/scripts/generate-theme-presets.ts"
   },
   "lint-staged": {
-    "*.{js,ts,jsx,tsx}": ["biome check --write --no-errors-on-unmatched"]
+    "*.{js,ts,jsx,tsx}": [
+      "biome check --write --no-errors-on-unmatched"
+    ]
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.128",
+    "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/openai": "^4.0.144",
+    "@ai-sdk/openai-compatible": "^3.0.112",
     "@ai-sdk/react": "^4.0.216",
     "@base-ui/react": "^1.10.0",
     "@dnd-kit/abstract": "^0.5.4",
@@ -45,6 +51,7 @@
     "react-hook-form": "^7.94.0",
     "react-resizable-panels": "^4.28.0",
     "recharts": "^3.8.0",
+    "server-only": "^0.0.1",
     "shadcn": "^4.24.1",
     "shiki": "^4.8.2",
     "simple-icons": "^16.41.0",

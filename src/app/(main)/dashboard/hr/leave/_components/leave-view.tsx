@@ -6,13 +6,16 @@ import { CalendarPlus, Check, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { formatDate, titleCase, todayKey } from "@/lib/hr/format";
+import { holidaysBetween } from "@/lib/hr/bank-holidays";
+import { addDays, formatDate, titleCase, todayKey } from "@/lib/hr/format";
 import { approvedLeaveBetween, countWorkingDays, leaveBalance, overlaps } from "@/lib/hr/metrics";
 import type { LeaveRequest, LeaveStatus } from "@/lib/hr/types";
 
+import { CalendarLinkButton } from "../../_components/calendar-link";
 import { useHr } from "../../_components/hr-provider";
 import { PageHeader, RecordTable, RowActions, StatGrid, StatusBadge, TwoLine } from "../../_components/page-kit";
 import { ConfirmButton, RecordDialog } from "../../_components/record-dialog";
+import { useBankHolidays } from "../../_components/use-bank-holidays";
 import { usePeople } from "../../_components/use-people";
 
 const FILTERS: (LeaveStatus | "all")[] = ["all", "pending", "approved", "declined", "cancelled"];
@@ -21,6 +24,8 @@ export function LeaveView() {
   const { data, can, ownEmployeeId, insert, update } = useHr();
   const { current, requestOptions, nameOf } = usePeople();
   const [filter, setFilter] = useState<LeaveStatus | "all">("all");
+  const bank = useBankHolidays();
+  const closed = new Set(bank.holidays.map((holiday) => holiday.date));
   const today = todayKey();
   const typeName = (id: string) => data.leave_types.find((type) => type.id === id)?.name ?? "Leave";
   const annual = data.leave_types.find((type) => type.annual_allowance_days !== null);
@@ -38,6 +43,7 @@ export function LeaveView() {
         title="Leave & absence"
         description="Request time off, review requests and see how much leave each person has left."
       >
+        <CalendarLinkButton />
         {requestOptions.length > 0 && (
           <RecordDialog
             label={
@@ -47,7 +53,17 @@ export function LeaveView() {
               </>
             }
             title="Request leave"
-            description="Weekends are not counted. Bank holidays are, so leave them out of the dates."
+            description={
+              bank.ready
+                ? "Weekends and bank holidays are not counted."
+                : "Weekends are not counted. Bank holidays are, so leave them out of the dates."
+            }
+            note={(values) => {
+              if (!values.starts_on || !values.ends_on || values.ends_on < values.starts_on) return null;
+              const days = countWorkingDays(values.starts_on, values.ends_on, closed);
+              const skipped = holidaysBetween(bank.holidays, values.starts_on, values.ends_on);
+              return `${days} working day${days === 1 ? "" : "s"}${skipped.length > 0 ? `. Not counted: ${skipped.map((holiday) => holiday.title).join(", ")}` : ""}.`;
+            }}
             fields={[
               { name: "employee_id", label: "Employee", type: "select", required: true, options: requestOptions },
               {
@@ -74,7 +90,9 @@ export function LeaveView() {
             }}
             validate={(values) => {
               if (values.ends_on < values.starts_on) return "The last day is before the first day.";
-              if (countWorkingDays(values.starts_on, values.ends_on) === 0) return "Those dates have no working days.";
+              if (values.ends_on > addDays(values.starts_on, 366)) return "Choose dates within one year.";
+              if (countWorkingDays(values.starts_on, values.ends_on, closed) === 0)
+                return "Those dates have no working days.";
               const clash = data.leave_requests.some(
                 (request) =>
                   request.employee_id === values.employee_id &&
@@ -94,7 +112,7 @@ export function LeaveView() {
                       leave_type_id: values.leave_type_id,
                       starts_on: values.starts_on,
                       ends_on: values.ends_on,
-                      requested_days: countWorkingDays(values.starts_on, values.ends_on),
+                      requested_days: countWorkingDays(values.starts_on, values.ends_on, closed),
                       reason: values.reason || null,
                       status: "pending",
                       review_note: null,

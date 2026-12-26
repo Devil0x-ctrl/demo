@@ -39,8 +39,10 @@ const toRecord = (values: FormValues) => ({
 
 export function CompanyRecordsView() {
   const { workspace, data, can, insert, update, remove } = useHr();
-  if (!can.manageHr) {
-    return <EmptyState title="This page is for HR" description="Only HR can manage licences and insurance." />;
+  if (!can.compliance) {
+    return (
+      <EmptyState title="This page is private" description="HR and the legal team manage licences and insurance." />
+    );
   }
 
   const today = todayKey();

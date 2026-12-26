@@ -9,6 +9,7 @@ import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, RecordTable, RowActions, StatGrid, TwoLine } from "../../_components/page-kit";
 import { ConfirmButton } from "../../_components/record-dialog";
 import { CustomerButton } from "../../invoices/_components/billing-forms";
+import { CompanyLookupButton } from "./company-lookup";
 
 export function CustomersView() {
   const { data, can, remove } = useHr();
@@ -32,6 +33,7 @@ export function CustomersView() {
         title="Customers"
         description="Everyone you work for: clients, landlords, funders and buyers. Add them once and use them everywhere."
       >
+        <CompanyLookupButton />
         <CustomerButton
           label={
             <>

@@ -1,4 +1,4 @@
-export type OrgRole = "owner" | "admin" | "hr_manager" | "manager" | "payroll" | "employee";
+export type OrgRole = "owner" | "admin" | "hr_manager" | "manager" | "payroll" | "legal" | "it" | "employee";
 export type EmploymentStatus = "active" | "probation" | "notice_period" | "leave_of_absence" | "terminated";
 export type PayFrequency = "weekly" | "fortnightly" | "four_weekly" | "monthly";
 export type LeaveStatus = "pending" | "approved" | "declined" | "cancelled";
@@ -297,6 +297,19 @@ export interface SurveyResults {
   comments: string[] | null;
 }
 
+export interface Integration extends BaseRow {
+  kind: "slack" | "teams" | "companies_house" | "bank_holidays" | "downloads";
+  settings: WorkValues;
+}
+
+/** The company's choice of what one role may ask the AI. It can only narrow what the app allows. */
+export interface AiRoleRule extends BaseRow {
+  role: OrgRole;
+  enabled: boolean;
+  topics: string[];
+  daily_limit: number;
+}
+
 export type ProposalStatus = "draft" | "sent" | "accepted" | "declined" | "withdrawn";
 
 /** The parts of a draft proposal a person can write. */
@@ -368,6 +381,8 @@ export interface HrTables {
   finance_records: FinanceRecord;
   surveys: Survey;
   survey_participation: SurveyParticipation;
+  integrations: Integration;
+  ai_role_rules: AiRoleRule;
 }
 
 export type HrTable = keyof HrTables;
@@ -417,10 +432,9 @@ export const HR_TABLES: readonly HrTable[] = [
   "finance_records",
   "surveys",
   "survey_participation",
+  "integrations",
+  "ai_role_rules",
 ];
-
-/** Bank details, customers, invoices and proposals are never loaded for the AI assistant. */
-export const FINANCE_TABLES: readonly HrTable[] = ["billing_profiles", "customers", "invoices", "proposals"];
 
 export function emptyHrData(): HrData {
   return Object.fromEntries(HR_TABLES.map((table) => [table, []])) as unknown as HrData;

@@ -15,6 +15,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 import { AuthField } from "./auth-field";
 import { DemoNotice } from "./demo-notice";
+import { ProviderButtons } from "./provider-buttons";
 
 const formSchema = z
   .object({
@@ -110,6 +111,7 @@ export function RegisterForm() {
         {isSubmitting && <Spinner data-icon="inline-start" />}
         Create account
       </Button>
+      <ProviderButtons next="/onboarding" />
     </form>
   );
 }

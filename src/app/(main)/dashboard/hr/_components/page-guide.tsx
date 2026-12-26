@@ -118,6 +118,12 @@ const GUIDES: Record<string, string[]> = {
     "Look for skills only one person has.",
     "See who fits your open opportunities.",
   ],
+  "ai-settings": [
+    "Paste an API key from any AI company on the list.",
+    "Choose what each role may ask about.",
+    "Check the activity list to see what was blocked.",
+  ],
+  integrations: ["Pick a service.", "Follow its three short steps.", "It is tested, then switched on."],
   customers: [
     "Add each customer once.",
     "Choose them on projects, proposals and invoices.",

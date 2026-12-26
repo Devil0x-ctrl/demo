@@ -1,4 +1,5 @@
 import type { Permissions } from "../permissions";
+import type { OrgRole } from "../types";
 
 export const AGENT_IDS = [
   "assistant",
@@ -13,6 +14,7 @@ export const AGENT_IDS = [
   "payroll",
   "planning",
   "spending",
+  "legal",
 ] as const;
 
 export type AgentId = (typeof AGENT_IDS)[number];
@@ -159,6 +161,41 @@ export const AGENTS: Record<AgentId, Agent> = {
     ],
     needs: "finance",
   },
+  legal: {
+    title: "Legal helper",
+    intro: "Ask about your contracts, notice dates, licences and UK employer duties.",
+    focus:
+      "Help the legal team and owners. Use getRecords with the module contracts, getCompliance and searchHelp for the company's own position. Explain UK law in general terms, say which part of the UK it covers, and separate what the law says from what a contract says. Always say when a solicitor should check it. Never say something is definitely lawful or unlawful.",
+    suggestions: [
+      "Which contracts need notice soon?",
+      "Which licences or insurance run out next?",
+      "What should a supplier contract cover?",
+      "What are our main duties as a UK employer?",
+    ],
+    needs: "legal",
+  },
+};
+
+/** Questions that suit each kind of login. */
+export const ROLE_SUGGESTIONS: Partial<Record<OrgRole, string[]>> = {
+  employee: [
+    "How much leave do I have left?",
+    "When is my next shift?",
+    "What training do I need to do?",
+    "Who do I tell if I am ill?",
+  ],
+  legal: [
+    "Which contracts need notice soon?",
+    "Which licences or insurance run out next?",
+    "What are our main duties as a UK employer?",
+  ],
+  it: ["What do our policies say about equipment?", "How do I book a day off?"],
+  payroll: [
+    "What should I fix before pay day?",
+    "Which hours are waiting for approval?",
+    "Which bills are due or look wrong?",
+  ],
+  manager: ["What needs my attention today?", "Who is off in the next two weeks?", "Which reviews are due?"],
 };
 
 export const isAgentId = (value: unknown): value is AgentId => AGENT_IDS.includes(value as AgentId);

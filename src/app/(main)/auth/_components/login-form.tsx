@@ -17,6 +17,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 import { AuthField } from "./auth-field";
 import { DemoNotice } from "./demo-notice";
+import { ProviderButtons } from "./provider-buttons";
 
 const formSchema = z.object({
   email: z.email({ message: "Please enter a valid email address." }),
@@ -75,6 +76,7 @@ export function LoginForm({ next }: Readonly<{ next?: string }>) {
         {isSubmitting && <Spinner data-icon="inline-start" />}
         Login
       </Button>
+      <ProviderButtons next={safeRedirectPath(next)} />
       <Link
         prefetch={false}
         href="/auth/v2/forgot-password"

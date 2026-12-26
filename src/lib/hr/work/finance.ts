@@ -247,7 +247,7 @@ export const FINANCE_MODULES: WorkModule[] = [
   {
     id: "contracts",
     table: TABLE,
-    access: "finance",
+    access: "contracts",
     title: "Contracts",
     one: "contract",
     description: "Every agreement, and the last day you can get out of it.",
@@ -262,7 +262,7 @@ export const FINANCE_MODULES: WorkModule[] = [
       ["insurance", "Insurance"],
     ),
     fields: [
-      { name: "party", label: "Who is it with?", required: true, list: true },
+      { shareWithAi: true, name: "party", label: "Who is it with?", required: true, list: true },
       { name: "yearly_value", label: "Yearly value (£)", type: "money", list: true },
       { name: "start_date", label: "Starts", type: "date" },
       { name: "end_date", label: "Ends or renews", type: "date", required: true, list: true },
@@ -276,7 +276,13 @@ export const FINANCE_MODULES: WorkModule[] = [
         required: true,
       },
       { name: "reviewed", label: "Read by someone who understands it?", type: "yesno" },
-      { name: "key_terms", label: "Important terms", type: "textarea", help: "Price rises, limits, penalties." },
+      {
+        shareWithAi: true,
+        name: "key_terms",
+        label: "Important terms",
+        type: "textarea",
+        help: "Price rises, limits, penalties.",
+      },
     ],
     statuses: [
       { value: "drafting", label: "Being written" },

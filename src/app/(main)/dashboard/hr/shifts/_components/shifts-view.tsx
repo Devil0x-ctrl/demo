@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatTime, toDateKey, todayKey } from "@/lib/hr/format";
 import { shiftHours } from "@/lib/hr/metrics";
 
+import { CalendarLinkButton } from "../../_components/calendar-link";
 import { useHr } from "../../_components/hr-provider";
 import { PageHeader, RecordTable, RowActions, StatGrid, StatusBadge, TwoLine } from "../../_components/page-kit";
 import { ConfirmButton, RecordDialog } from "../../_components/record-dialog";
@@ -30,6 +31,7 @@ export function ShiftsView() {
         title="Shifts"
         description="Every shift as a list. Changes here also show on the weekly rota."
       >
+        <CalendarLinkButton />
         {can.review && (
           <RecordDialog
             label="Add shift"

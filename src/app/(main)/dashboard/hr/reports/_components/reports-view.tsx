@@ -3,15 +3,17 @@
 import { Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { downloadCsv, formatMoneyWhole, todayKey } from "@/lib/hr/format";
+import { formatMoneyWhole, todayKey } from "@/lib/hr/format";
 import { departmentSummary, headcountTrend, isCurrentEmployee } from "@/lib/hr/metrics";
 
 import { HrCharts } from "../../_components/hr-charts";
 import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, RecordTable, StatGrid } from "../../_components/page-kit";
+import { useDownload } from "../../_components/use-download";
 
 export function ReportsView() {
   const { data, can } = useHr();
+  const { canDownload, download } = useDownload();
   if (!can.review) {
     return <EmptyState title="Reports are for managers" description="Ask HR if you need a figure from here." />;
   }
@@ -29,40 +31,44 @@ export function ReportsView() {
         title="HR reports"
         description="Live figures from your employee, leave and pay records."
       >
-        <Button
-          variant="outline"
-          onClick={() =>
-            downloadCsv(`departments-${today}.csv`, [
-              [
-                "Department",
-                "People",
-                "Leave days this year",
-                ...(can.viewPay ? ["Annual salaries", "Hourly paid"] : []),
-              ],
-              ...departments.map((row) => [
-                row.department,
-                row.people,
-                row.leaveDays,
-                ...(can.viewPay ? [row.annualSalaries, row.hourlyPaid] : []),
-              ]),
-            ])
-          }
-        >
-          <Download data-icon="inline-start" />
-          Export departments
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() =>
-            downloadCsv(`headcount-${today}.csv`, [
-              ["Month", "Headcount", "Starters", "Leavers"],
-              ...trend.map((row) => [row.month, row.headcount, row.starters, row.leavers]),
-            ])
-          }
-        >
-          <Download data-icon="inline-start" />
-          Export headcount
-        </Button>
+        {canDownload && (
+          <>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void download(`departments-${today}.csv`, [
+                  [
+                    "Department",
+                    "People",
+                    "Leave days this year",
+                    ...(can.viewPay ? ["Annual salaries", "Hourly paid"] : []),
+                  ],
+                  ...departments.map((row) => [
+                    row.department,
+                    row.people,
+                    row.leaveDays,
+                    ...(can.viewPay ? [row.annualSalaries, row.hourlyPaid] : []),
+                  ]),
+                ])
+              }
+            >
+              <Download data-icon="inline-start" />
+              Export departments
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void download(`headcount-${today}.csv`, [
+                  ["Month", "Headcount", "Starters", "Leavers"],
+                  ...trend.map((row) => [row.month, row.headcount, row.starters, row.leavers]),
+                ])
+              }
+            >
+              <Download data-icon="inline-start" />
+              Export headcount
+            </Button>
+          </>
+        )}
       </PageHeader>
       <StatGrid
         stats={[

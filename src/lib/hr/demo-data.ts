@@ -430,6 +430,8 @@ export function createDemoData(): HrData {
     industry_records: work.industry_records,
     proposals: work.proposals,
     ...createDemoPeople(today, employeeId),
+    integrations: [{ id: "demo-bank-holidays", kind: "bank_holidays", settings: { region: "england-and-wales" } }],
+    ai_role_rules: [],
     invoices: [
       invoice(4, "demo-customer-2", 0, "draft", [line("Office clearance", 1, 480, true)]),
       invoice(

@@ -22,6 +22,8 @@ export interface WorkField {
   when?: (values: WorkValues) => boolean;
   /** Only asked of the people who manage the record. Everyone who can open it can read the answer. */
   staffOnly?: boolean;
+  /** Safe for the AI to read, although it is free text. */
+  shareWithAi?: boolean;
   /** Shown as a column in the list. */
   list?: boolean;
 }
@@ -59,9 +61,9 @@ export interface WorkModule {
   table?: WorkTable;
   /**
    * Who manages it. "work" is managers and HR, "team" is HR and each person's own manager,
-   * "hr" is HR only and "finance" is owners, administrators and payroll. The database enforces the same rules.
+   * "hr" is HR only, "finance" is owners, administrators and payroll, and "contracts" adds the legal team. The database enforces the same rules.
    */
-  access?: "work" | "team" | "hr" | "finance";
+  access?: "work" | "team" | "hr" | "finance" | "contracts";
   /** The employee can read their own. */
   sharedWithPerson?: boolean;
   /** Everyone can read records at these stages. */

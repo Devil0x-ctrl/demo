@@ -32,10 +32,10 @@ Checked on 26 December 2026 against Workday's own product pages and its
 | Assets | Part | Register and value today | Several depreciation methods |
 | Cash management | Part | 13-week forecast | Bank feeds |
 | General ledger, consolidation | No | – | Use accounting software |
-| Contracts | Part | Contracts, notice dates | Reading contracts with AI, e-signature |
+| Contracts | Part | Contracts, notice dates | Reading contract files with AI, e-signature |
 | Reporting | Part | Reports, exports, home page | Build-your-own reports |
-| Security and audit | Yes | Roles, database access rules, change log | Single sign-on, own encryption keys |
-| Extend, integrations | No | – | App builder, connectors, public API |
+| Security and audit | Yes | Roles, database access rules, change log, AI and download logs, Google and Microsoft sign-in | SAML single sign-on, own encryption keys |
+| Extend, integrations | Part | Slack, Teams, calendars, bank holidays, Companies House, Xero file, own AI key | App builder, two-way accounting links, public API |
 | Student | No | Course and booking pages only | Admissions, records, student finance |
 
 ## AI helpers
@@ -49,6 +49,7 @@ Checked on 26 December 2026 against Workday's own product pages and its
 | Talent Sentiment | Themes found in survey comments, by rules rather than AI |
 | Core Reporting | Analytics agent |
 | Case | HR help desk. Private cases are kept away from AI on purpose |
+| Contract | Legal helper: notice dates, licences and general UK employer duties |
 | Performance | Review helper |
 | Workforce Management | Rota helper |
 | Financial Audit | Duplicate bill and supplier checks |

@@ -6,19 +6,21 @@ import { Download, LockKeyhole, Wallet } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { downloadCsv, formatDate, formatMoney, titleCase, todayKey } from "@/lib/hr/format";
+import { formatDate, formatMoney, titleCase, todayKey } from "@/lib/hr/format";
 import { calculateGrossPay, currentPayRate, isCurrentEmployee } from "@/lib/hr/metrics";
 import type { PayFrequency, PayRun } from "@/lib/hr/types";
 
 import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, RecordTable, RowActions, StatGrid, StatusBadge } from "../../_components/page-kit";
 import { ConfirmButton, type FormValues, RecordDialog } from "../../_components/record-dialog";
+import { useDownload } from "../../_components/use-download";
 import { usePeople } from "../../_components/use-people";
 
 const FREQUENCIES: PayFrequency[] = ["monthly", "four_weekly", "fortnightly", "weekly"];
 
 export function PayrollView() {
   const { data, can, insert, update, remove } = useHr();
+  const { canDownload, download } = useDownload();
   const { nameOf, find } = usePeople();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const today = todayKey();
@@ -78,7 +80,7 @@ export function PayrollView() {
   };
 
   const exportRun = async (run: PayRun) => {
-    downloadCsv(`pay-run-${run.period_start}-to-${run.period_end}.csv`, [
+    const saved = await download(`pay-run-${run.period_start}-to-${run.period_end}.csv`, [
       ["Employee number", "Employee", "Period start", "Period end", "Gross pay", "Basis"],
       ...data.pay_run_items
         .filter((item) => item.pay_run_id === run.id)
@@ -91,7 +93,7 @@ export function PayrollView() {
           item.notes,
         ]),
     ]);
-    if (run.status === "approved") await update("pay_runs", run.id, { status: "exported" });
+    if (saved && run.status === "approved") await update("pay_runs", run.id, { status: "exported" });
   };
 
   return (
@@ -198,7 +200,7 @@ export function PayrollView() {
                     />
                   </>
                 )}
-                {["approved", "exported"].includes(row.status) && (
+                {canDownload && ["approved", "exported"].includes(row.status) && (
                   <Button size="sm" variant="outline" onClick={() => void exportRun(row)}>
                     <Download data-icon="inline-start" />
                     Export

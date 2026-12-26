@@ -24,6 +24,8 @@ const ROLE_ACCESS: Record<OrgRole, string> = {
   hr_manager: "All employee records, leave, documents, hiring and pay rates. Cannot run payroll.",
   manager: "Their direct reports only: leave, rotas, hours, goals and expenses. Cannot see pay.",
   payroll: "Employee list, approved hours, pay rates, pay runs and expenses.",
+  legal: "Contracts, licences, insurance and policies. Cannot see pay or staff records.",
+  it: "AI, integrations and their activity logs. Cannot see staff, pay or spending.",
   employee: "Their own record, leave, hours, published shifts, goals and expenses.",
 };
 const ROLES = Object.keys(ROLE_LABELS) as OrgRole[];

@@ -8,6 +8,7 @@ import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { ChatButton } from "./chat-button";
 import { useHr } from "./hr-provider";
 
 export function HrShell({ children }: Readonly<{ children: ReactNode }>) {
@@ -45,7 +46,7 @@ export function HrShell({ children }: Readonly<{ children: ReactNode }>) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 pb-16 print:pb-0">
       {workspace.mode === "demo" && (
         <Alert>
           <FlaskConical />
@@ -61,6 +62,7 @@ export function HrShell({ children }: Readonly<{ children: ReactNode }>) {
         </Alert>
       )}
       {children}
+      <ChatButton />
     </div>
   );
 }

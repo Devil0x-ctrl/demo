@@ -31,9 +31,22 @@ Keep email confirmation switched on. Invitations rely on it to prove who owns an
 
 ## 4. Turn on AI
 
-On Vercel the assistant signs in to AI Gateway by itself. The team needs AI Gateway credit or a payment method. Set `HR_AI_MODEL` to use a different model.
+1. Make the lock for saved keys. Open **Company → AI & security** in the app and choose **Make a value for me**, or run `openssl rand -base64 32`.
+2. In Vercel, add it as `APP_ENCRYPTION_KEY`, mark it as sensitive, and redeploy. Keep a safe copy: if it changes, every saved key has to be added again.
+3. Back on **AI & security**, an owner, administrator or IT person pastes an API key from Anthropic, OpenAI, Google, Mistral, xAI, Groq or OpenRouter. A key added by IT waits for an owner or administrator to approve it.
 
-Each company can send 200 AI requests a day. Change `daily_limit` in the `use_ai_request` database function to adjust this.
+Without a company key, the assistant uses Vercel AI Gateway, which needs credit or a payment method on the Vercel team. `HR_AI_MODEL` changes its model.
+
+Each company can send 200 AI requests a day. Change `daily_limit` in the `use_ai_request` database function to adjust this. Each person's own limit is on the AI & security page.
+
+### How company data is protected
+
+- The database only returns records the person's role allows. The server then removes anything outside their AI topics before the AI is involved.
+- Bank details, card numbers, National Insurance numbers, passwords and keys are hidden in both directions. Links to unknown sites are removed from answers.
+- API keys are encrypted (AES-256-GCM) before they reach the database. The database never holds the lock.
+- Spreadsheet downloads follow the company's rule and are logged.
+
+No software can stop someone writing down what they are allowed to see. A pattern filter can also miss something, which is why the role limits come first.
 
 ## 5. Turn on invoice and proposal emails
 
@@ -46,10 +59,25 @@ New companies can send 10 invoices and proposals a day in total, rising to 50 af
 
 Preview deployments sit behind a Vercel login, so customers cannot open invoice or proposal links from them. Send real ones from production.
 
-## 6. Before real employee data
+## 6. Connect other services
+
+Open **Company → Integrations**. Slack, Teams and Companies House need `APP_ENCRYPTION_KEY` from step 4.
+
+| Service | What you need |
+| --- | --- |
+| Slack | An Incoming Webhook address |
+| Microsoft Teams | A Workflows webhook address |
+| Companies House | A free live REST API key |
+| Google, Outlook and Apple calendars | Nothing. Each person makes a private link on Leave or Shifts. Use the production address, because previews sit behind a Vercel login |
+| UK bank holidays | Nothing. Choose the nation |
+| Xero | Nothing. Export the file from Invoices and import it in Xero |
+
+**Google and Microsoft sign-in:** switch the provider on in Supabase under **Authentication → Providers**, then set `NEXT_PUBLIC_SIGN_IN_WITH` in Vercel to `google`, `azure` or `google,azure`, and redeploy. For Microsoft, follow Supabase's guide so that only verified email addresses are accepted.
+
+## 7. Before real employee data
 
 - Create two test companies and confirm that neither can see the other.
-- Test each role: owner, administrator, HR manager, line manager, payroll and employee.
+- Test each role: owner, administrator, HR manager, line manager, payroll, legal, IT and employee.
 - Turn on database backups and practise restoring one.
 - Agree data-processing terms with Vercel, Supabase and the AI provider. HR records, including names, are sent to the AI provider when someone asks a question.
 - Complete a data protection impact assessment. See the ICO's guidance on employment records and AI.
@@ -58,6 +86,7 @@ Preview deployments sit behind a Vercel login, so customers cannot open invoice 
 
 - Calculate tax, National Insurance, pension or statutory pay, or submit anything to HMRC. Pay runs are gross pay only.
 - Perform right-to-work checks. It records checks you have completed.
-- Send emails or notifications about shifts, leave or invitations. Only invoices and proposals can be emailed. HR help desk replies and surveys show inside the app.
+- Send emails about shifts, leave or invitations. Only invoices and proposals can be emailed. Slack and Teams can announce new requests. HR help desk replies and surveys show inside the app.
 - Create credit notes, take card payments, or file VAT or CIS returns. Ask an accountant to check your first invoices.
 - Take subscription payments.
+- Sync with Xero, Sage, QuickBooks or HMRC by itself. Those need an approved developer account with each company.

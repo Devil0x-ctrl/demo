@@ -13,11 +13,12 @@ export function isCurrentEmployee(employee: Employee, on = todayKey()): boolean 
 }
 
 /** Monday to Friday. Bank holidays are not removed. */
-export function countWorkingDays(from: string, to: string): number {
+/** Monday to Friday. Pass bank holidays to leave those out too. */
+export function countWorkingDays(from: string, to: string, holidays?: ReadonlySet<string>): number {
   let count = 0;
   for (let day = from; day <= to; day = addDays(day, 1)) {
     const weekday = weekdayOf(day);
-    if (weekday !== 0 && weekday !== 6) count += 1;
+    if (weekday !== 0 && weekday !== 6 && !holidays?.has(day)) count += 1;
   }
   return count;
 }

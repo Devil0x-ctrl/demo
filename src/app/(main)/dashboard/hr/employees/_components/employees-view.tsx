@@ -3,13 +3,14 @@
 import { Download, Pencil, UserPlus, Users, UserX } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { downloadCsv, formatDate, titleCase, todayKey } from "@/lib/hr/format";
+import { formatDate, titleCase, todayKey } from "@/lib/hr/format";
 import { fullName, isCurrentEmployee, isOnLeave } from "@/lib/hr/metrics";
 import type { Employee, EmploymentStatus, NewRow } from "@/lib/hr/types";
 
 import { useHr } from "../../_components/hr-provider";
 import { PageHeader, RecordTable, RowActions, StatGrid, StatusBadge, TwoLine } from "../../_components/page-kit";
 import { ConfirmButton, type FieldDefinition, type FormValues, RecordDialog } from "../../_components/record-dialog";
+import { useDownload } from "../../_components/use-download";
 import { useIdeas } from "../../_components/use-ideas";
 import { usePeople } from "../../_components/use-people";
 
@@ -36,6 +37,7 @@ export function EmployeesView() {
   const { data, can, insert, update } = useHr();
   const ideas = useIdeas();
   const { options, nameOf } = usePeople();
+  const { canDownload, download } = useDownload();
   const today = todayKey();
   const current = data.employees.filter((employee) => isCurrentEmployee(employee));
   const rows = [...data.employees].sort(
@@ -84,27 +86,38 @@ export function EmployeesView() {
         title="Employees"
         description="Keep every employee record in one place. The rest of the workspace reads from here."
       >
-        <Button
-          variant="outline"
-          onClick={() =>
-            downloadCsv(`employees-${today}.csv`, [
-              ["Number", "First name", "Last name", "Job title", "Department", "Work email", "Start date", "End date"],
-              ...rows.map((row) => [
-                row.employee_number,
-                row.first_name,
-                row.last_name,
-                row.job_title,
-                row.department,
-                row.work_email,
-                row.start_date,
-                row.end_date,
-              ]),
-            ])
-          }
-        >
-          <Download data-icon="inline-start" />
-          Export
-        </Button>
+        {canDownload && (
+          <Button
+            variant="outline"
+            onClick={() =>
+              void download(`employees-${today}.csv`, [
+                [
+                  "Number",
+                  "First name",
+                  "Last name",
+                  "Job title",
+                  "Department",
+                  "Work email",
+                  "Start date",
+                  "End date",
+                ],
+                ...rows.map((row) => [
+                  row.employee_number,
+                  row.first_name,
+                  row.last_name,
+                  row.job_title,
+                  row.department,
+                  row.work_email,
+                  row.start_date,
+                  row.end_date,
+                ]),
+              ])
+            }
+          >
+            <Download data-icon="inline-start" />
+            Export
+          </Button>
+        )}
         {can.manageHr && (
           <RecordDialog
             label={

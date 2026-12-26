@@ -1,257 +1,282 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
+import Link from "next/link";
+
+import { cn } from "cn";
 import {
-  Activity,
-  ArrowUpRight,
-  CheckCircle2,
-  Circle,
-  Cloud,
-  CreditCard,
-  Database,
+  Bot,
+  Building2,
+  CalendarDays,
+  CalendarSync,
   FileSpreadsheet,
-  Link2,
+  type LucideIcon,
   Mail,
   MessageSquare,
-  ShieldCheck,
-  Users,
-  Workflow,
+  MessagesSquare,
+  UserRoundCheck,
 } from "lucide-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { isUkRegion, UK_REGIONS } from "@/lib/hr/bank-holidays";
+import { formatDate, todayKey } from "@/lib/hr/format";
 
-type Integration = {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  icon: typeof Cloud;
-  state: "Available" | "Planned" | "Connected";
-  detail: string;
+import { CalendarLinkButton } from "../../_components/calendar-link";
+import { callApi } from "../../_components/call-api";
+import { EncryptionNotice } from "../../_components/encryption-notice";
+import { useHr } from "../../_components/hr-provider";
+import { EmptyState, PageHeader } from "../../_components/page-kit";
+import { ConfirmButton } from "../../_components/record-dialog";
+import { useBankHolidays } from "../../_components/use-bank-holidays";
+import { AlertChoices, ConnectButton } from "./connect-service";
+
+type State = "on" | "off" | "setup" | "file";
+const STATES: Record<State, string> = {
+  on: "Connected",
+  off: "Not connected",
+  setup: "Needs setup",
+  file: "File export",
 };
-const initial: Integration[] = [
-  {
-    id: "supabase",
-    name: "Supabase",
-    category: "Database & authentication",
-    description: "Organisation data, sign-in, row-level security and file storage.",
-    icon: Database,
-    state: "Available",
-    detail: "Backend foundation — requires project URL, publishable key, Auth setup and tested RLS.",
-  },
-  {
-    id: "xero",
-    name: "Xero",
-    category: "Payroll & accounting",
-    description: "Prepare approved payroll inputs and accounting exports.",
-    icon: CreditCard,
-    state: "Planned",
-    detail: "No payroll or accounting connection is active.",
-  },
-  {
-    id: "sage",
-    name: "Sage",
-    category: "Payroll & accounting",
-    description: "Connect payroll and finance workflows where supported.",
-    icon: FileSpreadsheet,
-    state: "Planned",
-    detail: "Provider API access and mapping will be required.",
-  },
-  {
-    id: "google",
-    name: "Google Workspace",
-    category: "Productivity",
-    description: "Calendar, email and employee directory workflows.",
-    icon: Mail,
-    state: "Available",
-    detail: "OAuth application and scopes need to be configured.",
-  },
-  {
-    id: "microsoft",
-    name: "Microsoft 365",
-    category: "Productivity",
-    description: "Microsoft Entra ID, Outlook and Teams workflows.",
-    icon: Users,
-    state: "Available",
-    detail: "Tenant consent and Graph permissions need to be configured.",
-  },
-  {
-    id: "slack",
-    name: "Slack",
-    category: "Communication",
-    description: "Send approved HR reminders and workflow notifications.",
-    icon: MessageSquare,
-    state: "Planned",
-    detail: "No Slack workspace is connected.",
-  },
-  {
-    id: "zapier",
-    name: "Zapier",
-    category: "Automation",
-    description: "Trigger approved workflows across external business tools.",
-    icon: Workflow,
-    state: "Planned",
-    detail: "Webhook and event permissions need to be configured.",
-  },
-  {
-    id: "hmrc",
-    name: "HMRC services",
-    category: "UK compliance",
-    description: "Payroll reporting and tax workflows through supported routes.",
-    icon: ShieldCheck,
-    state: "Planned",
-    detail: "No HMRC connection or RTI submission capability is active.",
-  },
-];
-export function IntegrationsView({ databaseConnected }: { databaseConnected: boolean }) {
-  const [items] = useState(() =>
-    initial.map((item) =>
-      item.id === "supabase" && databaseConnected
-        ? { ...item, state: "Connected" as const, detail: "Login, HR records and private files are connected." }
-        : item,
-    ),
-  );
-  const [selected, setSelected] = useState("All");
-  const [notice, setNotice] = useState("");
-  const categories = [
-    "All",
-    "Database & authentication",
-    "Payroll & accounting",
-    "Productivity",
-    "Communication",
-    "Automation",
-    "UK compliance",
-  ];
-  const filtered = items.filter((x) => selected === "All" || x.category === selected);
-  const change = (id: string) => {
-    const item = items.find((x) => x.id === id);
-    if (!item) return;
-    if (item.state === "Planned") {
-      setNotice(item.name + " is on the integration roadmap. No connection was made.");
-      return;
-    }
-    setNotice(
-      "Setup for " +
-        item.name +
-        " is not yet configured. Add provider credentials and OAuth/API handling before enabling it.",
-    );
-  };
+
+function Service({
+  icon: Icon,
+  name,
+  description,
+  state,
+  children,
+  footer,
+}: Readonly<{
+  icon: LucideIcon;
+  name: string;
+  description: string;
+  state: State;
+  children?: ReactNode;
+  footer?: ReactNode;
+}>) {
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted-foreground">Administration / Connected services</p>
-          <h1 className="mt-1 text-3xl font-semibold">Integrations</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Bring HR, payroll, identity, communication and productivity tools together. Choose a provider to view its
-            setup requirements.
-          </p>
-        </div>
-        <Badge variant="outline">
-          <Activity className="mr-1 size-3" />
-          Integration hub
-        </Badge>
-      </header>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Listed providers</p>
-            <p className="mt-1 text-2xl font-semibold">{items.length}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Setup available</p>
-            <p className="mt-1 text-2xl font-semibold">{items.filter((x) => x.state === "Available").length}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Live connections</p>
-            <p className="mt-1 text-2xl font-semibold">{items.filter((x) => x.state === "Connected").length}</p>
-          </CardContent>
-        </Card>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {categories.map((c) => (
-          <Button key={c} size="sm" variant={selected === c ? "default" : "outline"} onClick={() => setSelected(c)}>
-            {c}
-          </Button>
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Icon className="size-4" aria-hidden="true" />
+          {name}
+        </CardTitle>
+        <CardDescription>{description}</CardDescription>
+        <CardAction>
+          <Badge variant={state === "on" ? "secondary" : "outline"}>{STATES[state]}</Badge>
+        </CardAction>
+      </CardHeader>
+      {children && <CardContent className="flex flex-1 flex-col gap-3 text-sm">{children}</CardContent>}
+      {footer && <CardFooter className="mt-auto flex-wrap gap-2">{footer}</CardFooter>}
+    </Card>
+  );
+}
+
+function BankHolidays() {
+  const { data, insert, update, remove } = useHr();
+  const { isOn, holidays, ready } = useBankHolidays();
+  const saved = data.integrations.find((row) => row.kind === "bank_holidays");
+  const region = saved?.settings.region;
+  const next = holidays.find((holiday) => holiday.date >= todayKey());
+
+  const change = async (value: string) => {
+    if (!value) {
+      if (saved) await remove("integrations", saved.id, "Bank holidays switched off");
+    } else if (saved) await update("integrations", saved.id, { settings: { region: value } }, "Bank holidays updated");
+    else await insert("integrations", [{ kind: "bank_holidays", settings: { region: value } }], "Bank holidays are on");
+  };
+
+  return (
+    <Service
+      icon={CalendarDays}
+      name="UK bank holidays"
+      description="The official GOV.UK dates, left out when leave days are counted."
+      state={isOn ? "on" : "off"}
+    >
+      <NativeSelect
+        aria-label="Bank holidays for"
+        value={isUkRegion(region) ? region : ""}
+        onChange={(event) => void change(event.target.value)}
+      >
+        <NativeSelectOption value="">Off</NativeSelectOption>
+        {Object.entries(UK_REGIONS).map(([value, label]) => (
+          <NativeSelectOption key={value} value={value}>
+            {label}
+          </NativeSelectOption>
         ))}
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((item) => (
-          <Card key={item.id} className="flex flex-col">
-            <CardHeader>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex size-11 items-center justify-center rounded-xl bg-muted">
-                  <item.icon className="size-5" />
-                </div>
-                <Badge variant={item.state === "Connected" ? "secondary" : "outline"}>{item.state}</Badge>
-              </div>
-              <CardTitle className="mt-3">{item.name}</CardTitle>
-              <p className="text-xs text-muted-foreground">{item.category}</p>
-            </CardHeader>
-            <CardContent className="flex flex-1 flex-col gap-3">
-              <p className="text-sm text-muted-foreground">{item.description}</p>
-              <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">{item.detail}</div>
-              <div className="mt-auto">
-                <Button className="w-full" variant="outline" onClick={() => change(item.id)}>
-                  {item.state === "Connected" ? "Manage connection" : "View setup"}
-                  <ArrowUpRight className="ml-2 size-4" />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-      {notice && (
-        <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">
-          {notice}
+      </NativeSelect>
+      {isOn && (
+        <p className="text-muted-foreground">
+          {!ready
+            ? "Loading the dates from GOV.UK. If this stays here, GOV.UK could not be reached."
+            : next
+              ? `Next: ${next.title}, ${formatDate(next.date)}.`
+              : "GOV.UK has not published more dates yet."}
         </p>
       )}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Cloud className="size-5" />
-            Integration security checklist
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">Before connecting any provider in a live organisation.</p>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
-          <div className="flex gap-2 text-sm">
-            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-            OAuth 2.0 or provider-supported secure authentication
-          </div>
-          <div className="flex gap-2 text-sm">
-            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-            Least-privilege scopes and clear consent
-          </div>
-          <div className="flex gap-2 text-sm">
-            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-            Secrets stored server-side, never in browser code
-          </div>
-          <div className="flex gap-2 text-sm">
-            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-            Sync logs, retries, audit trail and disconnect controls
-          </div>
-          <div className="flex gap-2 text-sm">
-            <Circle className="mt-0.5 size-4 shrink-0" />
-            Data-processing terms and retention reviewed
-          </div>
-          <div className="flex gap-2 text-sm">
-            <Circle className="mt-0.5 size-4 shrink-0" />
-            Test tenant and sandbox verified before live sync
-          </div>
-        </CardContent>
-      </Card>
-      <p className="text-xs text-muted-foreground">
-        This is an integration catalogue, not a set of active connections. No credentials are requested or stored here,
-        and clicking a setup button does not authorise an external service.
-      </p>
-    </div>
+    </Service>
+  );
+}
+
+export function IntegrationsView({ canEmail, signInWith }: Readonly<{ canEmail: boolean; signInWith: string[] }>) {
+  const { workspace, data, can, remove, reload } = useHr();
+  const isLive = workspace.mode === "live";
+  const [canStore, setCanStore] = useState(true);
+  const [ownAi, setOwnAi] = useState(false);
+
+  useEffect(() => {
+    if (!can.connect) return;
+    let current = true;
+    void callApi<{ canStore: boolean; connections: { status: string }[] }>("/api/hr/ai", "GET").then((result) => {
+      if (!current || !result.ok) return;
+      setCanStore(result.data.canStore);
+      setOwnAi(result.data.connections.some((row) => row.status === "active"));
+    });
+    return () => {
+      current = false;
+    };
+  }, [can.connect]);
+
+  if (!can.connect) {
+    return (
+      <EmptyState title="This page is for owners and IT" description="Ask an owner if you need a service connected." />
+    );
+  }
+
+  const find = (kind: string) => data.integrations.find((row) => row.kind === kind);
+  const keyed = (kind: "slack" | "teams" | "companies_house"): { state: State; footer?: ReactNode } => {
+    const saved = find(kind);
+    if (!isLive) return { state: "setup" };
+    return {
+      state: saved ? "on" : "off",
+      footer: canStore && (
+        <>
+          <ConnectButton kind={kind} isConnected={Boolean(saved)} onConnected={reload} />
+          {saved && (
+            <ConfirmButton
+              label="Disconnect"
+              title="Disconnect this service?"
+              description="Its saved key is deleted. You can connect it again later."
+              confirmLabel="Disconnect"
+              onConfirm={() => remove("integrations", saved.id, "Disconnected")}
+            />
+          )}
+        </>
+      ),
+    };
+  };
+
+  return (
+    <>
+      <PageHeader
+        section="Company / Integrations"
+        title="Integrations"
+        description="Connect the tools your team already uses. Each connection is tested before it is saved."
+      />
+      {!isLive && (
+        <Alert>
+          <Building2 />
+          <AlertTitle>Some of these need your database</AlertTitle>
+          <AlertDescription>
+            Bank holidays, your own AI and file exports work here now. The rest switch on once Supabase is connected.
+          </AlertDescription>
+        </Alert>
+      )}
+      {isLive && !canStore && <EncryptionNotice />}
+      <section aria-label="Services" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Service
+          icon={Bot}
+          name="Your own AI"
+          description="Claude, ChatGPT, Gemini, Mistral, Grok, Groq or OpenRouter, with your own API key."
+          state={ownAi ? "on" : "off"}
+          footer={
+            <Link className={cn(buttonVariants({ size: "sm" }))} href="/dashboard/hr/ai-settings">
+              Open AI & security
+            </Link>
+          }
+        />
+        <Service
+          icon={MessageSquare}
+          name="Slack"
+          description="Get told in a channel when leave, expenses or HR questions come in."
+          {...keyed("slack")}
+        >
+          <AlertChoices kind="slack" />
+        </Service>
+        <Service
+          icon={MessagesSquare}
+          name="Microsoft Teams"
+          description="The same alerts in a Teams channel or chat."
+          {...keyed("teams")}
+        >
+          <AlertChoices kind="teams" />
+        </Service>
+        <Service
+          icon={CalendarSync}
+          name="Google, Outlook & Apple calendars"
+          description="Each person gets a private link that keeps shifts and leave in their own calendar."
+          state={isLive ? "on" : "setup"}
+          footer={<CalendarLinkButton />}
+        />
+        <BankHolidays />
+        <Service
+          icon={Building2}
+          name="Companies House"
+          description="Find a UK company and add it as a customer with its registered address."
+          {...keyed("companies_house")}
+        />
+        <Service
+          icon={FileSpreadsheet}
+          name="Xero"
+          description="Save your invoices in Xero's import layout, then upload the file in Xero."
+          state="file"
+          footer={
+            can.finance && (
+              <Link className={cn(buttonVariants({ size: "sm", variant: "outline" }))} href="/dashboard/hr/invoices">
+                Go to invoices
+              </Link>
+            )
+          }
+        >
+          <p className="text-muted-foreground">
+            Check the account code and VAT type in Xero before you approve them. CIS deductions are not in the file.
+          </p>
+        </Service>
+        <Service
+          icon={Mail}
+          name="Email"
+          description="Send invoices and proposals from the app through Resend."
+          state={canEmail ? "on" : "setup"}
+        >
+          {!canEmail && (
+            <p className="text-muted-foreground">Add RESEND_API_KEY and INVOICE_FROM_EMAIL in Vercel, then redeploy.</p>
+          )}
+        </Service>
+        <Service
+          icon={UserRoundCheck}
+          name="Google & Microsoft sign-in"
+          description="Let people log in with their work account."
+          state={signInWith.length > 0 ? "on" : "setup"}
+        >
+          <p className="text-muted-foreground">
+            {signInWith.length > 0
+              ? `On for ${signInWith.join(" and ")}.`
+              : "Switch the provider on in Supabase, then set NEXT_PUBLIC_SIGN_IN_WITH in Vercel to google, azure or both."}
+          </p>
+        </Service>
+      </section>
+    </>
   );
 }

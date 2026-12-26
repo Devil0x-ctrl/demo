@@ -2,11 +2,13 @@
 
 import { type FormEvent, useState } from "react";
 
-import { useChat } from "@ai-sdk/react";
+import { Chat, useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isToolUIPart, lastAssistantMessageIsCompleteWithToolCalls } from "ai/ui";
+import { cn } from "cn";
 import { ArrowUp, Bot, RotateCcw, SearchCheck, Square } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,9 +31,11 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace";
-import { AGENTS, type AgentId } from "@/lib/hr/ai/agents";
+import { AGENTS, type AgentId, ROLE_SUGGESTIONS } from "@/lib/hr/ai/agents";
 import type { HrAgentMessage } from "@/lib/hr/ai/create-agent";
+import { allowedTopics, TOPICS } from "@/lib/hr/ai/topics";
 import { formatDate, titleCase } from "@/lib/hr/format";
+import type { OrgRole } from "@/lib/hr/types";
 import { findModule } from "@/lib/hr/work";
 
 import { AssistantText } from "./assistant-text";
@@ -50,6 +54,9 @@ const TOOL_LABELS: Record<string, string> = {
   getRightToWork: "Checked right-to-work dates",
   getEmployerCheck: "Ran the UK employer check",
   getRecords: "Looked at your records",
+  getMyDetails: "Checked your own details",
+  searchHelp: "Searched policies and help",
+  getCompliance: "Checked licences and insurance",
   getPlans: "Worked out your plans",
   getPay: "Checked pay rates",
   calculatePayReview: "Calculated pay review",
@@ -100,20 +107,39 @@ function Proposal({ title, lines, confirmLabel, outcome, onConfirm, onDismiss }:
   );
 }
 
+const OWN_INTRO = "Ask about your own leave, shifts, training and goals, how things work here, or the subjects below.";
 const DISMISSED = "The user said no. Nothing was changed.";
 const FAILED = "The change could not be saved. Nothing was changed.";
 
-export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
+/** Holds one conversation. Keep it above the chat to continue the same one elsewhere. */
+export const createHrChat = () =>
+  new Chat<HrAgentMessage>({
+    transport: new DefaultChatTransport({ api: "/api/hr/chat" }),
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+  });
+
+interface HrChatProps {
+  agent: AgentId;
+  chat?: Chat<HrAgentMessage>;
+  /** Fills a side panel instead of standing on the page as a card. */
+  inPanel?: boolean;
+  /** Sample workspace only: answers as this role would see it. */
+  testRole?: OrgRole;
+}
+
+export function HrChat({ agent, chat, inPanel = false, testRole }: Readonly<HrChatProps>) {
   const { workspace, data, can, insert, update } = useHr();
   const { nameOf, find } = usePeople();
   const [input, setInput] = useState("");
-  const { title, intro, suggestions } = AGENTS[agent];
+  const { title, intro } = AGENTS[agent];
+  const role = testRole ?? workspace.role;
+  const rule = data.ai_role_rules.find((row) => row.role === role);
+  const topics = allowedTopics(role, rule?.topics ?? null);
+  const suggestions = (agent === "assistant" ? ROLE_SUGGESTIONS[role] : undefined) ?? AGENTS[agent].suggestions;
+  const [ownChat] = useState(createHrChat);
 
   const { messages, sendMessage, status, stop, error, setMessages, addToolOutput, regenerate, clearError } =
-    useChat<HrAgentMessage>({
-      transport: new DefaultChatTransport({ api: "/api/hr/chat" }),
-      sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
-    });
+    useChat<HrAgentMessage>({ chat: chat ?? ownChat });
   const busy = status === "submitted" || status === "streaming";
   // The sample workspace only exists in this browser, so its records travel with each question.
   // Invoices, customers and bank details are left out: the assistant has no use for them.
@@ -129,7 +155,7 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
   const sampleData = { ...others, people_records: people.filter((row) => !isPrivate(row.module)) };
   const body = {
     agent,
-    ...(workspace.mode === "demo" ? { sampleData, industry: workspace.organisation.industry } : {}),
+    ...(workspace.mode === "demo" ? { sampleData, industry: workspace.organisation.industry, role, rule } : {}),
   };
 
   const ask = (text: string) => {
@@ -263,13 +289,15 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
   };
 
   return (
-    <Card>
+    <Card className={cn(inPanel && "min-h-0 flex-1 rounded-none border-0 pt-0 shadow-none ring-0")}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Bot className="size-4" aria-hidden="true" />
-          {title}
-        </CardTitle>
-        <CardDescription>{intro}</CardDescription>
+        {!inPanel && (
+          <CardTitle className="flex items-center gap-2">
+            <Bot className="size-4" aria-hidden="true" />
+            {title}
+          </CardTitle>
+        )}
+        <CardDescription>{agent === "assistant" && !topics.includes("people") ? OWN_INTRO : intro}</CardDescription>
         {messages.length > 0 && (
           <CardAction>
             <Button
@@ -286,23 +314,35 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
           </CardAction>
         )}
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className={cn("flex flex-col gap-4", inPanel && "min-h-0 flex-1 overflow-y-auto")}>
         {messages.length === 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {suggestions.map((suggestion) => (
-              <Button
-                key={suggestion}
-                variant="outline"
-                size="sm"
-                className="h-auto min-h-7 max-w-full whitespace-normal text-left"
-                onClick={() => ask(suggestion)}
-              >
-                {suggestion}
-              </Button>
-            ))}
+          <div className="flex flex-col gap-4">
+            {agent === "assistant" && (
+              <div className="flex flex-wrap items-center gap-1.5 text-sm">
+                <span className="text-muted-foreground">You can ask about:</span>
+                {["Your own details", "Policies and help", ...topics.map((topic) => TOPICS[topic])].map((topic) => (
+                  <Badge key={topic} variant="secondary">
+                    {topic}
+                  </Badge>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {suggestions.map((suggestion) => (
+                <Button
+                  key={suggestion}
+                  variant="outline"
+                  size="sm"
+                  className="h-auto min-h-7 max-w-full whitespace-normal text-left"
+                  onClick={() => ask(suggestion)}
+                >
+                  {suggestion}
+                </Button>
+              ))}
+            </div>
           </div>
         ) : (
-          <div className="h-[28rem]">
+          <div className={cn(inPanel ? "min-h-64 flex-1" : "h-[28rem]")}>
             <MessageScrollerProvider autoScroll>
               <MessageScroller>
                 <MessageScrollerViewport>
@@ -341,6 +381,7 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
                             : Boolean(error)) && (
                             <div className="mt-4">
                               <QuickAnswerCard
+                                role={testRole}
                                 question={message.parts
                                   .map((part) => (part.type === "text" ? part.text : ""))
                                   .join(" ")}
@@ -424,7 +465,7 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
         </form>
         <p className="text-muted-foreground text-xs">
           AI can be wrong. Check important figures, and keep decisions about people with a person. Relevant records,
-          including names, are sent to the AI provider to answer you.
+          including names, are sent to your company's AI provider to answer you.
         </p>
       </CardContent>
     </Card>

@@ -9,10 +9,17 @@ import { Building2, Download, Plus, ReceiptText, UserPlus } from "lucide-react";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { downloadCsv, formatDate, formatMoney, todayKey } from "@/lib/hr/format";
+import { formatDate, formatMoney, todayKey } from "@/lib/hr/format";
 import { describeInvoiceStatus, invoiceBalance, isOverdue } from "@/lib/hr/invoice";
 import type { Invoice } from "@/lib/hr/types";
+import { toXeroRows } from "@/lib/hr/xero";
 
 import { useHr } from "../../_components/hr-provider";
 import {
@@ -25,6 +32,7 @@ import {
   TwoLine,
 } from "../../_components/page-kit";
 import { ConfirmButton } from "../../_components/record-dialog";
+import { useDownload } from "../../_components/use-download";
 import { BillingDetailsButton, CustomerButton } from "./billing-forms";
 
 const FILTERS = {
@@ -46,6 +54,7 @@ const matches = (invoice: Invoice, filter: Filter) => {
 
 export function InvoicesView() {
   const { data, can, remove } = useHr();
+  const { canDownload, download } = useDownload();
   const [filter, setFilter] = useState<Filter>("all");
   const today = todayKey();
 
@@ -71,7 +80,7 @@ export function InvoicesView() {
   );
 
   const exportInvoices = () =>
-    downloadCsv(`invoices-${today}.csv`, [
+    void download(`invoices-${today}.csv`, [
       ["Number", "Status", "Customer", "Invoice date", "Due date", "Net", "VAT", "CIS deduction", "Total", "Paid"],
       ...sorted
         .filter((invoice) => invoice.status !== "draft")
@@ -105,10 +114,20 @@ export function InvoicesView() {
           }
           buttonProps={{ variant: "outline" }}
         />
-        <Button variant="outline" onClick={exportInvoices}>
-          <Download data-icon="inline-start" />
-          Export
-        </Button>
+        {canDownload && data.invoices.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="outline" />}>
+              <Download data-icon="inline-start" />
+              Export
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={exportInvoices}>Spreadsheet</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void download(`xero-invoices-${today}.csv`, toXeroRows(data))}>
+                Xero import file
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         <Link className={cn(buttonVariants())} href="/dashboard/hr/invoices/new">
           <Plus data-icon="inline-start" />
           New invoice

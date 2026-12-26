@@ -73,6 +73,7 @@ export function moduleAccess(module: WorkModule, can: Permissions) {
     team: can.review,
     hr: can.manageHr,
     finance: can.finance,
+    contracts: can.finance || can.legal,
   }[module.access ?? "work"];
   const readsWork = tableOf(module) === "industry_records" && can.viewWork;
   return {

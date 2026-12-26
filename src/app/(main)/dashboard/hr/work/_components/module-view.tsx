@@ -9,7 +9,7 @@ import { cn } from "cn";
 import { Download, Plus } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { downloadCsv, formatMoneyWhole, todayKey } from "@/lib/hr/format";
+import { formatMoneyWhole, todayKey } from "@/lib/hr/format";
 import type { WorkRecord } from "@/lib/hr/types";
 import {
   checksFor,
@@ -26,12 +26,14 @@ import {
 
 import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, RecordTable, RowActions, StatGrid, TwoLine } from "../../_components/page-kit";
+import { useDownload } from "../../_components/use-download";
 import { usePeople } from "../../_components/use-people";
 import { WorkFormButton } from "./work-form";
 import { formatAnswer, WorkStatusBadge } from "./work-parts";
 
 export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
   const { data, can, ownEmployeeId } = useHr();
+  const { canDownload, download } = useDownload();
   const { nameOf } = usePeople();
   const router = useRouter();
   const [filter, setFilter] = useState("open");
@@ -75,7 +77,7 @@ export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
   ];
 
   const exportRows = () =>
-    downloadCsv(`${module.id.replaceAll("_", "-")}-${today}.csv`, [
+    void download(`${module.id.replaceAll("_", "-")}-${today}.csv`, [
       [
         module.titleLabel,
         "Type",
@@ -97,7 +99,7 @@ export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
   return (
     <>
       <PageHeader section={section} title={module.title} description={module.description}>
-        {rows.length > 0 && access.manage && (
+        {canDownload && rows.length > 0 && access.manage && (
           <Button variant="outline" onClick={exportRows}>
             <Download data-icon="inline-start" />
             Export

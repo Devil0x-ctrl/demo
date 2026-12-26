@@ -3,6 +3,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { toast } from "@/components/ui/toast";
+import { findAlerts } from "@/lib/hr/alerts";
 import { getPermissions, type Permissions } from "@/lib/hr/permissions";
 import {
   createDemoStore,
@@ -27,6 +28,8 @@ import {
 } from "@/lib/hr/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { setIndustry } from "@/stores/industry-store";
+
+import { callApi } from "./call-api";
 
 interface HrContextValue {
   workspace: Workspace;
@@ -173,6 +176,12 @@ export function HrProvider({
           const created = await store.insert(table, rows);
           setData((previous) => ({ ...previous, [table]: [...created, ...previous[table]] }));
           if (message) toast.add({ type: "success", title: message });
+          // Slack and Teams hear about new requests. A failed alert never undoes the saved record.
+          if (workspace.mode === "live" && data.integrations.some((row) => ["slack", "teams"].includes(row.kind))) {
+            for (const { alert, recordId } of findAlerts(table, created)) {
+              void callApi("/api/hr/notify", "POST", { alert, recordId });
+            }
+          }
           return created;
         } catch (insertError) {
           reportFailure(insertError);

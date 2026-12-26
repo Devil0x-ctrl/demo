@@ -7,13 +7,29 @@ import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { quickAnswer } from "@/lib/hr/ai/quick-answers";
+import { allowedTopics, limitData, limitPermissions } from "@/lib/hr/ai/topics";
+import { getPermissions } from "@/lib/hr/permissions";
+import type { OrgRole } from "@/lib/hr/types";
 import { getSidebarItems } from "@/navigation/sidebar/sidebar-items";
 
 import { useHr } from "./hr-provider";
 
+type HrView = Pick<ReturnType<typeof useHr>, "data" | "workspace" | "can" | "ownEmployeeId">;
+
+/** Shows the sample workspace the way another role would see it. */
+function viewAs(role: OrgRole, { data, workspace, ownEmployeeId }: HrView) {
+  const topics = allowedTopics(role, null);
+  return {
+    data: limitData(data, topics, ownEmployeeId),
+    workspace: { ...workspace, role },
+    can: limitPermissions(getPermissions(role), topics),
+  };
+}
+
 /** Shown when the AI provider cannot answer, so people still get something useful. */
-export function QuickAnswerCard({ question }: Readonly<{ question: string }>) {
-  const { data, workspace, can } = useHr();
+export function QuickAnswerCard({ question, role }: Readonly<{ question: string; role?: OrgRole }>) {
+  const hr = useHr();
+  const { data, workspace, can } = role ? viewAs(role, hr) : hr;
   const pages = getSidebarItems(can, workspace.organisation.industry).flatMap(({ items }) =>
     items
       .flatMap((item) => item.subItems ?? [item])

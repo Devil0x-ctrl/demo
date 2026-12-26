@@ -8,17 +8,19 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { downloadCsv, formatMoneyWhole, todayKey } from "@/lib/hr/format";
+import { formatMoneyWhole, todayKey } from "@/lib/hr/format";
 import { currentPayRate, fullName } from "@/lib/hr/metrics";
 
 import { useHr } from "../../../_components/hr-provider";
 import { EmptyState, PageHeader, RecordTable, StatGrid, TwoLine } from "../../../_components/page-kit";
+import { useDownload } from "../../../_components/use-download";
 import { usePeople } from "../../../_components/use-people";
 
 const toPercent = (value: string) => Math.min(100, Math.max(0, Number(value) || 0));
 
 export function CompensationView() {
   const { data, can } = useHr();
+  const { canDownload, download } = useDownload();
   const { current } = usePeople();
   const [budget, setBudget] = useState("6000");
   const [standard, setStandard] = useState("3");
@@ -45,24 +47,26 @@ export function CompensationView() {
         title="Compensation planning"
         description="Model a pay review with your current salaries. Nothing here changes anyone's pay."
       >
-        <Button
-          variant="outline"
-          onClick={() =>
-            downloadCsv(`pay-review-${todayKey()}.csv`, [
-              ["Employee", "Department", "Current salary", "Increase %", "New salary"],
-              ...rows.map((row) => [
-                fullName(row),
-                row.department,
-                row.now,
-                row.percent,
-                Math.round((row.now + row.increase) * 100) / 100,
-              ]),
-            ])
-          }
-        >
-          <Download data-icon="inline-start" />
-          Export scenario
-        </Button>
+        {canDownload && (
+          <Button
+            variant="outline"
+            onClick={() =>
+              void download(`pay-review-${todayKey()}.csv`, [
+                ["Employee", "Department", "Current salary", "Increase %", "New salary"],
+                ...rows.map((row) => [
+                  fullName(row),
+                  row.department,
+                  row.now,
+                  row.percent,
+                  Math.round((row.now + row.increase) * 100) / 100,
+                ]),
+              ])
+            }
+          >
+            <Download data-icon="inline-start" />
+            Export scenario
+          </Button>
+        )}
       </PageHeader>
       <Card>
         <CardHeader>

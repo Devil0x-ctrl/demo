@@ -19,18 +19,20 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { getEmployerChecks, getServiceReviews, RULES_CHECKED_ON, SIX_MONTH_RULE_FROM } from "@/lib/hr/employer-check";
-import { downloadCsv, formatDate, todayKey } from "@/lib/hr/format";
+import { formatDate, todayKey } from "@/lib/hr/format";
 import { fullName } from "@/lib/hr/metrics";
 
 import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, RecordTable, RowActions, StatusBadge, TwoLine } from "../../_components/page-kit";
 import { ConfirmButton } from "../../_components/record-dialog";
+import { useDownload } from "../../_components/use-download";
 import { usePeople } from "../../_components/use-people";
 
 const NAMES_SHOWN = 4;
 
 export function EmployerCheckView() {
   const { data, can, update } = useHr();
+  const { canDownload, download } = useDownload();
   const { find } = usePeople();
   const today = todayKey();
 
@@ -44,7 +46,7 @@ export function EmployerCheckView() {
 
   const exportHoliday = () => {
     const annual = data.leave_types.filter((type) => type.annual_allowance_days !== null);
-    downloadCsv(`holiday-records-${today}.csv`, [
+    void download(`holiday-records-${today}.csv`, [
       ["Employee number", "Employee", "Leave type", "First day", "Last day", "Working days", "Status"],
       ...data.leave_requests
         .filter((request) => annual.some((type) => type.id === request.leave_type_id))
@@ -71,10 +73,12 @@ export function EmployerCheckView() {
         title="UK employer check"
         description="See what UK employment law expects, where your records fall short, and what to do next."
       >
-        <Button variant="outline" onClick={exportHoliday}>
-          <Download data-icon="inline-start" />
-          Export holiday records
-        </Button>
+        {canDownload && (
+          <Button variant="outline" onClick={exportHoliday}>
+            <Download data-icon="inline-start" />
+            Export holiday records
+          </Button>
+        )}
       </PageHeader>
 
       <Card>
