@@ -22,11 +22,11 @@ import {
   TwoLine,
 } from "../../_components/page-kit";
 import { ConfirmButton, RecordDialog } from "../../_components/record-dialog";
+import { useIdeas } from "../../_components/use-ideas";
 import { usePeople } from "../../_components/use-people";
 
 const BUCKET = "employee-documents";
 const MAX_BYTES = 10 * 1024 * 1024;
-const CATEGORIES = ["Contract", "Compliance", "Policy", "Performance", "Training", "Other"];
 
 function UploadButton({ document }: Readonly<{ document: EmployeeDocument }>) {
   const { workspace, update } = useHr();
@@ -74,6 +74,7 @@ function UploadButton({ document }: Readonly<{ document: EmployeeDocument }>) {
 
 export function DocumentsView() {
   const { workspace, data, can, insert, remove } = useHr();
+  const ideas = useIdeas();
   const { options, nameOf } = usePeople();
   const today = todayKey();
 
@@ -128,7 +129,7 @@ export function DocumentsView() {
               label: "Category",
               type: "select",
               required: true,
-              options: CATEGORIES.map((name) => ({ value: name, label: name })),
+              options: ideas.documents.map((name) => ({ value: name, label: name })),
             },
             { name: "title", label: "Document name", required: true },
             { name: "expires_on", label: "Expiry date", type: "date" },

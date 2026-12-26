@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { Plus, Trash2, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 
 import { InvoiceDocument } from "@/components/invoice/invoice-document";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -21,19 +21,18 @@ import {
   calculateInvoice,
   type EditableLine,
   findInvoiceProblem,
-  MAX_LINES,
   newInvoiceDraft,
   parseLine,
   toEditableLine,
-  VAT_RATES,
   VAT_TREATMENTS,
 } from "@/lib/hr/invoice";
-import type { Invoice, InvoiceDraft, InvoiceLine, VatTreatment } from "@/lib/hr/types";
+import type { Invoice, InvoiceDraft, VatTreatment } from "@/lib/hr/types";
 
 import { useHr } from "../../_components/hr-provider";
 import { PageHeader } from "../../_components/page-kit";
 import { ConfirmButton } from "../../_components/record-dialog";
 import { BillingDetailsButton, CustomerButton } from "./billing-forms";
+import { isLine, LineEditor } from "./line-editor";
 
 const CIS_LABELS: Record<number, string> = {
   0: "None",
@@ -41,15 +40,28 @@ const CIS_LABELS: Record<number, string> = {
   30: "30%, not registered",
 };
 
-const isLine = (line: InvoiceLine | string): line is InvoiceLine => typeof line !== "string";
+interface InvoiceStart {
+  customer_id: string | null;
+  charge: { description: string; amount: number } | null;
+}
 
-export function InvoiceEditor({ invoice }: Readonly<{ invoice?: Invoice }>) {
+export function InvoiceEditor({ invoice, start }: Readonly<{ invoice?: Invoice; start?: InvoiceStart }>) {
   const { workspace, data, invoices } = useHr();
   const router = useRouter();
   const profile = data.billing_profiles.at(0);
-  const [draft, setDraft] = useState<InvoiceDraft>(() => invoice ?? newInvoiceDraft(profile));
+  const [draft, setDraft] = useState<InvoiceDraft>(() => invoice ?? newInvoiceDraft(profile, start?.customer_id ?? ""));
   const [lines, setLines] = useState<EditableLine[]>(() =>
-    invoice ? invoice.lines.map(toEditableLine) : [toEditableLine()],
+    invoice
+      ? invoice.lines.map((line) => toEditableLine(line))
+      : [
+          start?.charge
+            ? {
+                ...toEditableLine(),
+                description: start.charge.description.slice(0, 300),
+                unit_price: start.charge.amount.toFixed(2),
+              }
+            : toEditableLine(),
+        ],
   );
   const [showProblems, setShowProblems] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -83,9 +95,6 @@ export function InvoiceEditor({ invoice }: Readonly<{ invoice?: Invoice }>) {
   const issueProblem = saveProblem ?? findInvoiceProblem(complete, profile, customer);
 
   const change = (changes: Partial<InvoiceDraft>) => setDraft((previous) => ({ ...previous, ...changes }));
-  const changeLine = (key: string, changes: Partial<EditableLine>) =>
-    setLines((previous) => previous.map((line) => (line.key === key ? { ...line, ...changes } : line)));
-
   const save = async () => {
     setShowProblems(true);
     if (saveProblem) return null;
@@ -272,95 +281,13 @@ export function InvoiceEditor({ invoice }: Readonly<{ invoice?: Invoice }>) {
               <CardDescription>Enter prices before VAT.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              {lines.map((line, index) => {
-                const result = parsed[index];
-                const problem = showProblems && !isLine(result) ? result : null;
-                return (
-                  <fieldset key={line.key} className="flex flex-col gap-3 rounded-lg border p-3">
-                    <legend className="sr-only">Line {index + 1}</legend>
-                    <FieldGroup className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      <Field className="col-span-2 sm:col-span-4" data-invalid={Boolean(problem)}>
-                        <FieldLabel htmlFor={`line-${line.key}`}>Description</FieldLabel>
-                        <Input
-                          id={`line-${line.key}`}
-                          maxLength={300}
-                          value={line.description}
-                          aria-invalid={Boolean(problem)}
-                          onChange={(event) => changeLine(line.key, { description: event.target.value })}
-                        />
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor={`quantity-${line.key}`}>Quantity</FieldLabel>
-                        <Input
-                          id={`quantity-${line.key}`}
-                          inputMode="decimal"
-                          value={line.quantity}
-                          onChange={(event) => changeLine(line.key, { quantity: event.target.value })}
-                        />
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor={`price-${line.key}`}>Price (£)</FieldLabel>
-                        <Input
-                          id={`price-${line.key}`}
-                          inputMode="decimal"
-                          placeholder="0.00"
-                          value={line.unit_price}
-                          onChange={(event) => changeLine(line.key, { unit_price: event.target.value })}
-                        />
-                      </Field>
-                      {complete.vat_treatment !== "none" && (
-                        <Field>
-                          <FieldLabel htmlFor={`vat-${line.key}`}>VAT rate</FieldLabel>
-                          <NativeSelect
-                            id={`vat-${line.key}`}
-                            value={line.vat_rate}
-                            onChange={(event) => changeLine(line.key, { vat_rate: event.target.value })}
-                          >
-                            {VAT_RATES.map((rate) => (
-                              <NativeSelectOption key={rate} value={String(rate)}>
-                                {rate}%
-                              </NativeSelectOption>
-                            ))}
-                          </NativeSelect>
-                        </Field>
-                      )}
-                      {draft.cis_rate > 0 && (
-                        <Field>
-                          <FieldLabel htmlFor={`kind-${line.key}`}>Type</FieldLabel>
-                          <NativeSelect
-                            id={`kind-${line.key}`}
-                            value={line.is_labour ? "labour" : "materials"}
-                            onChange={(event) => changeLine(line.key, { is_labour: event.target.value === "labour" })}
-                          >
-                            <NativeSelectOption value="labour">Labour</NativeSelectOption>
-                            <NativeSelectOption value="materials">Materials</NativeSelectOption>
-                          </NativeSelect>
-                        </Field>
-                      )}
-                    </FieldGroup>
-                    {problem && <FieldError>{problem}</FieldError>}
-                    {lines.length > 1 && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="self-end"
-                        onClick={() => setLines((previous) => previous.filter((row) => row.key !== line.key))}
-                      >
-                        <Trash2 data-icon="inline-start" />
-                        Remove line {index + 1}
-                      </Button>
-                    )}
-                  </fieldset>
-                );
-              })}
-              <Button
-                variant="outline"
-                disabled={lines.length >= MAX_LINES}
-                onClick={() => setLines((previous) => [...previous, toEditableLine()])}
-              >
-                <Plus data-icon="inline-start" />
-                Add line
-              </Button>
+              <LineEditor
+                lines={lines}
+                onChange={setLines}
+                showProblems={showProblems}
+                showVat={complete.vat_treatment !== "none"}
+                showLabour={draft.cis_rate > 0}
+              />
               <Field>
                 <FieldLabel htmlFor="invoice-notes">Note to customer</FieldLabel>
                 <Textarea

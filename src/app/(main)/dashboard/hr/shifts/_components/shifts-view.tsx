@@ -11,9 +11,9 @@ import { shiftConflict, shiftFields, shiftInitial, toShift } from "../../_compon
 import { usePeople } from "../../_components/use-people";
 
 export function ShiftsView() {
-  const { data, can, insert, update } = useHr();
+  const { workspace, data, can, insert, update } = useHr();
   const { options, nameOf } = usePeople();
-  const fields = shiftFields(options);
+  const fields = shiftFields(options, workspace.organisation.industry);
   const today = todayKey();
   const upcoming = data.shifts.filter((shift) => toDateKey(new Date(shift.starts_at)) >= today);
   const past = data.shifts.filter((shift) => toDateKey(new Date(shift.starts_at)) < today);

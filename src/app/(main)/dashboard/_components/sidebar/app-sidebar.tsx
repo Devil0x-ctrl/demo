@@ -18,6 +18,7 @@ import { APP_CONFIG } from "@/config/app-config";
 import { getPermissions } from "@/lib/hr/permissions";
 import type { OrgRole } from "@/lib/hr/types";
 import { getSidebarItems } from "@/navigation/sidebar/sidebar-items";
+import { useIndustryStore } from "@/stores/industry-store";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 
 import { NavMain } from "./nav-main";
@@ -26,8 +27,9 @@ import { type Account, NavUser } from "./nav-user";
 export function AppSidebar({
   account,
   role,
+  industry: savedIndustry,
   ...props
-}: React.ComponentProps<typeof Sidebar> & { account: Account; role: OrgRole }) {
+}: React.ComponentProps<typeof Sidebar> & { account: Account; role: OrgRole; industry: string | null }) {
   const { sidebarVariant, sidebarCollapsible, isSynced } = usePreferencesStore(
     useShallow((s) => ({
       sidebarVariant: s.values.sidebar_variant,
@@ -36,6 +38,8 @@ export function AppSidebar({
     })),
   );
 
+  const currentIndustry = useIndustryStore((state) => state.industry);
+  const industry = currentIndustry === undefined ? savedIndustry : currentIndustry;
   const variant = isSynced ? sidebarVariant : props.variant;
   const collapsible = isSynced ? sidebarCollapsible : props.collapsible;
 
@@ -52,7 +56,7 @@ export function AppSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={getSidebarItems(getPermissions(role))} />
+        <NavMain items={getSidebarItems(getPermissions(role), industry)} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={account} />

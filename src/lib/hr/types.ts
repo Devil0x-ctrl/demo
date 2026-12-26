@@ -185,6 +185,7 @@ export interface BillingProfile extends BaseRow {
   payment_terms_days: number;
   invoice_prefix: string;
   next_invoice_number: number;
+  next_proposal_number?: number;
   footer_note: string | null;
 }
 
@@ -209,7 +210,7 @@ export interface InvoiceLine {
 
 export type InvoiceSeller = Omit<
   BillingProfile,
-  "id" | "payment_terms_days" | "invoice_prefix" | "next_invoice_number"
+  "id" | "payment_terms_days" | "invoice_prefix" | "next_invoice_number" | "next_proposal_number"
 >;
 export type InvoiceBuyer = Omit<Customer, "id">;
 
@@ -244,6 +245,59 @@ export interface Invoice extends BaseRow, InvoiceDraft, InvoiceTotals {
   last_sent_at: string | null;
 }
 
+export type WorkValues = Record<string, string | number | null>;
+
+/** A property, project, donation and so on. The fields for each kind are defined in `work/`. */
+export interface IndustryRecord extends BaseRow {
+  module: string;
+  title: string;
+  status: string;
+  customer_id: string | null;
+  parent_id: string | null;
+  data: WorkValues;
+}
+
+export type ProposalStatus = "draft" | "sent" | "accepted" | "declined" | "withdrawn";
+
+/** The parts of a draft proposal a person can write. */
+export interface ProposalDraft {
+  customer_id: string;
+  record_id: string | null;
+  template: string;
+  title: string;
+  valid_until: string;
+  introduction: string;
+  scope: string[];
+  exclusions: string[];
+  terms: string;
+  vat_treatment: VatTreatment;
+  lines: InvoiceLine[];
+}
+
+export type ProposalSeller = Pick<
+  BillingProfile,
+  "business_name" | "address" | "email" | "phone" | "company_number" | "vat_number"
+>;
+
+export interface Proposal extends BaseRow, ProposalDraft, Omit<InvoiceTotals, "cis_deduction"> {
+  number: string | null;
+  status: ProposalStatus;
+  /** How much has been turned into invoices so far. */
+  invoiced_percent: number;
+  seller: ProposalSeller | null;
+  buyer: InvoiceBuyer | null;
+  public_token: string | null;
+  sent_at: string | null;
+  last_sent_at: string | null;
+  responded_at: string | null;
+  responded_by: string | null;
+}
+
+export type PublicProposal = Omit<
+  Proposal,
+  "id" | "customer_id" | "record_id" | "template" | "public_token" | "last_sent_at" | "invoiced_percent"
+>;
+
 /** What a customer sees through their private link. */
 export type PublicInvoice = Omit<Invoice, "id" | "customer_id" | "public_token" | "last_sent_at">;
 
@@ -268,6 +322,8 @@ export interface HrTables {
   billing_profiles: BillingProfile;
   customers: Customer;
   invoices: Invoice;
+  industry_records: IndustryRecord;
+  proposals: Proposal;
 }
 
 export type HrTable = keyof HrTables;
@@ -311,10 +367,12 @@ export const HR_TABLES: readonly HrTable[] = [
   "billing_profiles",
   "customers",
   "invoices",
+  "industry_records",
+  "proposals",
 ];
 
-/** Bank details and invoices are never loaded for the AI assistant. */
-export const FINANCE_TABLES: readonly HrTable[] = ["billing_profiles", "customers", "invoices"];
+/** Bank details, customers, invoices and proposals are never loaded for the AI assistant. */
+export const FINANCE_TABLES: readonly HrTable[] = ["billing_profiles", "customers", "invoices", "proposals"];
 
 export function emptyHrData(): HrData {
   return Object.fromEntries(HR_TABLES.map((table) => [table, []])) as unknown as HrData;

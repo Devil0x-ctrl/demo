@@ -21,6 +21,7 @@ import { getPermissions } from "@/lib/hr/permissions";
 import type { OrgRole } from "@/lib/hr/types";
 import type { NavMainItem } from "@/navigation/sidebar/sidebar-items";
 import { getSidebarItems } from "@/navigation/sidebar/sidebar-items";
+import { useIndustryStore } from "@/stores/industry-store";
 
 type SearchItem = {
   id: string;
@@ -33,12 +34,12 @@ type SearchItem = {
   keywords?: string[];
 };
 
-function getSearchItems(role: OrgRole): SearchItem[] {
-  return getSidebarItems(getPermissions(role)).flatMap(({ items }) =>
+function getSearchItems(role: OrgRole, industry: string | null): SearchItem[] {
+  return getSidebarItems(getPermissions(role), industry).flatMap(({ label, items }) =>
     items.flatMap((item): SearchItem[] => {
       if (item.subItems)
         return item.subItems.map((sub) => ({ ...sub, group: item.title, label: sub.title, icon: item.icon }));
-      return [{ ...item, group: "Start", label: item.title }];
+      return [{ ...item, group: label ?? "Start", label: item.title }];
     }),
   );
 }
@@ -51,8 +52,9 @@ function groupBy(items: SearchItem[]) {
   }));
 }
 
-export function SearchDialog({ role }: Readonly<{ role: OrgRole }>) {
-  const searchItems = getSearchItems(role);
+export function SearchDialog({ role, industry: savedIndustry }: Readonly<{ role: OrgRole; industry: string | null }>) {
+  const currentIndustry = useIndustryStore((state) => state.industry);
+  const searchItems = getSearchItems(role, currentIndustry === undefined ? savedIndustry : currentIndustry);
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const router = useRouter();

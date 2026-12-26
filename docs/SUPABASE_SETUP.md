@@ -35,16 +35,16 @@ On Vercel the assistant signs in to AI Gateway by itself. The team needs AI Gate
 
 Each company can send 200 AI requests a day. Change `daily_limit` in the `use_ai_request` database function to adjust this.
 
-## 5. Turn on invoice emails
+## 5. Turn on invoice and proposal emails
 
 Without this step, people can still print or save a PDF, copy a private link, or send from their own email app.
 
 1. Create an account at [resend.com](https://resend.com) and verify a domain you own.
 2. In Vercel, add `RESEND_API_KEY` as a secret, `INVOICE_FROM_EMAIL` (an address on that domain) and `NEXT_PUBLIC_SITE_URL` (your public address). Redeploy.
 
-New companies can send 10 invoice emails a day, rising to 50 after a week. Change this in the `claim_invoice_email` database function.
+New companies can send 10 invoices and proposals a day in total, rising to 50 after a week. Change this in the `claim_invoice_email` and `claim_proposal_email` database functions.
 
-Preview deployments sit behind a Vercel login, so customers cannot open invoice links from them. Send real invoices from production.
+Preview deployments sit behind a Vercel login, so customers cannot open invoice or proposal links from them. Send real ones from production.
 
 ## 6. Before real employee data
 
@@ -58,6 +58,6 @@ Preview deployments sit behind a Vercel login, so customers cannot open invoice 
 
 - Calculate tax, National Insurance, pension or statutory pay, or submit anything to HMRC. Pay runs are gross pay only.
 - Perform right-to-work checks. It records checks you have completed.
-- Send emails or notifications about shifts, leave or invitations. Only invoices can be emailed.
+- Send emails or notifications about shifts, leave or invitations. Only invoices and proposals can be emailed.
 - Create credit notes, take card payments, or file VAT or CIS returns. Ask an accountant to check your first invoices.
 - Take subscription payments.

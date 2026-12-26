@@ -1,3 +1,4 @@
+import { createDemoWork } from "./demo-work";
 import { addDays, startOfWeek, todayKey, ukTimestamp, weekdayOf } from "./format";
 import { calculateInvoice, formatInvoiceNumber } from "./invoice";
 import type {
@@ -281,6 +282,15 @@ export function createDemoData(): HrData {
     };
   };
 
+  const {
+    bank_account_name: _name,
+    sort_code: _code,
+    account_number: _number,
+    footer_note: _note,
+    ...proposalSeller
+  } = seller;
+  const work = createDemoWork(today, proposalSeller);
+
   return {
     employees,
     shifts,
@@ -412,9 +422,12 @@ export function createDemoData(): HrData {
         payment_terms_days: 30,
         invoice_prefix: "INV-",
         next_invoice_number: 4,
+        next_proposal_number: 2,
       },
     ],
-    customers,
+    customers: [...customers, ...work.customers],
+    industry_records: work.industry_records,
+    proposals: work.proposals,
     invoices: [
       invoice(4, "demo-customer-2", 0, "draft", [line("Office clearance", 1, 480, true)]),
       invoice(

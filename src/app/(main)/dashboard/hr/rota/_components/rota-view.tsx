@@ -18,7 +18,7 @@ import { shiftConflict, shiftFields, toShift } from "../../_components/shift-for
 import { usePeople } from "../../_components/use-people";
 
 export function RotaView() {
-  const { data, can, insert, update } = useHr();
+  const { workspace, data, can, insert, update } = useHr();
   const { current, options } = usePeople();
   const [week, setWeek] = useState(() => startOfWeek(todayKey()));
   const days = Array.from({ length: 7 }, (_, index) => addDays(week, index));
@@ -26,7 +26,7 @@ export function RotaView() {
     (shift) => shift.status !== "cancelled" && days.includes(toDateKey(new Date(shift.starts_at))),
   );
   const drafts = shifts.filter((shift) => shift.status === "draft");
-  const fields = shiftFields(options);
+  const fields = shiftFields(options, workspace.organisation.industry);
   const defaults = { start: "09:00", end: "17:00", unpaid_break_minutes: 30 };
 
   const publishAll = async () => {

@@ -1,0 +1,129 @@
+"use client";
+
+import { useState } from "react";
+
+import { usePathname } from "next/navigation";
+
+import { CircleHelp } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { findModule } from "@/lib/hr/work";
+
+const ROOT = "/dashboard/hr/";
+
+const GUIDES: Record<string, string[]> = {
+  employees: [
+    "Add each person with their job and start date.",
+    "Edit someone to change their role or manager.",
+    "Their leave, pay and documents all link to this list.",
+  ],
+  recruitment: [
+    "Add people who apply.",
+    "Move them along: screening, interview, offer.",
+    "Choose Hire and their employee record is made for you.",
+  ],
+  onboarding: [
+    "Pick a new starter or leaver.",
+    "Use the ready-made checklist for your industry.",
+    "Tick off each task as it is done.",
+  ],
+  performance: ["Agree a goal with someone.", "Update the progress as they go.", "Use it to prepare for their review."],
+  leave: [
+    "Choose the dates and the type of leave.",
+    "Working days are counted for you.",
+    "A manager approves or declines it.",
+  ],
+  rota: [
+    "Choose a week and add shifts.",
+    "Clashes and booked leave are caught for you.",
+    "Publish when it is ready for everyone to see.",
+  ],
+  shifts: ["Every shift is listed here.", "Edit or cancel one from its row.", "Use the rota for a week at a glance."],
+  attendance: [
+    "Clock in and out, or type the hours in.",
+    "Managers approve them.",
+    "Approved hours are ready for payroll.",
+  ],
+  payroll: [
+    "Create a pay run for the period.",
+    "Check the figures, then approve it.",
+    "Export the file for your payroll software.",
+  ],
+  "pay-rates": [
+    "Set each person's pay and the date it starts.",
+    "Add a new rate for a rise. The old one is kept.",
+    "Pay runs use the rate that applies.",
+  ],
+  expenses: ["Add what you spent and why.", "A manager approves it.", "Approved claims are ready to pay back."],
+  benefits: ["List what you offer staff.", "Say who can have each one.", "Everyone can see the active ones."],
+  "employer-check": [
+    "Read what the app found in your records.",
+    "Fix the red items first.",
+    "Open the official guide if you are unsure.",
+  ],
+  "company-records": [
+    "Add your insurance and memberships.",
+    "Start with the ones suggested for your industry.",
+    "You are reminded before they run out.",
+  ],
+  "visa-status": [
+    "Record the check for each person.",
+    "Add the date their permission ends, if it does.",
+    "You are warned before it runs out.",
+  ],
+  documents: ["Choose the person and type of document.", "Upload the file.", "Add an expiry date to be reminded."],
+  policies: [
+    "Write or paste a policy.",
+    "Keep it as a draft until it is ready.",
+    "Publish it so everyone can read it.",
+  ],
+  invoices: [
+    "Add your business details once.",
+    "Choose a customer and what you are charging for.",
+    "Issue it, send it, then record the payment.",
+  ],
+  proposals: [
+    "Pick a template for your kind of work.",
+    "Add the price. The app can work it out for you.",
+    "Send it. When they say yes, turn it into an invoice.",
+  ],
+  customers: [
+    "Add each customer once.",
+    "Choose them on projects, proposals and invoices.",
+    "Their details fill in by themselves.",
+  ],
+};
+
+function getSteps(pathname: string): string[] | null {
+  if (!pathname.startsWith(ROOT)) return null;
+  // Only the main page of each section has a guide.
+  const [section, module, ...rest] = pathname.slice(ROOT.length).split("/");
+  if (section === "work" && rest.length === 0) return findModule(module)?.steps ?? null;
+  return module ? null : (GUIDES[section] ?? null);
+}
+
+/** Three plain steps for the page someone is on, kept out of the way until they ask. */
+export function PageGuide() {
+  const steps = getSteps(usePathname());
+  const [open, setOpen] = useState(false);
+  if (!steps) return null;
+
+  return (
+    <div className="flex w-full flex-col items-start gap-3">
+      <Button size="sm" variant="ghost" className="-ml-2" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <CircleHelp data-icon="inline-start" />
+        {open ? "Hide the steps" : "How does this page work?"}
+      </Button>
+      {open && (
+        <ol className="grid w-full gap-3 sm:grid-cols-3">
+          {steps.map((step, index) => (
+            <li key={step} className="bg-muted flex gap-3 rounded-lg p-3 text-sm">
+              <span className="font-semibold">{index + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}

@@ -9,6 +9,7 @@ import type { GoalStatus } from "@/lib/hr/types";
 import { useHr } from "../../_components/hr-provider";
 import { PageHeader, RecordTable, RowActions, StatGrid, StatusBadge, TwoLine } from "../../_components/page-kit";
 import { type FieldDefinition, type FormValues, RecordDialog } from "../../_components/record-dialog";
+import { useIdeas } from "../../_components/use-ideas";
 import { usePeople } from "../../_components/use-people";
 
 const STATUSES: GoalStatus[] = ["not_started", "in_progress", "completed", "cancelled"];
@@ -24,13 +25,14 @@ const toGoal = (values: FormValues) => ({
 
 export function PerformanceView() {
   const { data, can, insert, update } = useHr();
+  const ideas = useIdeas();
   const { options, nameOf } = usePeople();
   const today = todayKey();
   const isOpen = (status: GoalStatus) => status === "not_started" || status === "in_progress";
   const fields: FieldDefinition[] = [
     { name: "employee_id", label: "Employee", type: "select", required: true, options },
     { name: "due_on", label: "Due", type: "date" },
-    { name: "title", label: "Goal", required: true, wide: true },
+    { name: "title", label: "Goal", required: true, wide: true, suggestions: ideas.goals },
     {
       name: "status",
       label: "Status",

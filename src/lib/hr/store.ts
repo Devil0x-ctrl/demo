@@ -3,7 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createDemoData } from "./demo-data";
 import { addDays, todayKey } from "./format";
 import { calculateInvoice, findInvoiceProblem, formatInvoiceNumber } from "./invoice";
+import { calculateProposal, findProposalProblem, stageLines } from "./proposal";
 import {
+  type BillingProfile,
   emptyHrData,
   HR_TABLES,
   type HrData,
@@ -13,6 +15,8 @@ import {
   type InvoiceDraft,
   type NewRow,
   type Organisation,
+  type Proposal,
+  type ProposalDraft,
 } from "./types";
 
 export interface HrStore {
@@ -28,7 +32,15 @@ export interface HrStore {
   issueInvoice(id: string): Promise<Invoice>;
   recordInvoicePayment(id: string, amount: number): Promise<Invoice>;
   voidInvoice(id: string): Promise<Invoice>;
+  saveProposalDraft(id: string | null, draft: ProposalDraft): Promise<Proposal>;
+  /** Gives the proposal its number and locks it. */
+  finaliseProposal(id: string): Promise<Proposal>;
+  closeProposal(id: string, outcome: ProposalOutcome, responder: string): Promise<Proposal>;
+  /** Creates a draft invoice for part or all of an accepted proposal. */
+  invoiceProposal(id: string, percent: number): Promise<Invoice>;
 }
+
+export type ProposalOutcome = "accepted" | "declined" | "withdrawn";
 
 export type OrganisationChanges = Partial<Omit<Organisation, "id">>;
 
@@ -70,14 +82,31 @@ function friendlyError(error: { code?: string; message: string }): Error {
 }
 
 export function createLiveStore(supabase: SupabaseClient, organisationId: string): HrStore {
-  const runInvoiceAction = async (action: string, values: Record<string, unknown>) => {
+  const runAction = async <T>(action: string, values: Record<string, unknown>) => {
     const { data, error } = await supabase.rpc(action, values);
     if (error) throw friendlyError(error);
-    return data as Invoice;
+    return data as T;
   };
 
   return {
-    load: () => loadHrData(supabase, organisationId),
+    async load() {
+      const [data, seller] = await Promise.all([
+        loadHrData(supabase, organisationId),
+        // Managers write proposals too, so they get the business details without the bank details.
+        runAction<Partial<BillingProfile> | null>("get_seller_details", { target_org: organisationId }),
+      ]);
+      if (data.billing_profiles.length > 0 || !seller) return data;
+      const profile = {
+        bank_account_name: null,
+        sort_code: null,
+        account_number: null,
+        footer_note: null,
+        invoice_prefix: "INV-",
+        next_invoice_number: 1,
+        ...seller,
+      } as BillingProfile;
+      return { ...data, billing_profiles: [profile] };
+    },
     async insert<K extends HrTable>(table: K, rows: NewRow<K>[]) {
       const { data, error } = await supabase
         .from(table)
@@ -127,16 +156,40 @@ export function createLiveStore(supabase: SupabaseClient, organisationId: string
       if (error) throw friendlyError(error);
       return data as Invoice;
     },
-    issueInvoice: (id) => runInvoiceAction("issue_invoice", { target_invoice: id }),
-    recordInvoicePayment: (id, amount) => runInvoiceAction("record_invoice_payment", { target_invoice: id, amount }),
-    voidInvoice: (id) => runInvoiceAction("void_invoice", { target_invoice: id }),
+    issueInvoice: (id) => runAction<Invoice>("issue_invoice", { target_invoice: id }),
+    recordInvoicePayment: (id, amount) => runAction<Invoice>("record_invoice_payment", { target_invoice: id, amount }),
+    voidInvoice: (id) => runAction<Invoice>("void_invoice", { target_invoice: id }),
+    async saveProposalDraft(id, draft) {
+      const values: Record<string, unknown> = { ...draft };
+      const proposals = supabase.from("proposals");
+      const query = id
+        ? proposals.update(values).eq("organisation_id", organisationId).eq("id", id)
+        : proposals.insert({ ...values, organisation_id: organisationId });
+      const { data, error } = await query.select().single();
+      if (error) throw friendlyError(error);
+      return data as Proposal;
+    },
+    finaliseProposal: (id) => runAction<Proposal>("send_proposal", { target_proposal: id }),
+    closeProposal: (id, outcome, responder) =>
+      runAction<Proposal>("close_proposal", { target_proposal: id, outcome, responder }),
+    invoiceProposal: (id, percent) => runAction<Invoice>("invoice_proposal", { target_proposal: id, percent }),
   };
 }
 
 function readDemo(): HrData {
   try {
     const saved = localStorage.getItem(DEMO_KEY);
-    if (saved) return { ...emptyHrData(), ...(JSON.parse(saved) as Partial<HrData>) };
+    if (saved) {
+      const data = JSON.parse(saved) as Partial<HrData>;
+      const { industry_records, proposals, customers } = createDemoData();
+      const added = data.industry_records ? {} : { industry_records, proposals };
+      // Older saved samples keep their changes and gain the new industry examples.
+      const known = new Set(data.customers?.map((customer) => customer.id));
+      const merged = data.industry_records
+        ? data.customers
+        : [...(data.customers ?? []), ...customers.filter((customer) => !known.has(customer.id))];
+      return { ...emptyHrData(), ...data, ...added, customers: merged ?? customers };
+    }
   } catch {
     // Unreadable demo data is replaced with a fresh sample.
   }
@@ -178,6 +231,14 @@ export function createDemoStore(): HrStore {
     return updated;
   };
 
+  const changeProposal = (id: string, change: (proposal: Proposal) => Partial<Proposal>): Proposal => {
+    const existing = current().proposals.find((proposal) => proposal.id === id);
+    if (!existing) throw new Error("This proposal no longer exists.");
+    const updated = { ...existing, ...change(existing) };
+    save({ ...current(), proposals: current().proposals.map((row) => (row.id === id ? updated : row)) });
+    return updated;
+  };
+
   return {
     load: async () => current(),
     async insert<K extends HrTable>(table: K, rows: NewRow<K>[]) {
@@ -198,6 +259,17 @@ export function createDemoStore(): HrStore {
       return updated;
     },
     async remove(table, id) {
+      const { invoices, proposals, industry_records: records } = current();
+      const isLinked =
+        (table === "customers" && [...invoices, ...proposals, ...records].some((row) => row.customer_id === id)) ||
+        (table === "industry_records" && records.some((row) => row.parent_id === id));
+      if (isLinked) throw new Error("This record is linked to other records and cannot be deleted.");
+      if (table === "industry_records") {
+        save({
+          ...current(),
+          proposals: proposals.map((row) => (row.record_id === id ? { ...row, record_id: null } : row)),
+        });
+      }
       save({ ...current(), [table]: (current()[table] as { id: string }[]).filter((row) => row.id !== id) });
     },
     savedOrganisation() {
@@ -250,6 +322,7 @@ export function createDemoStore(): HrStore {
           payment_terms_days: _terms,
           invoice_prefix: prefix,
           next_invoice_number: next,
+          next_proposal_number: _nextProposal,
           ...seller
         } = profile;
         const { id: _customer, ...buyer } = customer;
@@ -280,6 +353,87 @@ export function createDemoStore(): HrStore {
         }
         return { status: "void" };
       });
+    },
+    async saveProposalDraft(id, draft) {
+      if (id) {
+        return changeProposal(id, (proposal) => {
+          if (proposal.status !== "draft") throw new Error("A finalised proposal cannot be changed.");
+          return { ...draft, ...calculateProposal(draft) };
+        });
+      }
+      const created: Proposal = {
+        ...draft,
+        ...calculateProposal(draft),
+        id: crypto.randomUUID(),
+        number: null,
+        status: "draft",
+        invoiced_percent: 0,
+        seller: null,
+        buyer: null,
+        public_token: null,
+        sent_at: null,
+        last_sent_at: null,
+        responded_at: null,
+        responded_by: null,
+      };
+      save({ ...current(), proposals: [created, ...current().proposals] });
+      return created;
+    },
+    async finaliseProposal(id) {
+      const profile = current().billing_profiles.at(0);
+      const next = profile?.next_proposal_number ?? 1;
+      const finalised = changeProposal(id, (proposal) => {
+        if (proposal.status !== "draft") throw new Error("This proposal has already been finalised.");
+        const customer = current().customers.find((row) => row.id === proposal.customer_id);
+        const problem = findProposalProblem(proposal, profile, customer);
+        if (problem || !profile || !customer) throw new Error(problem ?? "Choose who it is for.");
+        const { id: _customer, ...buyer } = customer;
+        const { business_name, address, email, phone, company_number, vat_number } = profile;
+        return {
+          status: "sent",
+          number: formatInvoiceNumber("PRO-", next),
+          sent_at: new Date().toISOString(),
+          seller: { business_name, address, email, phone, company_number, vat_number },
+          buyer,
+        };
+      });
+      save({
+        ...current(),
+        billing_profiles: current().billing_profiles.map((row) => ({ ...row, next_proposal_number: next + 1 })),
+      });
+      return finalised;
+    },
+    async closeProposal(id, outcome, responder) {
+      return changeProposal(id, (proposal) => {
+        if (proposal.status !== "sent") throw new Error("This proposal is not waiting for an answer.");
+        if (outcome !== "withdrawn" && responder.trim().length < 2) throw new Error("Enter who gave the answer.");
+        return {
+          status: outcome,
+          responded_at: new Date().toISOString(),
+          responded_by: outcome === "withdrawn" ? null : `${responder.trim()} (recorded by us)`,
+        };
+      });
+    },
+    async invoiceProposal(id, percent) {
+      const proposal = current().proposals.find((row) => row.id === id);
+      if (proposal?.status !== "accepted") throw new Error("Only an accepted proposal can be invoiced.");
+      if (!Number.isInteger(percent) || percent < 1 || percent > 100 - proposal.invoiced_percent) {
+        throw new Error("Choose a percentage that has not been invoiced yet.");
+      }
+      const today = todayKey();
+      const invoice = await this.saveInvoiceDraft(null, {
+        customer_id: proposal.customer_id,
+        issue_date: today,
+        supply_date: today,
+        due_date: addDays(today, current().billing_profiles.at(0)?.payment_terms_days ?? 30),
+        reference: proposal.number,
+        notes: null,
+        vat_treatment: proposal.vat_treatment,
+        cis_rate: 0,
+        lines: stageLines(proposal, percent),
+      });
+      changeProposal(id, (row) => ({ invoiced_percent: row.invoiced_percent + percent }));
+      return invoice;
     },
   };
 }

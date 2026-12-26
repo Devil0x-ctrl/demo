@@ -9,12 +9,12 @@ import type { Expense, ExpenseStatus } from "@/lib/hr/types";
 import { useHr } from "../../_components/hr-provider";
 import { PageHeader, RecordTable, RowActions, StatGrid, StatusBadge, TwoLine } from "../../_components/page-kit";
 import { RecordDialog } from "../../_components/record-dialog";
+import { useIdeas } from "../../_components/use-ideas";
 import { usePeople } from "../../_components/use-people";
-
-const CATEGORIES = ["Travel", "Mileage", "Accommodation", "Meals", "Equipment", "Training", "Recruitment", "Other"];
 
 export function ExpensesView() {
   const { data, can, ownEmployeeId, insert, update } = useHr();
+  const ideas = useIdeas();
   const { requestOptions, nameOf } = usePeople();
   const today = todayKey();
   const total = (status: ExpenseStatus) =>
@@ -46,7 +46,7 @@ export function ExpensesView() {
                 label: "Category",
                 type: "select",
                 required: true,
-                options: CATEGORIES.map((name) => ({ value: name, label: name })),
+                options: ideas.expenses.map((name) => ({ value: name, label: name })),
               },
               { name: "amount", label: "Amount (£)", type: "number", min: 0.01, step: 0.01, required: true },
               { name: "description", label: "What was it for?", type: "textarea", required: true },

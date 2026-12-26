@@ -10,6 +10,9 @@ export function getPermissions(role: OrgRole) {
     review: isHr || role === "manager",
     payroll: isAdmin || role === "payroll",
     finance: isAdmin || role === "payroll",
+    /** Properties, projects, proposals and the rest of the company's own work. */
+    manageWork: isHr || role === "manager",
+    viewWork: isHr || role === "manager" || role === "payroll",
     viewPay: isHr || role === "payroll",
     reviewTimesheets: isHr || role === "manager" || role === "payroll",
     reviewExpenses: isHr || role === "manager" || role === "payroll",

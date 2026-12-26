@@ -86,7 +86,9 @@ export function IssuedInvoice({ invoice, canEmail }: Readonly<{ invoice: Invoice
         <Link className={cn(buttonVariants({ variant: "ghost" }))} href="/dashboard/hr/invoices">
           All invoices
         </Link>
-        <PrintButton invoice={invoice} />
+        <PrintButton fileName={`Invoice ${invoice.number}`}>
+          <InvoiceDocument invoice={invoice} />
+        </PrintButton>
       </PageHeader>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">

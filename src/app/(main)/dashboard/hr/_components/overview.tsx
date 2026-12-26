@@ -28,10 +28,12 @@ import {
   isCurrentEmployee,
   timesheetHours,
 } from "@/lib/hr/metrics";
+import { getWorkIssues, workUrl } from "@/lib/hr/work";
 
 import { GettingStarted } from "./getting-started";
 import { HrCharts } from "./hr-charts";
 import { useHr } from "./hr-provider";
+import { IndustryHome } from "./industry-home";
 import { EmptyState, PageHeader, StatGrid } from "./page-kit";
 import { usePeople } from "./use-people";
 
@@ -91,6 +93,29 @@ export function Overview() {
       urgent: true,
     });
   }
+  if (can.viewWork) {
+    const issues = getWorkIssues(data, workspace.organisation.industry);
+    attention.push(
+      ...issues.slice(0, 5).map((issue) => ({
+        id: `work-${issue.record.id}-${issue.title}`,
+        title: issue.title,
+        detail: `${issue.module.title} · ${issue.record.title}`,
+        href: workUrl(issue.module.id, issue.record.id),
+        urgent: issue.level === "urgent",
+      })),
+    );
+    const readyToInvoice = data.proposals.filter((row) => row.status === "accepted" && row.invoiced_percent === 0);
+    if (can.finance && readyToInvoice.length > 0) {
+      attention.push({
+        id: "accepted-proposals",
+        title: `${readyToInvoice.length} accepted ${readyToInvoice.length === 1 ? "proposal" : "proposals"} to invoice`,
+        detail: "Proposals",
+        href: "/dashboard/hr/proposals",
+        urgent: false,
+      });
+    }
+    attention.sort((a, b) => Number(b.urgent) - Number(a.urgent));
+  }
   const todayShifts = data.shifts
     .filter((shift) => shift.status === "published" && toDateKey(new Date(shift.starts_at)) === today)
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
@@ -127,6 +152,8 @@ export function Overview() {
           </Link>
         ))}
       </nav>
+
+      <IndustryHome />
 
       {can.manageHr && <GettingStarted />}
 

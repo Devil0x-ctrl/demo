@@ -9,6 +9,7 @@ export const AGENTS: Record<AgentId, { title: string; intro: string; focus: stri
     focus: "Help with day-to-day HR work across the whole workspace.",
     suggestions: [
       "What needs my attention today?",
+      "Is anything overdue in our work this week?",
       "Who is off in the next two weeks?",
       "What should we fix on the UK employer check?",
       "Create an onboarding checklist for our newest starter",

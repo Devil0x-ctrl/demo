@@ -12,13 +12,14 @@ import type { Candidate } from "@/lib/hr/types";
 import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, StatGrid } from "../../_components/page-kit";
 import { ConfirmButton, type FieldDefinition, type FormValues, RecordDialog } from "../../_components/record-dialog";
+import { useIdeas } from "../../_components/use-ideas";
 
 const STAGES = ["applied", "screening", "interview", "offer"];
 
-const FIELDS: FieldDefinition[] = [
+const candidateFields = (jobTitles: string[]): FieldDefinition[] => [
   { name: "first_name", label: "First name", required: true },
   { name: "last_name", label: "Last name", required: true },
-  { name: "role_title", label: "Role applied for", required: true },
+  { name: "role_title", label: "Role applied for", required: true, suggestions: jobTitles },
   { name: "source", label: "Source", placeholder: "e.g. Indeed, referral" },
   { name: "email", label: "Email", type: "email" },
   { name: "phone", label: "Phone", type: "tel" },
@@ -37,6 +38,8 @@ const toCandidate = (values: FormValues) => ({
 
 export function RecruitmentView() {
   const { data, can, insert, update } = useHr();
+  const ideas = useIdeas();
+  const fields = candidateFields(ideas.jobTitles);
   if (!can.manageHr) {
     return <EmptyState title="Recruitment is private" description="Only HR can see candidates." />;
   }
@@ -88,7 +91,7 @@ export function RecruitmentView() {
             </>
           }
           title="Add candidate"
-          fields={FIELDS}
+          fields={fields}
           onSubmit={async (values) =>
             Boolean(await insert("candidates", [{ ...toCandidate(values), stage: "applied" }], "Candidate added"))
           }
@@ -138,8 +141,8 @@ export function RecruitmentView() {
                         title={`Hire ${fullName(candidate)}`}
                         description="Creates their employee record on probation."
                         fields={[
-                          { name: "job_title", label: "Job title", required: true },
-                          { name: "department", label: "Department" },
+                          { name: "job_title", label: "Job title", required: true, suggestions: ideas.jobTitles },
+                          { name: "department", label: "Department", suggestions: ideas.departments },
                           { name: "employee_number", label: "Employee number", required: true },
                           { name: "start_date", label: "Start date", type: "date", required: true },
                         ]}
@@ -156,7 +159,7 @@ export function RecruitmentView() {
                     <RecordDialog
                       label="Edit"
                       title={`Edit ${fullName(candidate)}`}
-                      fields={FIELDS}
+                      fields={fields}
                       initial={{ ...candidate }}
                       buttonProps={{ size: "sm", variant: "ghost" }}
                       onSubmit={async (values) =>

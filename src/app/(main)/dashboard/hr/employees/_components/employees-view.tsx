@@ -10,6 +10,7 @@ import type { Employee, EmploymentStatus, NewRow } from "@/lib/hr/types";
 import { useHr } from "../../_components/hr-provider";
 import { PageHeader, RecordTable, RowActions, StatGrid, StatusBadge, TwoLine } from "../../_components/page-kit";
 import { ConfirmButton, type FieldDefinition, type FormValues, RecordDialog } from "../../_components/record-dialog";
+import { useIdeas } from "../../_components/use-ideas";
 import { usePeople } from "../../_components/use-people";
 
 const STATUSES: EmploymentStatus[] = ["active", "probation", "notice_period", "leave_of_absence"];
@@ -33,6 +34,7 @@ function toEmployee(values: FormValues): Omit<NewRow<"employees">, "linked_user_
 
 export function EmployeesView() {
   const { data, can, insert, update } = useHr();
+  const ideas = useIdeas();
   const { options, nameOf } = usePeople();
   const today = todayKey();
   const current = data.employees.filter((employee) => isCurrentEmployee(employee));
@@ -44,9 +46,9 @@ export function EmployeesView() {
     { name: "first_name", label: "First name", required: true },
     { name: "last_name", label: "Last name", required: true },
     { name: "employee_number", label: "Employee number", required: true },
-    { name: "job_title", label: "Job title", required: true },
-    { name: "department", label: "Department" },
-    { name: "location", label: "Location" },
+    { name: "job_title", label: "Job title", required: true, suggestions: ideas.jobTitles },
+    { name: "department", label: "Department", suggestions: ideas.departments },
+    { name: "location", label: "Location", suggestions: ideas.places },
     { name: "work_email", label: "Work email", type: "email" },
     { name: "phone", label: "Work phone", type: "tel" },
     { name: "start_date", label: "Start date", type: "date", required: true },

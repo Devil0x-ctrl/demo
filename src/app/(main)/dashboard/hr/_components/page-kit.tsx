@@ -10,7 +10,10 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { titleCase } from "@/lib/hr/format";
+
+import { PageGuide } from "./page-guide";
 
 export function PageHeader({
   section,
@@ -26,6 +29,7 @@ export function PageHeader({
         <p className="text-muted-foreground max-w-2xl text-sm">{description}</p>
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      <PageGuide />
     </header>
   );
 }
@@ -104,6 +108,30 @@ interface RecordTableProps<T> {
 
 const PAGE_SIZE = 15;
 
+/** Wide tables become one card per record on a phone, so nothing is cut off. */
+function MobileRecords<T extends { id: string }>({ rows, columns }: Readonly<{ rows: T[]; columns: Column<T>[] }>) {
+  const [heading, ...rest] = columns;
+  return (
+    <ul className="flex flex-col gap-3">
+      {rows.map((row) => (
+        <li key={row.id} className="flex flex-col gap-2 rounded-lg border p-3 break-words">
+          {heading.cell(row)}
+          {rest.map((column) =>
+            column.header === "Actions" ? (
+              <div key={column.header}>{column.cell(row)}</div>
+            ) : (
+              <div key={column.header} className="flex items-start justify-between gap-4 text-sm">
+                <span className="text-muted-foreground shrink-0">{column.header}</span>
+                <div className="min-w-0 text-right">{column.cell(row)}</div>
+              </div>
+            ),
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function RecordTable<T extends { id: string }>({
   title,
   description,
@@ -116,6 +144,7 @@ export function RecordTable<T extends { id: string }>({
 }: RecordTableProps<T>) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
+  const isMobile = useIsMobile();
   const needle = query.trim().toLowerCase();
   const matches = searchText && needle ? rows.filter((row) => searchText(row).toLowerCase().includes(needle)) : rows;
   const lastPage = Math.max(0, Math.ceil(matches.length / PAGE_SIZE) - 1);
@@ -156,6 +185,8 @@ export function RecordTable<T extends { id: string }>({
             title={needle ? "No matches" : emptyTitle}
             description={needle ? "Try a different search." : emptyDescription}
           />
+        ) : isMobile ? (
+          <MobileRecords rows={visible} columns={columns} />
         ) : (
           <Table>
             <TableHeader>
@@ -218,5 +249,5 @@ export function TwoLine({ primary, secondary }: Readonly<{ primary: ReactNode; s
 }
 
 export function RowActions({ children }: Readonly<{ children: ReactNode }>) {
-  return <div className="flex justify-end gap-1">{children}</div>;
+  return <div className="flex flex-wrap justify-end gap-1">{children}</div>;
 }

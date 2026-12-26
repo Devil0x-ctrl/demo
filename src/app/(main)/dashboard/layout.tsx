@@ -27,6 +27,7 @@ async function getAccount() {
     avatar: "",
     canSignOut: isSupabaseConfigured(),
     // Someone who has not joined a company yet gets the smallest menu.
+    industry: workspace?.organisation.industry ?? null,
     role: workspace?.role ?? ("employee" as const),
   };
 }
@@ -49,7 +50,13 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
         } as React.CSSProperties
       }
     >
-      <AppSidebar account={account} role={account.role} variant={variant} collapsible={collapsible} />
+      <AppSidebar
+        account={account}
+        role={account.role}
+        industry={account.industry}
+        variant={variant}
+        collapsible={collapsible}
+      />
       <SidebarInset
         className={cn(
           "[html[data-content-layout=centered]_&>*]:mx-auto",
@@ -74,7 +81,7 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
                 orientation="vertical"
                 className="mx-2 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center"
               />
-              <SearchDialog role={account.role} />
+              <SearchDialog role={account.role} industry={account.industry} />
             </div>
             <div className="flex items-center gap-2">
               <LayoutControls />

@@ -4,7 +4,14 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { toast } from "@/components/ui/toast";
 import { getPermissions, type Permissions } from "@/lib/hr/permissions";
-import { createDemoStore, createLiveStore, type HrStore, type OrganisationChanges, resetDemo } from "@/lib/hr/store";
+import {
+  createDemoStore,
+  createLiveStore,
+  type HrStore,
+  type OrganisationChanges,
+  type ProposalOutcome,
+  resetDemo,
+} from "@/lib/hr/store";
 import {
   emptyHrData,
   type HrData,
@@ -13,9 +20,12 @@ import {
   type Invoice,
   type InvoiceDraft,
   type NewRow,
+  type Proposal,
+  type ProposalDraft,
   type Workspace,
 } from "@/lib/hr/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { setIndustry } from "@/stores/industry-store";
 
 interface HrContextValue {
   workspace: Workspace;
@@ -38,6 +48,7 @@ interface HrContextValue {
   remove: (table: HrTable, id: string, message?: string) => Promise<boolean>;
   updateOrganisation: (changes: OrganisationChanges, message?: string) => Promise<boolean>;
   invoices: InvoiceActions;
+  proposals: ProposalActions;
 }
 
 interface InvoiceActions {
@@ -45,6 +56,13 @@ interface InvoiceActions {
   issue: (id: string) => Promise<Invoice | null>;
   recordPayment: (id: string, amount: number) => Promise<Invoice | null>;
   cancel: (id: string) => Promise<Invoice | null>;
+}
+
+interface ProposalActions {
+  save: (id: string | null, draft: ProposalDraft) => Promise<Proposal | null>;
+  finalise: (id: string) => Promise<Proposal | null>;
+  close: (id: string, outcome: ProposalOutcome, responder: string) => Promise<Proposal | null>;
+  invoice: (id: string, percent: number) => Promise<Invoice | null>;
 }
 
 const HrContext = createContext<HrContextValue | null>(null);
@@ -108,6 +126,26 @@ export function HrProvider({
     }
   }, []);
 
+  const changeProposal = useCallback(async (action: () => Promise<Proposal>, message: string) => {
+    try {
+      const proposal = await action();
+      setData((previous) => ({
+        ...previous,
+        proposals: [proposal, ...previous.proposals.filter((row) => row.id !== proposal.id)],
+      }));
+      toast.add({ type: "success", title: message });
+      return proposal;
+    } catch (proposalError) {
+      reportFailure(proposalError);
+      return null;
+    }
+  }, []);
+
+  // The menu sits outside this provider and changes with the industry.
+  useEffect(() => {
+    setIndustry(workspace.organisation.industry);
+  }, [workspace.organisation.industry]);
+
   const value = useMemo<HrContextValue>(
     () => ({
       workspace,
@@ -167,6 +205,24 @@ export function HrProvider({
         recordPayment: (id, amount) => changeInvoice(() => store.recordInvoicePayment(id, amount), "Payment recorded"),
         cancel: (id) => changeInvoice(() => store.voidInvoice(id), "Invoice cancelled"),
       },
+      proposals: {
+        save: (id, draft) => changeProposal(() => store.saveProposalDraft(id, draft), "Draft saved"),
+        finalise: (id) => changeProposal(() => store.finaliseProposal(id), "Proposal ready to send"),
+        close: (id, outcome, responder) =>
+          changeProposal(() => store.closeProposal(id, outcome, responder), "Answer recorded"),
+        invoice: async (id, percent) => {
+          const invoice = await changeInvoice(() => store.invoiceProposal(id, percent), "Draft invoice created");
+          if (invoice) {
+            setData((previous) => ({
+              ...previous,
+              proposals: previous.proposals.map((row) =>
+                row.id === id ? { ...row, invoiced_percent: row.invoiced_percent + percent } : row,
+              ),
+            }));
+          }
+          return invoice;
+        },
+      },
       updateOrganisation: async (changes, message) => {
         try {
           await store.updateOrganisation(changes);
@@ -179,7 +235,7 @@ export function HrProvider({
         }
       },
     }),
-    [workspace, initialWorkspace, data, status, error, store, loadFrom, changeInvoice],
+    [workspace, initialWorkspace, data, status, error, store, loadFrom, changeInvoice, changeProposal],
   );
 
   return <HrContext.Provider value={value}>{children}</HrContext.Provider>;

@@ -1,16 +1,17 @@
 import { addDays, formatTime, toDateKey, ukTimestamp } from "@/lib/hr/format";
+import { tailoringFor } from "@/lib/hr/tailoring";
 import type { HrData, NewRow, Shift } from "@/lib/hr/types";
 
 import type { FieldDefinition, FormValues, Option } from "./record-dialog";
 
-export const shiftFields = (people: Option[]): FieldDefinition[] => [
+export const shiftFields = (people: Option[], industry: string | null): FieldDefinition[] => [
   { name: "employee_id", label: "Employee", type: "select", required: true, options: people },
   { name: "date", label: "Date", type: "date", required: true },
   { name: "start", label: "Start", type: "time", required: true },
   { name: "end", label: "Finish", type: "time", required: true, help: "An earlier time means the next day." },
   { name: "unpaid_break_minutes", label: "Unpaid break (minutes)", type: "number", min: 0, max: 720, required: true },
-  { name: "role_title", label: "Role on shift" },
-  { name: "location", label: "Location", wide: true },
+  { name: "role_title", label: "Role on shift", suggestions: tailoringFor(industry).jobTitles },
+  { name: "location", label: "Location", wide: true, suggestions: tailoringFor(industry).places },
 ];
 
 export const shiftInitial = (shift: Shift) => ({

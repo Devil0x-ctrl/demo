@@ -31,7 +31,9 @@ export default async function PublicInvoicePage({ params }: PageProps<"/i/[token
       <div className="mx-auto flex max-w-4xl flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-lg font-semibold">Invoice from {invoice.seller?.business_name}</h1>
-          <PrintButton invoice={invoice} />
+          <PrintButton fileName={`Invoice ${invoice.number}`}>
+            <InvoiceDocument invoice={invoice} />
+          </PrintButton>
         </div>
         <InvoiceDocument invoice={invoice} />
         <p className="text-muted-foreground text-sm">

@@ -2,6 +2,8 @@ import {
   BrainCircuit,
   Building2,
   CalendarDays,
+  Contact,
+  FileText,
   LayoutDashboard,
   type LucideIcon,
   ReceiptText,
@@ -10,7 +12,9 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { findIndustry } from "@/lib/hr/industries";
 import type { Permissions } from "@/lib/hr/permissions";
+import { modulesFor, workUrl } from "@/lib/hr/work";
 
 export type NavBadge = "new" | "updated" | "soon";
 
@@ -51,8 +55,12 @@ export interface NavGroup {
 export const sidebarItems: NavGroup[] = [
   {
     id: 1,
+    items: [{ id: "overview", title: "Home", url: "/dashboard/hr", icon: LayoutDashboard }],
+  },
+  {
+    id: 3,
+    label: "People & HR",
     items: [
-      { id: "overview", title: "Home", url: "/dashboard/hr", icon: LayoutDashboard },
       {
         id: "people",
         title: "People",
@@ -123,15 +131,6 @@ export const sidebarItems: NavGroup[] = [
           { id: "expenses", title: "Expenses", url: "/dashboard/hr/expenses" },
           { id: "benefits", title: "Benefits", url: "/dashboard/hr/benefits" },
         ],
-      },
-      {
-        id: "invoices",
-        title: "Invoices",
-        icon: ReceiptText,
-        url: "/dashboard/hr/invoices",
-        badge: "new",
-        needs: "finance",
-        keywords: ["customers", "billing", "VAT", "money"],
       },
       {
         id: "compliance",
@@ -207,15 +206,65 @@ export const sidebarItems: NavGroup[] = [
   },
 ];
 
+/** Selling and billing, which every kind of business needs. */
+const MONEY_ITEMS: NavMainItem[] = [
+  {
+    id: "proposals",
+    title: "Proposals",
+    icon: FileText,
+    url: "/dashboard/hr/proposals",
+    needs: "viewWork",
+    keywords: ["quote", "quotation", "estimate", "tender", "bid"],
+  },
+  {
+    id: "customers",
+    title: "Customers",
+    icon: Contact,
+    url: "/dashboard/hr/customers",
+    needs: "viewWork",
+    keywords: ["clients", "landlords", "contacts"],
+  },
+  {
+    id: "invoices",
+    title: "Invoices",
+    icon: ReceiptText,
+    url: "/dashboard/hr/invoices",
+    needs: "finance",
+    keywords: ["billing", "VAT", "money"],
+  },
+];
+
+/** The pages for one industry, such as Properties and Tenancies for a lettings agency. */
+const getWorkGroup = (industry: string | null): NavGroup => ({
+  id: 2,
+  label: findIndustry(industry)?.label ?? "Your work",
+  items: [
+    ...modulesFor(industry).map(
+      (module): NavMainLinkItem => ({
+        id: `work-${module.id}`,
+        title: module.title,
+        icon: module.icon,
+        url: workUrl(module.id),
+        needs: "viewWork",
+        keywords: [module.one, ...module.kinds.map((kind) => kind.label)],
+      }),
+    ),
+    ...MONEY_ITEMS,
+  ],
+});
+
 /** Keeps only what this person can use, and drops sections left empty. */
-export function getSidebarItems(permissions: Permissions): NavGroup[] {
+export function getSidebarItems(permissions: Permissions, industry: string | null): NavGroup[] {
   const allowed = (item: NavItemBase) => !item.needs || permissions[item.needs];
-  return sidebarItems.map((group) => ({
-    ...group,
-    items: group.items.filter(allowed).flatMap((item): NavMainItem[] => {
-      if (!item.subItems) return [item];
-      const subItems = item.subItems.filter(allowed);
-      return subItems.length > 0 ? [{ ...item, subItems }] : [];
-    }),
-  }));
+  const [home, ...rest] = sidebarItems;
+  return [home, getWorkGroup(industry), ...rest]
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(allowed).flatMap((item): NavMainItem[] => {
+        if (!item.subItems) return [item];
+        const subItems = item.subItems.filter(allowed);
+        return subItems.length > 0 ? [{ ...item, subItems }] : [];
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { getEmployerChecks, getServiceReviews, RULES_CHECKED_ON } from "../employer-check";
 import { addDays, daysBetween, formatDate, toDateKey, todayKey } from "../format";
+import { findIndustry } from "../industries";
 import {
   approvedLeaveBetween,
   currentPayRate,
@@ -18,6 +19,7 @@ import {
 } from "../metrics";
 import { getPermissions } from "../permissions";
 import type { HrData, Workspace } from "../types";
+import { findStatus, getWorkIssues, isClosed, kindLabel, modulesFor } from "../work";
 import { AGENTS, type AgentId } from "./agents";
 
 const DEFAULT_MODEL = "anthropic/claude-sonnet-5.6";
@@ -40,7 +42,7 @@ export function createHrAgent(agentId: AgentId, workspace: Workspace, data: HrDa
     maxOutputTokens: 2500,
     stopWhen: isStepCount(8),
     instructions: [
-      `You are the ${AGENTS[agentId].title} inside an HR app used by ${workspace.organisation.name}, a UK employer.`,
+      `You are the ${AGENTS[agentId].title} inside an HR app used by ${workspace.organisation.name}, a UK employer. Industry: ${findIndustry(workspace.organisation.industry)?.label ?? "not set"}.`,
       AGENTS[agentId].focus,
       `Today is ${formatDate(today)} (${today}). The user's access level is ${workspace.role}. Currency is GBP.`,
       "Look facts up with the tools. Never guess or invent a person, figure or date. If the records do not hold the answer, say so.",
@@ -249,6 +251,50 @@ export function createHrAgent(agentId: AgentId, workspace: Workspace, data: HrDa
             annualIncrease: increase,
             salariesAfter: before + increase,
             note: "Excludes employer National Insurance and pension.",
+          };
+        },
+      }),
+      getIndustryWork: tool({
+        description:
+          "The company's own work for its industry, such as properties, building projects, donations or client matters, with stages and anything overdue. Customer contact details are never included.",
+        inputSchema: z.object({
+          module: z.string().max(60).optional().describe("A module id from an earlier result. Leave out for a summary"),
+        }),
+        execute: async ({ module: moduleId }) => {
+          if (!can.viewWork) return { error: "This person is not allowed to see this work." };
+          const modules = modulesFor(workspace.organisation.industry);
+          const issues = getWorkIssues(data, workspace.organisation.industry);
+          const module = modules.find((item) => item.id === moduleId);
+          if (!module) {
+            return {
+              modules: modules.map((item) => ({
+                id: item.id,
+                title: item.title,
+                open: data.industry_records.filter((row) => row.module === item.id && !isClosed(item, row)).length,
+              })),
+              needsAttention: issues.slice(0, 20).map((issue) => ({
+                record: issue.record.title,
+                module: issue.module.title,
+                problem: issue.title,
+                detail: issue.detail,
+                urgent: issue.level === "urgent",
+              })),
+            };
+          }
+          // Free text can hold personal details, so only dates, amounts and choices are shared.
+          const shared = module.fields.filter((field) =>
+            ["date", "money", "number", "select", "yesno"].includes(field.type ?? "text"),
+          );
+          const rows = data.industry_records.filter((row) => row.module === module.id);
+          return {
+            total: rows.length,
+            records: rows.slice(0, 50).map((row) => ({
+              title: row.title,
+              kind: kindLabel(module, row),
+              stage: findStatus(module, row)?.label ?? row.status,
+              details: Object.fromEntries(shared.map((field) => [field.label, row.data[field.name] ?? null])),
+              problems: issues.filter((issue) => issue.record.id === row.id).map((issue) => issue.title),
+            })),
           };
         },
       }),
