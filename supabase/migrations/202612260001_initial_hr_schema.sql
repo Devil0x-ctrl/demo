@@ -83,7 +83,7 @@ create table public.employees (
   updated_at timestamptz not null default now(),
   unique (organisation_id, employee_number),
   unique (organisation_id, id),
-  foreign key (organisation_id, manager_employee_id) references public.employees(organisation_id, id) on delete set null,
+  foreign key (organisation_id, manager_employee_id) references public.employees(organisation_id, id) on delete set null (manager_employee_id),
   check (end_date is null or end_date >= start_date)
 );
 
@@ -109,6 +109,7 @@ create table public.employment_contracts (
   check (end_date is null or end_date >= start_date),
   check (annual_salary is null or hourly_rate is null),
   foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade,
+  foreign key (organisation_id, shift_id) references public.shifts(organisation_id, id) on delete set null (shift_id)
 );
 
 create table public.shifts (
@@ -124,14 +125,14 @@ create table public.shifts (
   created_at timestamptz not null default now(),
   check (ends_at > starts_at),
   unique (organisation_id, id),
-  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade,
+  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade
 );
 
 create table public.timesheets (
   id uuid primary key default gen_random_uuid(),
   organisation_id uuid not null references public.organisations(id) on delete cascade,
   employee_id uuid not null,
-  shift_id uuid references public.shifts(id) on delete set null,
+  shift_id uuid,
   work_date date not null,
   clock_in timestamptz,
   clock_out timestamptz,
@@ -149,7 +150,7 @@ create table public.timesheets (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check ((clock_in is null and clock_out is null) or (clock_in is not null and clock_out is not null and clock_out > clock_in)),
-  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade,
+  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade
 );
 
 create table public.leave_types (
@@ -161,14 +162,14 @@ create table public.leave_types (
   annual_allowance_days numeric(6,2) check (annual_allowance_days is null or annual_allowance_days >= 0),
   created_at timestamptz not null default now(),
   unique (organisation_id, name),
-  unique (organisation_id, id),
+  unique (organisation_id, id)
 );
 
 create table public.leave_requests (
   id uuid primary key default gen_random_uuid(),
   organisation_id uuid not null references public.organisations(id) on delete cascade,
   employee_id uuid not null,
-  leave_type_id uuid not null references public.leave_types(id),
+  leave_type_id uuid not null,
   starts_on date not null,
   ends_on date not null,
   requested_days numeric(6,2) not null check (requested_days > 0),
@@ -181,7 +182,7 @@ create table public.leave_requests (
   updated_at timestamptz not null default now(),
   check (ends_on >= starts_on),
   foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade,
-  foreign key (organisation_id, leave_type_id) references public.leave_types(organisation_id, id),
+  foreign key (organisation_id, leave_type_id) references public.leave_types(organisation_id, id)
 );
 
 create table public.pay_rates (
@@ -196,7 +197,7 @@ create table public.pay_rates (
   created_at timestamptz not null default now(),
   check (effective_to is null or effective_to >= effective_from),
   check (num_nonnulls(hourly_rate, annual_salary) = 1),
-  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade,
+  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade
 );
 
 create table public.pay_runs (
@@ -214,14 +215,14 @@ create table public.pay_runs (
   updated_at timestamptz not null default now(),
   check (period_end >= period_start),
   unique (organisation_id, period_start, period_end),
-  unique (organisation_id, id),
+  unique (organisation_id, id)
 );
 
 create table public.pay_run_items (
   id uuid primary key default gen_random_uuid(),
   organisation_id uuid not null references public.organisations(id) on delete cascade,
   pay_run_id uuid not null,
-  employee_id uuid not null references public.employees(id) on delete restrict,
+  employee_id uuid not null,
   gross_pay numeric(12,2) not null default 0 check (gross_pay >= 0),
   pension_deduction numeric(12,2) not null default 0 check (pension_deduction >= 0),
   other_deductions numeric(12,2) not null default 0 check (other_deductions >= 0),
@@ -229,7 +230,7 @@ create table public.pay_run_items (
   created_at timestamptz not null default now(),
   unique (pay_run_id, employee_id),
   foreign key (organisation_id, pay_run_id) references public.pay_runs(organisation_id, id) on delete cascade,
-  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete restrict,
+  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete restrict
 );
 
 create table public.employee_documents (
@@ -242,7 +243,7 @@ create table public.employee_documents (
   expires_on date,
   uploaded_by uuid references auth.users(id),
   created_at timestamptz not null default now(),
-  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade,
+  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade
 );
 
 create table public.candidates (
