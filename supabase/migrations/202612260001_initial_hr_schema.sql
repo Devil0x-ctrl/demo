@@ -496,8 +496,16 @@ create policy "HR roles can manage candidates" on public.candidates
 create policy "Admins can view audit logs" on public.audit_logs
   for select to authenticated using (public.has_org_role(organisation_id, array['owner','admin']::public.org_role[]));
 create policy "Members can write audit logs" on public.audit_logs
-  for insert to authenticated with check (public.is_org_member(organisation_id));
+  for insert to authenticated
+  with check (
+    public.is_org_member(organisation_id)
+    and (actor_user_id is null or actor_user_id = (select auth.uid()))
+  );
 
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.is_org_member(uuid) from public, anon;
+revoke all on function public.has_org_role(uuid, public.org_role[]) from public, anon;
+revoke all on function public.create_organisation(text) from public, anon;
 grant execute on function public.is_org_member(uuid) to authenticated;
 grant execute on function public.has_org_role(uuid, public.org_role[]) to authenticated;
 grant execute on function public.create_organisation(text) to authenticated;
