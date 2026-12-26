@@ -24,7 +24,7 @@ const tasks = [
 export default function Page() {
  return <div className="flex flex-col gap-6">
   <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-   <div><div className="text-sm text-muted-foreground">Saturday, 26 December 2026 · UK workspace</div><h1 className="mt-1 text-3xl font-semibold tracking-tight">People overview</h1><p className="mt-1 text-sm text-muted-foreground">A clear view of your workforce, time and pay operations.</p></div>
+   <div><div className="text-sm text-muted-foreground">26 December 2026 · UK workspace</div><h1 className="mt-1 text-3xl font-semibold tracking-tight">People overview</h1><p className="mt-1 text-sm text-muted-foreground">A clear view of your workforce, time and pay operations.</p></div>
    <div className="flex gap-2"><Button variant="outline">View reports</Button><Button><UserPlus className="mr-2 size-4"/>Add employee</Button></div>
   </header>
   <div className="rounded-xl border bg-card p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><div className="text-sm font-medium">Demo organisation</div><div className="text-xs text-muted-foreground">Example workspace · GBP · UK tax year 2026/27</div></div><Badge variant="secondary">Demo data</Badge></div></div>
