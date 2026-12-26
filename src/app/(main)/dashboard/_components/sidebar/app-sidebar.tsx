@@ -40,7 +40,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton render={<Link prefetch={false} href="/dashboard/default" />}>
+            <SidebarMenuButton render={<Link prefetch={false} href="/dashboard/hr" />}>
               <AppLogo />
               <span className="text-base font-semibold">{APP_CONFIG.name}</span>
             </SidebarMenuButton>
