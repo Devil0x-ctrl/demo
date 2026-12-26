@@ -68,7 +68,7 @@ export function createLiveStore(supabase: SupabaseClient, organisationId: string
     async update<K extends HrTable>(table: K, id: string, changes: Partial<NewRow<K>>) {
       const { data, error } = await supabase
         .from(table)
-        .update(changes)
+        .update({ ...changes } as Record<string, unknown>)
         .eq("organisation_id", organisationId)
         .eq("id", id)
         .select()

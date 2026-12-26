@@ -124,10 +124,13 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
 
   const renderTool = (part: ToolPart) => {
     const outcome = part.state === "output-available" && typeof part.output === "string" ? part.output : null;
+    // Proposals only appear once the assistant has finished writing them.
 
-    if (part.type === "tool-proposeLeaveDecision" && (part.state === "input-available" || outcome)) {
+    if (
+      part.type === "tool-proposeLeaveDecision" &&
+      (part.state === "input-available" || part.state === "output-available")
+    ) {
       const { input: proposal, toolCallId } = part;
-      if (!proposal) return null;
       const request = data.leave_requests.find((row) => row.id === proposal.leaveRequestId);
       const answer = (output: string) =>
         void addToolOutput({ tool: "proposeLeaveDecision", toolCallId, output, options: { body } });
@@ -159,9 +162,8 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
       );
     }
 
-    if (part.type === "tool-proposeShift" && (part.state === "input-available" || outcome)) {
+    if (part.type === "tool-proposeShift" && (part.state === "input-available" || part.state === "output-available")) {
       const { input: proposal, toolCallId } = part;
-      if (!proposal) return null;
       const person = find(proposal.employeeId);
       const values = {
         employee_id: proposal.employeeId,
@@ -196,9 +198,11 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
       );
     }
 
-    if (part.type === "tool-proposeOnboardingTasks" && (part.state === "input-available" || outcome)) {
+    if (
+      part.type === "tool-proposeOnboardingTasks" &&
+      (part.state === "input-available" || part.state === "output-available")
+    ) {
       const { input: proposal, toolCallId } = part;
-      if (!proposal) return null;
       const person = find(proposal.employeeId);
       const answer = (output: string) =>
         void addToolOutput({ tool: "proposeOnboardingTasks", toolCallId, output, options: { body } });
