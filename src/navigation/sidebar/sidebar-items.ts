@@ -1,4 +1,4 @@
-import { Banknote, CalendarDays, ChartBar, ClipboardCheck, ContactRound, FileText, LayoutDashboard, Settings2, UserRound, Users, Wallet, Clock3, BriefcaseBusiness, type LucideIcon } from "lucide-react";
+import { Banknote, CalendarDays, ChartBar, ClipboardCheck, ContactRound, FileText, LayoutDashboard, Settings2, UserRound, Users, Wallet, Clock3, BriefcaseBusiness, BrainCircuit, type LucideIcon } from "lucide-react";
 
 export type NavBadge = "new" | "updated" | "soon";
 export interface NavSubItem { id: string; title: string; url: string; icon?: LucideIcon; badge?: NavBadge; disabled?: boolean; newTab?: boolean; }
@@ -27,7 +27,7 @@ export const sidebarItems: NavGroup[] = [
   { id: "policies", title: "UK HR policies", url: "/dashboard/hr/policies", icon: ClipboardCheck },
   { id: "reports", title: "Reports", url: "/dashboard/hr/reports", icon: ChartBar },
  ]},
- { id: 4, label: "ADMINISTRATION", items: [
+ { id: 4, label: "AI & INSIGHTS", items: [\n  { id: "ai-workspace", title: "AI Workspace", url: "/dashboard/hr/ai-workspace", icon: BrainCircuit, badge: "new" },\n ]},\n { id: 5, label: "ADMINISTRATION", items: [
   { id: "settings", title: "Company settings", url: "/dashboard/hr/settings", icon: Settings2 },
   { id: "users", title: "Access & roles", url: "/dashboard/hr/access", icon: UserRound },
  ]},
