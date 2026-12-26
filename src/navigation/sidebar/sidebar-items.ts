@@ -1,4 +1,4 @@
-import { Banknote, CalendarDays, ChartBar, ClipboardCheck, ContactRound, FileText, LayoutDashboard, Settings2, UserRound, Users, Wallet, Clock3, BriefcaseBusiness, BrainCircuit, type LucideIcon } from "lucide-react";
+import { Banknote, CalendarDays, ChartBar, ClipboardCheck, ContactRound, FileText, LayoutDashboard, Settings2, UserRound, Users, Wallet, Clock3, BriefcaseBusiness, BrainCircuit, Target, UserPlus, Gift, type LucideIcon } from "lucide-react";
 
 export type NavBadge = "new" | "updated" | "soon";
 export interface NavSubItem { id: string; title: string; url: string; icon?: LucideIcon; badge?: NavBadge; disabled?: boolean; newTab?: boolean; }
@@ -14,7 +14,7 @@ export const sidebarItems: NavGroup[] = [
   { id: "employees", title: "Employees", url: "/dashboard/hr/employees", icon: Users },
   { id: "attendance", title: "Attendance", url: "/dashboard/hr/attendance", icon: Clock3 },
   { id: "shifts", title: "Shifts & timesheets", url: "/dashboard/hr/shifts", icon: CalendarDays },
-  { id: "leave", title: "Leave & absence", url: "/dashboard/hr/leave", icon: BriefcaseBusiness },
+  { id: "leave", title: "Leave & absence", url: "/dashboard/hr/leave", icon: BriefcaseBusiness },\n  { id: "onboarding", title: "Onboarding & offboarding", url: "/dashboard/hr/onboarding", icon: UserPlus },\n  { id: "performance", title: "Performance & goals", url: "/dashboard/hr/performance", icon: Target },\n  { id: "benefits", title: "Benefits & rewards", url: "/dashboard/hr/benefits", icon: Gift },
  ]},
  { id: 2, label: "PAY & BENEFITS", items: [
   { id: "payroll", title: "Payroll", url: "/dashboard/hr/payroll", icon: Wallet },
