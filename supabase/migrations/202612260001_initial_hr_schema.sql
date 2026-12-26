@@ -109,7 +109,6 @@ create table public.employment_contracts (
   check (end_date is null or end_date >= start_date),
   check (annual_salary is null or hourly_rate is null),
   foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade,
-  foreign key (organisation_id, shift_id) references public.shifts(organisation_id, id) on delete set null (shift_id)
 );
 
 create table public.shifts (
@@ -150,7 +149,8 @@ create table public.timesheets (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check ((clock_in is null and clock_out is null) or (clock_in is not null and clock_out is not null and clock_out > clock_in)),
-  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade
+  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade,
+  foreign key (organisation_id, shift_id) references public.shifts(organisation_id, id) on delete set null (shift_id)
 );
 
 create table public.leave_types (
