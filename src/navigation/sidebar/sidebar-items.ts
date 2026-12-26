@@ -12,9 +12,12 @@ export const sidebarItems: NavGroup[] = [
  { id: 1, label: "WORKSPACE", items: [
   { id: "overview", title: "Overview", url: "/dashboard/hr", icon: LayoutDashboard },
   { id: "employees", title: "Employees", url: "/dashboard/hr/employees", icon: Users },
-  { id: "attendance", title: "Attendance", url: "/dashboard/hr/attendance", icon: Clock3 },
-  { id: "shifts", title: "Shifts & timesheets", url: "/dashboard/hr/shifts", icon: CalendarDays },
-  { id: "leave", title: "Leave & absence", url: "/dashboard/hr/leave", icon: BriefcaseBusiness },
+  { id: "workforce", title: "Workforce", icon: CalendarDays, subItems: [
+   { id: "rota", title: "Rota & scheduling", url: "/dashboard/hr/rota", icon: CalendarDays },
+   { id: "attendance", title: "Attendance", url: "/dashboard/hr/attendance", icon: Clock3 },
+   { id: "shifts", title: "Shifts & timesheets", url: "/dashboard/hr/shifts", icon: ClipboardCheck },
+   { id: "leave", title: "Leave & absence", url: "/dashboard/hr/leave", icon: BriefcaseBusiness },
+  ] },
   { id: "onboarding", title: "Onboarding & offboarding", url: "/dashboard/hr/onboarding", icon: UserPlus },
   { id: "performance", title: "Performance & goals", url: "/dashboard/hr/performance", icon: Target },
   { id: "benefits", title: "Benefits & rewards", url: "/dashboard/hr/benefits", icon: Gift },
