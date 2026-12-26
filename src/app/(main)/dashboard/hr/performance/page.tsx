@@ -1,10 +1,9 @@
-"use client";
-import {useEffect,useState} from "react";
-import {Target,Plus,Trash2} from "lucide-react";
-import {Card,CardContent,CardHeader,CardTitle} from "@/components/ui/card";
-import {Button} from "@/components/ui/button";
-import {Input} from "@/components/ui/input";
-import {Label} from "@/components/ui/label";
-type Goal={id:number;employee:string;goal:string;due:string;status:string};
-const seed:Goal[]=[{id:1,employee:"Amelia Carter",goal:"Complete quarterly people dashboard",due:"2027-01-31",status:"In progress"},{id:2,employee:"Noah Williams",goal:"Complete health and safety refresher",due:"2027-01-15",status:"Not started"}];
-export default function Page(){const [rows,S]=useState(seed),[ready,R]=useState(false),[employee,E]=useState("Amelia Carter"),[goal,G]=useState(""),[due,D]=useState("2027-01-31");useEffect(()=>{try{const v=localStorage.getItem("hr-performance-v1");if(v)S(JSON.parse(v))}catch{}R(true)},[]);useEffect(()=>{if(ready)localStorage.setItem("hr-performance-v1",JSON.stringify(rows))},[rows,ready]);const add=()=>{if(!goal.trim())return;S(old=>[{id:Date.now(),employee,goal,due,status:"Not started"},...old]);G("")};return <div className="space-y-6"><header><p className="text-sm text-muted-foreground">People / Development</p><h1 className="text-3xl font-semibold">Performance & goals</h1><p className="text-sm text-muted-foreground">Set clear goals, track progress and prepare consistent review conversations.</p></header><Card><CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-5"/>Create a goal</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-3"><div className="space-y-1"><Label>Employee</Label><select className="h-9 rounded-md border bg-background px-2 text-sm" value={employee} onChange={e=>E(e.target.value)}>{["Amelia Carter","Noah Williams","Olivia Patel","George Thompson"].map(x=><option key={x}>{x}</option>)}</select></div><div className="space-y-1"><Label>Goal / outcome</Label><Input value={goal} onChange={e=>G(e.target.value)} placeholder="Describe a measurable goal"/></div><div className="space-y-1"><Label>Target date</Label><Input type="date" value={due} onChange={e=>D(e.target.value)}/></div><div className="sm:col-span-3"><Button onClick={add}><Plus className="mr-2 size-4"/>Add goal</Button></div></CardContent></Card><Card><CardHeader><CardTitle>Goal tracker</CardTitle></CardHeader><CardContent className="space-y-3">{rows.map(x=><div key={x.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"><div><p className="font-medium">{x.goal}</p><p className="text-xs text-muted-foreground">{x.employee} · Due {x.due}</p></div><div className="flex items-center gap-2"><select className="h-9 rounded-md border bg-background px-2 text-sm" value={x.status} onChange={e=>S(old=>old.map(y=>y.id===x.id?{...y,status:e.target.value}:y))}>{["Not started","In progress","Blocked","Completed"].map(v=><option key={v}>{v}</option>)}</select><Button size="icon" variant="ghost" onClick={()=>S(old=>old.filter(y=>y.id!==x.id))}><Trash2 className="size-4"/></Button></div></div>)}</CardContent></Card><p className="text-xs text-muted-foreground">Demo goals are browser-local. A production performance module should include review cycles, manager and employee comments, objectives, 1:1 notes, reminders, calibration and permission controls.</p></div>}
+import type { Metadata } from "next";
+
+import { PerformanceView } from "./_components/performance-view";
+
+export const metadata: Metadata = { title: "Performance & goals" };
+
+export default function Page() {
+  return <PerformanceView />;
+}

@@ -1,18 +1,15 @@
-"use client";
-import {useMemo,useState} from "react";
-import {ArrowLeft,Download,TrendingUp,Users,CalendarDays,Wallet} from "lucide-react";
-import Link from "next/link";
-import {Button} from "@/components/ui/button";
-import {Card,CardContent,CardHeader,CardTitle} from "@/components/ui/card";
-import {Badge} from "@/components/ui/badge";
-const data=[{name:"People",head:18,join:2,leave:1,absence:3.2,cost:710000},{name:"Operations",head:42,join:5,leave:3,absence:4.1,cost:1190000},{name:"Retail",head:26,join:3,leave:4,absence:5.6,cost:650000},{name:"Finance",head:9,join:1,leave:0,absence:2.4,cost:390000}];
-export default function Page(){const [period,P]=useState("Last 12 months"),[department,D]=useState("All departments"),[question,Q]=useState("Which department has the highest absence rate?");
-const rows=useMemo(()=>department==="All departments"?data:data.filter(x=>x.name===department),[department]);
-const head=rows.reduce((s,x)=>s+x.head,0),join=rows.reduce((s,x)=>s+x.join,0),leave=rows.reduce((s,x)=>s+x.leave,0),cost=rows.reduce((s,x)=>s+x.cost,0),absence=rows.length?rows.reduce((s,x)=>s+x.absence*x.head,0)/head:0,turnover=head?leave/head*100:0;
-const answer=useMemo(()=>{const highest=[...rows].sort((a,b)=>b.absence-a.absence)[0];const largest=[...rows].sort((a,b)=>b.cost-a.cost)[0];const q=question.toLowerCase();if(q.includes("absence"))return highest?highest.name+" has the highest illustrative absence rate at "+highest.absence+"%. Check absence definitions, seasonality, team size and anonymised patterns before drawing conclusions.": "No department data in this selection.";if(q.includes("cost")||q.includes("payroll"))return largest?largest.name+" has the largest illustrative annual people-cost figure (£"+largest.cost.toLocaleString("en-GB")+"). This is sample data, not a payroll feed.":"No data.";if(q.includes("turnover")||q.includes("leav"))return "The illustrative leaver-to-current-headcount ratio is "+turnover.toFixed(1)+"% for the selected population. Use average headcount over the period for a formal turnover rate.";return "Selected population: "+head+" people. "+join+" starters and "+leave+" leavers in the illustrative period. Review the department table and verify source records before acting."},[rows,question,head,join,leave,turnover]);
-const csv=()=>{const s=["Department,Headcount,Starters,Leavers,Absence %,Annual people cost",...rows.map(x=>[x.name,x.head,x.join,x.leave,x.absence,x.cost].join(","))].join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"text/csv"}));a.download="workforce-analytics.csv";a.click();URL.revokeObjectURL(a.href)};
-return <div className="space-y-6"><header><Link href="/dashboard/hr/ai-workspace" className="text-sm text-muted-foreground hover:underline"><ArrowLeft className="mr-1 inline size-4"/>AI Workspace</Link><p className="mt-3 text-sm text-muted-foreground">AI & insights / Workforce intelligence</p><h1 className="text-3xl font-semibold">Analytics Agent</h1><p className="text-sm text-muted-foreground">Explore workforce metrics, compare teams and ask questions about the sample data.</p><Badge className="mt-2" variant="outline">Illustrative dataset · not connected to HR records</Badge></header>
-<Card><CardContent className="flex flex-wrap gap-3 p-4"><div><label className="mb-1 block text-xs text-muted-foreground">Reporting period</label><select className="h-9 rounded-md border bg-background px-3 text-sm" value={period} onChange={e=>P(e.target.value)}>{["Last 30 days","Last 90 days","Last 12 months","Year to date"].map(x=><option key={x}>{x}</option>)}</select></div><div><label className="mb-1 block text-xs text-muted-foreground">Department</label><select className="h-9 rounded-md border bg-background px-3 text-sm" value={department} onChange={e=>D(e.target.value)}><option>All departments</option>{data.map(x=><option key={x.name}>{x.name}</option>)}</select></div><div className="ml-auto self-end"><Button variant="outline" onClick={csv}><Download className="mr-2 size-4"/>Export report</Button></div></CardContent></Card>
-<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{icon:Users,label:"Headcount",value:head},{icon:TrendingUp,label:"Turnover proxy",value:turnover.toFixed(1)+"%"},{icon:CalendarDays,label:"Absence rate",value:absence.toFixed(1)+"%"},{icon:Wallet,label:"Annual people cost",value:"£"+cost.toLocaleString("en-GB")}].map(item=>{const Icon=item.icon;return <Card key={item.label}><CardContent className="p-4"><p className="flex items-center gap-2 text-xs text-muted-foreground"><Icon className="size-4"/>{item.label}</p><p className="mt-2 text-2xl font-semibold">{item.value}</p></CardContent></Card>})}</div>
-<Card><CardHeader><CardTitle>Department overview</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-sm"><thead><tr className="border-b text-left"><th className="pb-2">Department</th><th className="pb-2">Headcount</th><th className="pb-2">Starters</th><th className="pb-2">Leavers</th><th className="pb-2">Absence</th><th className="pb-2">Annual people cost</th></tr></thead><tbody>{rows.map(x=><tr className="border-b" key={x.name}><td className="py-3 font-medium">{x.name}</td><td>{x.head}</td><td>{x.join}</td><td>{x.leave}</td><td><Badge variant={x.absence>=5?"destructive":"secondary"}>{x.absence.toFixed(1)}%</Badge></td><td>£{x.cost.toLocaleString("en-GB")}</td></tr>)}</tbody></table></div></CardContent></Card>
-<Card><CardHeader><CardTitle>Ask the Analytics Agent</CardTitle><p className="text-sm text-muted-foreground">Rule-based answers against the sample dataset.</p></CardHeader><CardContent className="space-y-3"><textarea className="min-h-20 w-full rounded-md border bg-background p-3 text-sm" value={question} onChange={e=>Q(e.target.value)}/><div className="rounded-lg bg-muted/50 p-4 text-sm"><p className="mb-1 font-medium">Analysis</p>{answer}</div></CardContent></Card><p className="text-xs text-muted-foreground">Turnover proxy uses leavers divided by current headcount; formal turnover should use average headcount during the selected period. Absence and cost figures are invented demonstration values. Production reports need definitions, access controls, period filters and reconciled source data.</p></div>}
+import type { Metadata } from "next";
+
+import { HrChat } from "../../_components/hr-chat";
+import { ReportsView } from "../../reports/_components/reports-view";
+
+export const metadata: Metadata = { title: "Analytics agent" };
+
+export default function Page() {
+  return (
+    <div className="flex flex-col gap-6">
+      <HrChat agent="analytics" />
+      <ReportsView />
+    </div>
+  );
+}

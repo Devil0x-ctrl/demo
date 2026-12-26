@@ -1,21 +1,14 @@
-"use client";
-
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  ChartNoAxesCombined,
-  CircleDollarSign,
-  Search,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+
+import { ArrowUpRight, ChartNoAxesCombined, CircleDollarSign, Search, ShieldCheck, Users } from "lucide-react";
+import type { Metadata } from "next";
+
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+import { HrChat } from "../_components/hr-chat";
+
+export const metadata: Metadata = { title: "AI workspace" };
 
 const items = [
   {
@@ -50,30 +43,23 @@ const items = [
 
 export default function Page() {
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <header>
-        <p className="text-sm text-muted-foreground">
-          Intelligence / AI Workspace
-        </p>
+        <p className="text-sm text-muted-foreground">Intelligence / AI Workspace</p>
         <h1 className="mt-1 text-3xl font-semibold">AI Workspace</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Specialist tools for people decisions, compensation strategy and workforce insight.
         </p>
-        <Badge variant="outline" className="mt-2">
-          Interactive demo · no live AI provider connected
-        </Badge>
       </header>
+
+      <HrChat agent="assistant" />
 
       <div className="grid gap-4 md:grid-cols-2">
         {items.map((item) => {
           const Icon = item.icon;
 
           return (
-            <Link
-              href={item.href}
-              key={item.href}
-              className="group"
-            >
+            <Link href={item.href} key={item.href} className="group">
               <Card className="h-full transition-colors hover:border-primary/60 hover:bg-muted/20">
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -105,10 +91,9 @@ export default function Page() {
           </CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          Demo calculations use sample or manually entered data. No salary feed,
-          live analytics database or AI model is connected. Sensitive employment
-          decisions require human review, documented reasons and appropriate
-          access controls.
+          The assistant only reads records the signed-in person is allowed to see. It cannot change anything without
+          their approval. Decisions about hiring, pay, discipline or dismissal stay with a person, with documented
+          reasons.
         </CardContent>
       </Card>
     </div>

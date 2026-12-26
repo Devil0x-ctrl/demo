@@ -1,102 +1,114 @@
 "use client";
 
+import { useState } from "react";
+
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/toast";
+import { FieldError, FieldGroup } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+
+import { AuthField } from "./auth-field";
+import { DemoNotice } from "./demo-notice";
 
 const formSchema = z
   .object({
+    fullName: z.string().trim().min(2, { message: "Please enter your name." }),
     email: z.email({ message: "Please enter a valid email address." }),
-    password: z.string().min(6, { message: "Password must be at least 6 characters." }),
-    confirmPassword: z.string().min(6, { message: "Confirm Password must be at least 6 characters." }),
+    password: z.string().min(10, { message: "Password must be at least 10 characters." }),
+    confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match.",
     path: ["confirmPassword"],
   });
 
-const onSubmit = (data: z.infer<typeof formSchema>) => {
-  toast.add({
-    title: "Registration form submitted",
-    description: `Email: ${data.email}`,
-  });
-};
+type RegisterValues = z.infer<typeof formSchema>;
 
 export function RegisterForm() {
-  const form = useForm<z.infer<typeof formSchema>>({
+  const [error, setError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const form = useForm<RegisterValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-      confirmPassword: "",
-    },
+    defaultValues: { fullName: "", email: "", password: "", confirmPassword: "" },
   });
+  const { isSubmitting } = form.formState;
+
+  if (!isSupabaseConfigured()) return <DemoNotice />;
+
+  if (sentTo) {
+    return (
+      <Alert role="status">
+        <AlertTitle>Check your email</AlertTitle>
+        <AlertDescription>
+          If {sentTo} is new here, we have sent a link to confirm it. Open the link to finish setting up.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  const onSubmit = async (values: RegisterValues) => {
+    setError(null);
+    const { data, error: signUpError } = await createSupabaseBrowserClient().auth.signUp({
+      email: values.email,
+      password: values.password,
+      options: {
+        data: { full_name: values.fullName },
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+      },
+    });
+    if (signUpError) {
+      setError(signUpError.message);
+      return;
+    }
+    if (data.session) window.location.assign("/onboarding");
+    else setSentTo(values.email);
+  };
 
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
       <FieldGroup className="gap-4">
-        <Controller
+        <AuthField
+          control={form.control}
+          name="fullName"
+          label="Full Name"
+          placeholder="Your name"
+          autoComplete="name"
+        />
+        <AuthField
           control={form.control}
           name="email"
-          render={({ field, fieldState }) => (
-            <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="register-email">Email Address</FieldLabel>
-              <Input
-                {...field}
-                id="register-email"
-                type="email"
-                placeholder="you@example.com"
-                autoComplete="email"
-                aria-invalid={fieldState.invalid}
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
+          label="Work Email"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete="email"
         />
-        <Controller
+        <AuthField
           control={form.control}
           name="password"
-          render={({ field, fieldState }) => (
-            <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="register-password">Password</FieldLabel>
-              <Input
-                {...field}
-                id="register-password"
-                type="password"
-                placeholder="••••••••"
-                autoComplete="new-password"
-                aria-invalid={fieldState.invalid}
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
+          label="Password"
+          type="password"
+          placeholder="At least 10 characters"
+          autoComplete="new-password"
         />
-        <Controller
+        <AuthField
           control={form.control}
           name="confirmPassword"
-          render={({ field, fieldState }) => (
-            <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="register-confirm-password">Confirm Password</FieldLabel>
-              <Input
-                {...field}
-                id="register-confirm-password"
-                type="password"
-                placeholder="••••••••"
-                autoComplete="new-password"
-                aria-invalid={fieldState.invalid}
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
+          label="Confirm Password"
+          type="password"
+          placeholder="••••••••"
+          autoComplete="new-password"
         />
       </FieldGroup>
-      <Button className="w-full" type="submit">
-        Register
+      {error && <FieldError>{error}</FieldError>}
+      <Button className="w-full" type="submit" disabled={isSubmitting}>
+        {isSubmitting && <Spinner data-icon="inline-start" />}
+        Create account
       </Button>
     </form>
   );

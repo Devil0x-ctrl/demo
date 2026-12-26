@@ -1,0 +1,309 @@
+import { addDays, startOfWeek, todayKey, ukTimestamp, weekdayOf } from "./format";
+import type { Employee, HrData, PayRate, Shift, Timesheet, Workspace } from "./types";
+
+export const DEMO_WORKSPACE: Workspace = {
+  mode: "demo",
+  organisation: {
+    id: "demo-organisation",
+    name: "Northstar Services Ltd",
+    legal_name: "Northstar Services Limited",
+    company_number: null,
+    industry: null,
+    employee_band: "11-50",
+  },
+  role: "owner",
+  user: { id: "demo-user", name: "Demo user", email: "Sample workspace" },
+};
+
+type Person = [
+  first: string,
+  last: string,
+  title: string,
+  department: string,
+  daysEmployed: number,
+  annualSalary: number | null,
+  hourlyRate: number | null,
+];
+
+const PEOPLE: Person[] = [
+  ["Amelia", "Carter", "People Operations Manager", "People", 1460, 46500, null],
+  ["Noah", "Williams", "Warehouse Associate", "Operations", 820, null, 13.6],
+  ["Olivia", "Patel", "Retail Assistant", "Retail", 610, null, 12.9],
+  ["George", "Thompson", "Finance Officer", "Finance", 1100, 34800, null],
+  ["Mia", "Evans", "Finance Assistant", "Finance", 400, 27500, null],
+  ["James", "Wilson", "Warehouse Supervisor", "Operations", 1900, 36200, null],
+  ["Priya", "Shah", "Store Manager", "Retail", 1320, 38900, null],
+  ["Daniel", "Hughes", "Delivery Driver", "Operations", 145, null, 14.1],
+  ["Sofia", "Rossi", "Retail Assistant", "Retail", 96, null, 12.9],
+  ["Ethan", "Clarke", "Warehouse Associate", "Operations", 48, null, 13.6],
+  ["Grace", "Okafor", "Recruitment Adviser", "People", 260, 31400, null],
+  ["Leo", "Bennett", "Warehouse Associate", "Operations", 12, null, 13.6],
+];
+
+const employeeId = (index: number) => `demo-employee-${index + 1}`;
+
+/** Sample records dated around today, so the demo never looks out of date. */
+export function createDemoData(): HrData {
+  const today = todayKey();
+  const week = startOfWeek(today);
+  const managers: Record<string, number> = { People: 0, Finance: 3, Operations: 5, Retail: 6 };
+
+  const employees: Employee[] = PEOPLE.map(([first, last, title, department, daysEmployed], index) => ({
+    id: employeeId(index),
+    linked_user_id: index === 0 ? "demo-user" : null,
+    employee_number: `EMP-${String(index + 1).padStart(3, "0")}`,
+    first_name: first,
+    last_name: last,
+    work_email: `${first}.${last}@northstar.example`.toLowerCase(),
+    phone: null,
+    start_date: addDays(today, -daysEmployed),
+    end_date: null,
+    department,
+    job_title: title,
+    location:
+      department === "Operations" ? "Warehouse" : department === "Retail" ? "High Street store" : "London office",
+    employment_status: daysEmployed < 90 ? "probation" : "active",
+    manager_employee_id: managers[department] === index ? null : employeeId(managers[department]),
+  }));
+  employees.push({
+    ...employees[1],
+    id: "demo-employee-13",
+    employee_number: "EMP-013",
+    first_name: "Harry",
+    last_name: "Lewis",
+    work_email: "harry.lewis@northstar.example",
+    start_date: addDays(today, -700),
+    end_date: addDays(today, -52),
+    employment_status: "terminated",
+  });
+
+  const payRates: PayRate[] = PEOPLE.map(([, , , , daysEmployed, annual, hourly], index) => ({
+    id: `demo-rate-${index + 1}`,
+    employee_id: employeeId(index),
+    effective_from: addDays(today, -daysEmployed),
+    effective_to: null,
+    annual_salary: annual,
+    hourly_rate: hourly,
+    pay_frequency: "monthly",
+  }));
+
+  const shiftPeople = [1, 2, 5, 7, 8, 9];
+  const shifts: Shift[] = [0, 7].flatMap((offset) =>
+    shiftPeople.flatMap((person, position) =>
+      [0, 1, 2, 3, 4]
+        .filter((day) => (day + position) % 3 !== 0)
+        .map((day) => {
+          const date = addDays(week, offset + day);
+          const isRetail = PEOPLE[person][3] === "Retail";
+          return {
+            id: `demo-shift-${offset}-${person}-${day}`,
+            employee_id: employeeId(person),
+            starts_at: ukTimestamp(date, isRetail ? "10:00" : "08:00"),
+            ends_at: ukTimestamp(date, isRetail ? "18:00" : "16:00"),
+            unpaid_break_minutes: 30,
+            location: isRetail ? "High Street store" : "Warehouse",
+            role_title: isRetail ? "Shop floor" : "Goods-in",
+            status: offset === 0 ? ("published" as const) : ("draft" as const),
+          };
+        }),
+    ),
+  );
+
+  const timesheets: Timesheet[] = [];
+  for (let back = 45; back >= 1; back -= 1) {
+    const date = addDays(today, -back);
+    if ([0, 6].includes(weekdayOf(date))) continue;
+    shiftPeople.forEach((person, position) => {
+      if (back > PEOPLE[person][4] || (back + position) % 3 === 0) return;
+      timesheets.push({
+        id: `demo-time-${back}-${person}`,
+        employee_id: employeeId(person),
+        work_date: date,
+        clock_in: ukTimestamp(date, "08:00"),
+        clock_out: ukTimestamp(date, position % 2 ? "16:30" : "16:00"),
+        break_minutes: 30,
+        task: PEOPLE[person][3] === "Retail" ? "Shop floor" : "Warehouse shift",
+        status: back <= 4 ? "submitted" : "approved",
+        review_note: null,
+      });
+    });
+  }
+
+  const leave = (
+    id: number,
+    person: number,
+    type: string,
+    from: number,
+    to: number,
+    days: number,
+    status: "pending" | "approved",
+    reason: string,
+  ) => ({
+    id: `demo-leave-${id}`,
+    employee_id: employeeId(person),
+    leave_type_id: type,
+    starts_on: addDays(today, from),
+    ends_on: addDays(today, to),
+    requested_days: days,
+    reason,
+    status,
+    review_note: null,
+  });
+  const goal = (id: number, person: number, title: string, due: number, progress: number) => ({
+    id: `demo-goal-${id}`,
+    employee_id: employeeId(person),
+    title,
+    due_on: addDays(today, due),
+    progress,
+    status: progress === 0 ? ("not_started" as const) : ("in_progress" as const),
+    notes: null,
+  });
+  const candidate = (id: number, first: string, last: string, role: string, stage: string, source: string) => ({
+    id: `demo-candidate-${id}`,
+    first_name: first,
+    last_name: last,
+    email: `${first}.${last}@mail.example`.toLowerCase(),
+    phone: null,
+    role_title: role,
+    stage,
+    source,
+    notes: null,
+  });
+  const task = (id: number, title: string, due: number, done: boolean) => ({
+    id: `demo-task-${id}`,
+    employee_id: employeeId(11),
+    phase: "onboarding" as const,
+    title,
+    due_on: addDays(today, due),
+    completed_at: done ? ukTimestamp(addDays(today, -10), "10:00") : null,
+  });
+  const permissions = [
+    ["British / Irish", null],
+    ["Graduate", 42],
+    ["Student", 210],
+    ["Skilled Worker", 370],
+    ["Settled status", null],
+    ["British / Irish", null],
+    ["British / Irish", null],
+    ["Pre-settled status", 480],
+    ["Settled status", null],
+    ["British / Irish", null],
+    ["British / Irish", null],
+  ] as const;
+
+  return {
+    employees,
+    shifts,
+    timesheets,
+    leave_types: [
+      { id: "annual", name: "Annual leave", is_paid: true, annual_allowance_days: 28 },
+      { id: "sick", name: "Sick leave", is_paid: true, annual_allowance_days: null },
+      { id: "unpaid", name: "Unpaid leave", is_paid: false, annual_allowance_days: null },
+      { id: "family", name: "Family / dependant", is_paid: false, annual_allowance_days: null },
+    ],
+    leave_requests: [
+      leave(1, 2, "annual", 3, 4, 2, "pending", "Family plans"),
+      leave(2, 1, "annual", -8, -8, 1, "approved", "Appointment"),
+      leave(3, 6, "annual", -1, 3, 3, "approved", "Holiday"),
+      leave(4, 0, "sick", -44, -43, 2, "approved", "Unwell"),
+      leave(5, 7, "annual", 9, 13, 5, "pending", "Holiday"),
+      leave(6, 3, "annual", -30, -26, 5, "approved", "Holiday"),
+    ],
+    pay_rates: payRates,
+    pay_runs: [],
+    pay_run_items: [],
+    employee_documents: [
+      ["Employment contract", "Contract", 0, null],
+      ["Right to work check", "Compliance", 1, 42],
+      ["Signed handbook acknowledgement", "Policy", 3, null],
+      ["Forklift licence", "Compliance", 5, 25],
+    ].map(([title, category, person, expiry], index) => ({
+      id: `demo-document-${index + 1}`,
+      employee_id: employeeId(Number(person)),
+      title: String(title),
+      category: String(category),
+      storage_path: "",
+      expires_on: expiry === null ? null : addDays(today, Number(expiry)),
+      created_at: ukTimestamp(addDays(today, -60 - index), "09:00"),
+    })),
+    candidates: [
+      candidate(1, "Ruby", "Marsh", "Retail Assistant", "applied", "Indeed"),
+      candidate(2, "Omar", "Farouk", "Warehouse Associate", "interview", "Referral"),
+      candidate(3, "Chloe", "Dixon", "Finance Assistant", "screening", "LinkedIn"),
+      candidate(4, "Tom", "Gallagher", "Delivery Driver", "offer", "Company website"),
+    ],
+    expenses: [
+      {
+        id: "demo-expense-1",
+        employee_id: employeeId(7),
+        spent_on: addDays(today, -3),
+        category: "Travel",
+        description: "Parking for customer delivery",
+        amount: 14.5,
+        status: "submitted",
+        review_note: null,
+      },
+      {
+        id: "demo-expense-2",
+        employee_id: employeeId(10),
+        spent_on: addDays(today, -9),
+        category: "Recruitment",
+        description: "Careers fair stand materials",
+        amount: 86.2,
+        status: "approved",
+        review_note: null,
+      },
+    ],
+    onboarding_tasks: [
+      task(1, "Issue and sign employment contract", -12, true),
+      task(2, "Verify right-to-work documents", -12, false),
+      task(3, "Set up payroll and pension information", -5, true),
+      task(4, "Complete role-specific training", 6, false),
+      task(5, "Schedule 30-day check-in", 18, false),
+    ],
+    performance_goals: [
+      goal(1, 0, "Launch the quarterly people report", 36, 60),
+      goal(2, 1, "Complete health and safety refresher", 20, 0),
+      goal(3, 6, "Improve store rota coverage at weekends", 60, 35),
+    ],
+    right_to_work_checks: permissions.map(([permission, expiry], index) => ({
+      id: `demo-rtw-${index + 1}`,
+      employee_id: employeeId(index),
+      permission,
+      checked_on: employees[index].start_date,
+      expires_on: expiry === null ? null : addDays(today, expiry),
+      notes: null,
+    })),
+    benefits: [
+      {
+        id: "demo-benefit-1",
+        name: "Workplace pension",
+        category: "Pension",
+        provider: null,
+        eligibility: "Eligible employees",
+        monthly_cost: null,
+        is_active: true,
+      },
+      {
+        id: "demo-benefit-2",
+        name: "Employee assistance programme",
+        category: "Wellbeing",
+        provider: null,
+        eligibility: "All employees",
+        monthly_cost: 95,
+        is_active: true,
+      },
+    ],
+    policies: [
+      {
+        id: "demo-policy-1",
+        title: "Annual leave policy",
+        category: "Leave",
+        version: "1.0",
+        body: "Request annual leave through the HR workspace. Your manager will review it and record a decision.",
+        effective_from: addDays(today, -200),
+        status: "published",
+      },
+    ],
+  };
+}

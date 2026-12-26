@@ -25,14 +25,14 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   insert into public.profiles (id, full_name)
   values (new.id, nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''))
   on conflict (id) do nothing;
   return new;
 end;
-$;
+$$;
 
 create trigger on_auth_user_created
   after insert on auth.users

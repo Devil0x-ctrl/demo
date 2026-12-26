@@ -1,7 +1,10 @@
 "use client";
 
-import { CircleUser, CreditCard, EllipsisVertical, LogOut, MessageSquareDot } from "lucide-react";
+import Link from "next/link";
 
+import { Building2, EllipsisVertical, LogIn, LogOut } from "lucide-react";
+
+import { signOut } from "@/app/(main)/onboarding/actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -14,15 +17,14 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { getInitials } from "@/lib/utils";
 
-export function NavUser({
-  user,
-}: {
-  readonly user: {
-    readonly name: string;
-    readonly email: string;
-    readonly avatar: string;
-  };
-}) {
+export interface Account {
+  readonly name: string;
+  readonly email: string;
+  readonly avatar: string;
+  readonly canSignOut: boolean;
+}
+
+export function NavUser({ user }: { readonly user: Account }) {
   const { isMobile } = useSidebar();
 
   return (
@@ -65,24 +67,23 @@ export function NavUser({
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <CircleUser />
-                Account
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <CreditCard />
-                Billing
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <MessageSquareDot />
-                Notifications
+              <DropdownMenuItem render={<Link prefetch={false} href="/dashboard/hr/settings" />}>
+                <Building2 />
+                Company settings
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <LogOut />
-              Log out
-            </DropdownMenuItem>
+            {user.canSignOut ? (
+              <DropdownMenuItem onClick={() => void signOut()}>
+                <LogOut />
+                Log out
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem render={<Link prefetch={false} href="/auth/v2/login" />}>
+                <LogIn />
+                Log in
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

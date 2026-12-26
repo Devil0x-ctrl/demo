@@ -1,102 +1,87 @@
 "use client";
 
+import { useState } from "react";
+
+import Link from "next/link";
+
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/toast";
+import { FieldError, FieldGroup } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { safeRedirectPath } from "@/lib/safe-redirect";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+
+import { AuthField } from "./auth-field";
+import { DemoNotice } from "./demo-notice";
 
 const formSchema = z.object({
   email: z.email({ message: "Please enter a valid email address." }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
-  remember: z.boolean().optional(),
+  password: z.string().min(1, { message: "Please enter your password." }),
 });
 
-const onSubmit = (data: z.infer<typeof formSchema>) => {
-  toast.add({
-    title: "Login form submitted",
-    description: `Email: ${data.email}`,
-  });
-};
+type LoginValues = z.infer<typeof formSchema>;
 
-export function LoginForm() {
-  const form = useForm<z.infer<typeof formSchema>>({
+export function LoginForm({ next }: Readonly<{ next?: string }>) {
+  const [error, setError] = useState<string | null>(null);
+  const form = useForm<LoginValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-      remember: false,
-    },
+    defaultValues: { email: "", password: "" },
   });
+  const { isSubmitting } = form.formState;
+
+  if (!isSupabaseConfigured()) return <DemoNotice />;
+
+  const onSubmit = async (values: LoginValues) => {
+    setError(null);
+    const { error: signInError } = await createSupabaseBrowserClient().auth.signInWithPassword(values);
+    if (signInError) {
+      setError(
+        signInError.code === "email_not_confirmed"
+          ? "Confirm your email address first. Check your inbox for the link."
+          : "That email and password do not match an account.",
+      );
+      return;
+    }
+    // A full page load makes the server read the new session.
+    window.location.assign(safeRedirectPath(next));
+  };
 
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
       <FieldGroup className="gap-4">
-        <Controller
+        <AuthField
           control={form.control}
           name="email"
-          render={({ field, fieldState }) => (
-            <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="login-email">Email Address</FieldLabel>
-              <Input
-                {...field}
-                id="login-email"
-                type="email"
-                placeholder="you@example.com"
-                autoComplete="email"
-                aria-invalid={fieldState.invalid}
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
+          label="Email Address"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete="email"
         />
-        <Controller
+        <AuthField
           control={form.control}
           name="password"
-          render={({ field, fieldState }) => (
-            <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="login-password">Password</FieldLabel>
-              <Input
-                {...field}
-                id="login-password"
-                type="password"
-                placeholder="••••••••"
-                autoComplete="current-password"
-                aria-invalid={fieldState.invalid}
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        <Controller
-          control={form.control}
-          name="remember"
-          render={({ field, fieldState }) => (
-            <Field orientation="horizontal" data-invalid={fieldState.invalid}>
-              <Checkbox
-                id="login-remember"
-                name={field.name}
-                checked={field.value}
-                onCheckedChange={(checked) => field.onChange(Boolean(checked))}
-                aria-invalid={fieldState.invalid}
-              />
-              <FieldContent>
-                <FieldLabel htmlFor="login-remember" className="font-normal">
-                  Remember me for 30 days
-                </FieldLabel>
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-              </FieldContent>
-            </Field>
-          )}
+          label="Password"
+          type="password"
+          placeholder="••••••••"
+          autoComplete="current-password"
         />
       </FieldGroup>
-      <Button className="w-full" type="submit">
+      {error && <FieldError>{error}</FieldError>}
+      <Button className="w-full" type="submit" disabled={isSubmitting}>
+        {isSubmitting && <Spinner data-icon="inline-start" />}
         Login
       </Button>
+      <Link
+        prefetch={false}
+        href="/auth/v2/forgot-password"
+        className="text-muted-foreground text-center text-sm hover:underline"
+      >
+        Forgot your password?
+      </Link>
     </form>
   );
 }

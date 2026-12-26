@@ -5,9 +5,11 @@ export interface SupabasePublicConfig {
 
 export function getSupabasePublicConfig(): SupabasePublicConfig | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const publishableKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  // An empty value counts as missing, so the legacy key is still picked up.
+  const publishableKey = [
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim(),
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim(),
+  ].find(Boolean);
 
   if (!url || !publishableKey) return null;
 
@@ -18,7 +20,7 @@ export function getSupabasePublicConfig(): SupabasePublicConfig | null {
     throw new Error("NEXT_PUBLIC_SUPABASE_URL must be a valid URL.");
   }
 
-  if (parsedUrl.protocol !== "https:" && parsedUrl.hostname !== "localhost") {
+  if (parsedUrl.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(parsedUrl.hostname)) {
     throw new Error("Supabase URL must use HTTPS outside localhost.");
   }
 

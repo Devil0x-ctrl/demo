@@ -1,63 +1,51 @@
-# Supabase setup — HR SaaS UK
+# Setup: accounts, database and AI
 
-## Current status
+Without a database the app runs as a **sample workspace**: records are made up and saved in one browser. Follow these steps to switch on real accounts.
 
-The repository now includes an initial PostgreSQL schema, tenant-scoped Row Level Security policies, an organisation onboarding RPC, and an environment template. It is prepared for a new Supabase project but is not connected to one yet. No live employee data should be entered until the authentication and access-control tests are complete.
+## 1. Create the database
 
-## 1. Create the project
+1. Create a project at [supabase.com](https://supabase.com/dashboard). Pick a UK or EU region that suits your data-protection needs.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` **in number order**, one at a time.
 
-1. Create a new project in the Supabase dashboard and name it `hr-saas-uk`.
-2. Set a strong database password and store it in a password manager.
-3. Choose a region after reviewing available UK/EU hosting regions, data-processing terms and your residency requirements.
-4. Wait for provisioning to finish.
+## 2. Connect Vercel
 
-## 2. Apply the database migration
+In Vercel, open the project, then **Settings → Environment Variables**. Add these from your Supabase project's API settings:
 
-Open **SQL Editor** and run:
+| Name | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key |
 
-`supabase/migrations/202612260001_initial_hr_schema.sql`
+Never add the service-role or secret key. The app does not use it. Redeploy after saving.
 
-It creates profiles, organisations, memberships, employees, contracts, shifts, timesheets, leave types and requests, pay rates, pay runs, documents, candidates and audit logs. RLS is enabled on every application table. New auth users receive a profile row. The `create_organisation` RPC creates an organisation and assigns the signed-in user as its first owner.
+Use separate Supabase projects for previews and production once you hold real data.
 
-Run this in a new development project first. Test two users in two organisations and verify that neither can read or modify the other's records.
+## 3. Turn on login emails
 
-## 3. Configure local environment
+In Supabase, open **Authentication → URL Configuration**:
 
-Copy `.env.example` to `.env.local` and enter the Project URL and publishable key from **Project Settings → API**:
+- **Site URL:** your production address
+- **Redirect URLs:** `https://<your address>/auth/callback**`, plus one for each preview address you test with
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+Keep email confirmation switched on. Invitations rely on it to prove who owns an address. Add your own email provider under **Authentication → SMTP** before inviting staff.
 
-The configuration helper accepts the legacy anon key during transition. Never commit `.env.local`. Never expose a service-role key in browser code or a `NEXT_PUBLIC_*` variable.
+## 4. Turn on AI
 
-## 4. Configure Vercel
+On Vercel the assistant signs in to AI Gateway by itself. The team needs AI Gateway credit or a payment method. Set `HR_AI_MODEL` to use a different model.
 
-In Vercel → Project → Settings → Environment Variables, add the same public URL and publishable key for the appropriate Development, Preview and Production environments. Prefer separate Supabase projects for development/staging and production. Redeploy after adding environment variables.
+Each company can send 200 AI requests a day. Change `daily_limit` in the `use_ai_request` database function to adjust this.
 
-## 5. Authentication integration still required
+## 5. Before real employee data
 
-The existing login and registration forms are still template forms; they do not authenticate users. The next code step is to install the official SDK packages and update the lockfile:
+- Create two test companies and confirm that neither can see the other.
+- Test each role: owner, administrator, HR manager, line manager, payroll and employee.
+- Turn on database backups and practise restoring one.
+- Agree data-processing terms with Vercel, Supabase and the AI provider. HR records, including names, are sent to the AI provider when someone asks a question.
+- Complete a data protection impact assessment. See the ICO's guidance on employment records and AI.
 
-`npm install @supabase/supabase-js @supabase/ssr`
+## What this app does not do
 
-Then implement the official Supabase SSR browser/server clients, session refresh using the Next.js request proxy, server-side dashboard protection, sign-up/sign-in/sign-out, password recovery and organisation onboarding. This repository intentionally does not contain a hand-rolled authentication or session implementation.
-
-After registration, the authenticated user should create an organisation through `rpc('create_organisation', { org_name })`. Do not let the browser assign itself an owner role by inserting a membership directly.
-
-## 6. Security and compliance checks before real data
-
-- Enable email confirmation and configure a production email sender.
-- Configure password reset and account recovery URLs.
-- Test tenant isolation with multiple organisations and users.
-- Test role access for owner, admin, HR manager, manager, payroll and employee.
-- Store employee documents in private Storage buckets and use short-lived signed URLs.
-- Define retention, deletion, access-request and breach-response processes.
-- Restrict payroll and contract information by role.
-- Add audit events for employee, contract, leave and payroll changes.
-- Configure backups and test restoration.
-- Review UK GDPR, the Data Protection Act 2018, ICO employment-record guidance and data-processing agreements.
-- Do not treat this schema as a payroll calculator or HMRC RTI filing engine. Statutory calculations and submissions need a separately validated payroll implementation or compliant provider.
-
-## Important
-
-This is a database foundation, not a completed production HR system. Authentication, UI-to-database workflows, storage, audit-event generation, automated tests and payroll compliance remain to be implemented and verified.
+- Calculate tax, National Insurance, pension or statutory pay, or submit anything to HMRC. Pay runs are gross pay only.
+- Perform right-to-work checks. It records checks you have completed.
+- Send emails or notifications about shifts, leave or invitations.
+- Take subscription payments.
