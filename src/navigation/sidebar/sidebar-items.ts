@@ -1,4 +1,4 @@
-import { Banknote, CalendarDays, ChartBar, ClipboardCheck, ContactRound, FileText, LayoutDashboard, Settings2, UserRound, Users, Wallet, Clock3, BriefcaseBusiness, BrainCircuit, Target, UserPlus, Gift, CircleDollarSign, Search, ChartNoAxesCombined, type LucideIcon } from "lucide-react";
+import { Banknote, CalendarDays, ChartBar, ClipboardCheck, ContactRound, FileText, LayoutDashboard, Settings2, UserRound, Users, Wallet, Clock3, BriefcaseBusiness, BrainCircuit, Target, UserPlus, Gift, CircleDollarSign, Search, ChartNoAxesCombined, ShieldCheck, PlugZap, type LucideIcon } from "lucide-react";
 
 export type NavBadge = "new" | "updated" | "soon";
 export interface NavSubItem { id: string; title: string; url: string; icon?: LucideIcon; badge?: NavBadge; disabled?: boolean; newTab?: boolean; }
@@ -28,6 +28,7 @@ export const sidebarItems: NavGroup[] = [
   { id: "recruitment", title: "Recruitment", url: "/dashboard/hr/recruitment", icon: ContactRound },
   { id: "documents", title: "Documents & contracts", url: "/dashboard/hr/documents", icon: FileText },
   { id: "policies", title: "UK HR policies", url: "/dashboard/hr/policies", icon: ClipboardCheck },
+  { id: "visa-status", title: "Visa & right to work", url: "/dashboard/hr/visa-status", icon: ShieldCheck, badge: "updated" },
   { id: "reports", title: "Reports", url: "/dashboard/hr/reports", icon: ChartBar },
  ]},
  { id: 4, label: "AI & INSIGHTS", items: [
@@ -37,7 +38,8 @@ export const sidebarItems: NavGroup[] = [
   { id: "ai-analytics", title: "Analytics Agent", url: "/dashboard/hr/ai-workspace/analytics", icon: ChartNoAxesCombined },
   { id: "ai-hrbp", title: "HRBP Agent", url: "/dashboard/hr/ai-workspace/hrbp", icon: Users },
  ]},
- { id: 5, label: "ADMINISTRATION", items: [
+ { id: 5, label: "INTEGRATIONS & ADMIN", items: [
+  { id: "integrations", title: "Integrations", url: "/dashboard/hr/integrations", icon: PlugZap },
   { id: "settings", title: "Company settings", url: "/dashboard/hr/settings", icon: Settings2 },
   { id: "users", title: "Access & roles", url: "/dashboard/hr/access", icon: UserRound },
  ]},
