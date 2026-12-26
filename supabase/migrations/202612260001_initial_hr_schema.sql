@@ -377,8 +377,11 @@ create policy "Admins can manage non-owner memberships" on public.organisation_m
 create policy "HR roles and employees can read employee records" on public.employees
   for select to authenticated
   using (
-    linked_user_id = (select auth.uid())
-    or public.has_org_role(organisation_id, array['owner','admin','hr_manager']::public.org_role[])
+    public.is_org_member(organisation_id)
+    and (
+      linked_user_id = (select auth.uid())
+      or public.has_org_role(organisation_id, array['owner','admin','hr_manager']::public.org_role[])
+    )
   );
 create policy "HR roles can insert employees" on public.employees
   for insert to authenticated with check (public.has_org_role(organisation_id, array['owner','admin','hr_manager']::public.org_role[]));
@@ -398,10 +401,13 @@ create policy "HR roles can manage contracts" on public.employment_contracts
 create policy "Employees and managers can read shifts" on public.shifts
   for select to authenticated
   using (
-    public.has_org_role(organisation_id, array['owner','admin','hr_manager','manager']::public.org_role[])
-    or exists (
-      select 1 from public.employees e
-      where e.id = shifts.employee_id and e.linked_user_id = (select auth.uid())
+    public.is_org_member(organisation_id)
+    and (
+      public.has_org_role(organisation_id, array['owner','admin','hr_manager','manager']::public.org_role[])
+      or exists (
+        select 1 from public.employees e
+        where e.id = shifts.employee_id and e.linked_user_id = (select auth.uid())
+      )
     )
   );
 create policy "Managers can manage shifts" on public.shifts
@@ -412,10 +418,13 @@ create policy "Managers can manage shifts" on public.shifts
 create policy "Employees and managers can read timesheets" on public.timesheets
   for select to authenticated
   using (
-    public.has_org_role(organisation_id, array['owner','admin','hr_manager','manager']::public.org_role[])
-    or exists (
-      select 1 from public.employees e
-      where e.id = timesheets.employee_id and e.linked_user_id = (select auth.uid())
+    public.is_org_member(organisation_id)
+    and (
+      public.has_org_role(organisation_id, array['owner','admin','hr_manager','manager']::public.org_role[])
+      or exists (
+        select 1 from public.employees e
+        where e.id = timesheets.employee_id and e.linked_user_id = (select auth.uid())
+      )
     )
   );
 create policy "Employees can submit their own timesheets" on public.timesheets
@@ -442,10 +451,13 @@ create policy "HR roles can manage leave types" on public.leave_types
 create policy "Employees and managers can read leave requests" on public.leave_requests
   for select to authenticated
   using (
-    public.has_org_role(organisation_id, array['owner','admin','hr_manager','manager']::public.org_role[])
-    or exists (
-      select 1 from public.employees e
-      where e.id = leave_requests.employee_id and e.linked_user_id = (select auth.uid())
+    public.is_org_member(organisation_id)
+    and (
+      public.has_org_role(organisation_id, array['owner','admin','hr_manager','manager']::public.org_role[])
+      or exists (
+        select 1 from public.employees e
+        where e.id = leave_requests.employee_id and e.linked_user_id = (select auth.uid())
+      )
     )
   );
 create policy "Employees can request their own leave" on public.leave_requests
