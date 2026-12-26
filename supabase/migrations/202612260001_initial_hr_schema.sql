@@ -108,7 +108,7 @@ create table public.employment_contracts (
   updated_at timestamptz not null default now(),
   check (end_date is null or end_date >= start_date),
   check (annual_salary is null or hourly_rate is null),
-  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade,
+  foreign key (organisation_id, employee_id) references public.employees(organisation_id, id) on delete cascade
 );
 
 create table public.shifts (
