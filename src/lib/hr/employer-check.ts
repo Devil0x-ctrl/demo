@@ -71,6 +71,11 @@ export function getEmployerChecks(data: HrData, today = todayKey()): EmployerChe
     return hours / weeks > WEEKLY_LIMIT;
   });
 
+  const isInsured = data.company_records.some(
+    (record) =>
+      /employers?.{0,2} liability/i.test(record.name) && Boolean(record.expires_on && record.expires_on >= today),
+  );
+
   const recordsLeave = data.leave_types.some((type) => type.annual_allowance_days !== null);
 
   return [
@@ -86,6 +91,16 @@ export function getEmployerChecks(data: HrData, today = todayKey()): EmployerChe
       people: names(reviews.map(({ person }) => person)),
       action: { label: "Prepare a review", href: "/dashboard/hr/ai-workspace/hrbp" },
       source: ACAS_CHANGES,
+    },
+    {
+      id: "insurance",
+      title: "Employers' liability insurance",
+      why: "Required as soon as you employ someone, with cover of at least £5 million. A few family businesses are exempt.",
+      passed: isInsured,
+      result: isInsured ? "An in-date policy is recorded." : "No in-date policy is recorded.",
+      people: [],
+      action: { label: "Open insurance", href: "/dashboard/hr/company-records" },
+      source: { label: "GOV.UK", href: "https://www.gov.uk/employers-liability-insurance" },
     },
     {
       id: "holiday",

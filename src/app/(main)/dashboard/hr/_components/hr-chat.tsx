@@ -112,7 +112,9 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
     });
   const busy = status === "submitted" || status === "streaming";
   // The sample workspace only exists in this browser, so its records travel with each question.
-  const body = { agent, ...(workspace.mode === "demo" ? { sampleData: data } : {}) };
+  // Invoices, customers and bank details are left out: the assistant has no use for them.
+  const { billing_profiles: _billing, customers: _customers, invoices: _invoices, ...sampleData } = data;
+  const body = { agent, ...(workspace.mode === "demo" ? { sampleData } : {}) };
 
   const ask = (text: string) => {
     if (!text.trim() || busy) return;
@@ -272,7 +274,13 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
         {messages.length === 0 ? (
           <div className="flex flex-wrap gap-2">
             {suggestions.map((suggestion) => (
-              <Button key={suggestion} variant="outline" size="sm" onClick={() => ask(suggestion)}>
+              <Button
+                key={suggestion}
+                variant="outline"
+                size="sm"
+                className="h-auto min-h-7 max-w-full whitespace-normal text-left"
+                onClick={() => ask(suggestion)}
+              >
                 {suggestion}
               </Button>
             ))}

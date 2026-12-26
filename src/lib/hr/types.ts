@@ -163,6 +163,90 @@ export interface Policy extends BaseRow {
   status: "draft" | "published" | "archived";
 }
 
+/** A licence, membership or insurance policy the company itself holds. */
+export interface CompanyRecord extends BaseRow {
+  name: string;
+  provider: string | null;
+  reference: string | null;
+  expires_on: string | null;
+  notes: string | null;
+}
+
+export interface BillingProfile extends BaseRow {
+  business_name: string;
+  address: string;
+  email: string;
+  phone: string | null;
+  company_number: string | null;
+  vat_number: string | null;
+  bank_account_name: string | null;
+  sort_code: string | null;
+  account_number: string | null;
+  payment_terms_days: number;
+  invoice_prefix: string;
+  next_invoice_number: number;
+  footer_note: string | null;
+}
+
+export interface Customer extends BaseRow {
+  name: string;
+  contact_name: string | null;
+  email: string | null;
+  address: string;
+  vat_number: string | null;
+}
+
+export type InvoiceStatus = "draft" | "issued" | "paid" | "void";
+export type VatTreatment = "none" | "standard" | "reverse_charge";
+
+export interface InvoiceLine {
+  description: string;
+  quantity: number;
+  unit_price: number;
+  vat_rate: number;
+  is_labour: boolean;
+}
+
+export type InvoiceSeller = Omit<
+  BillingProfile,
+  "id" | "payment_terms_days" | "invoice_prefix" | "next_invoice_number"
+>;
+export type InvoiceBuyer = Omit<Customer, "id">;
+
+/** The parts of a draft a person can write. */
+export interface InvoiceDraft {
+  customer_id: string;
+  issue_date: string;
+  supply_date: string;
+  due_date: string;
+  reference: string | null;
+  notes: string | null;
+  vat_treatment: VatTreatment;
+  cis_rate: number;
+  lines: InvoiceLine[];
+}
+
+export interface InvoiceTotals {
+  net: number;
+  vat: number;
+  reverse_charge_vat: number;
+  cis_deduction: number;
+  total: number;
+}
+
+export interface Invoice extends BaseRow, InvoiceDraft, InvoiceTotals {
+  number: string | null;
+  status: InvoiceStatus;
+  amount_paid: number;
+  seller: InvoiceSeller | null;
+  buyer: InvoiceBuyer | null;
+  public_token: string | null;
+  last_sent_at: string | null;
+}
+
+/** What a customer sees through their private link. */
+export type PublicInvoice = Omit<Invoice, "id" | "customer_id" | "public_token" | "last_sent_at">;
+
 export interface HrTables {
   employees: Employee;
   shifts: Shift;
@@ -180,6 +264,10 @@ export interface HrTables {
   right_to_work_checks: RightToWorkCheck;
   benefits: Benefit;
   policies: Policy;
+  company_records: CompanyRecord;
+  billing_profiles: BillingProfile;
+  customers: Customer;
+  invoices: Invoice;
 }
 
 export type HrTable = keyof HrTables;
@@ -219,7 +307,14 @@ export const HR_TABLES: readonly HrTable[] = [
   "right_to_work_checks",
   "benefits",
   "policies",
+  "company_records",
+  "billing_profiles",
+  "customers",
+  "invoices",
 ];
+
+/** Bank details and invoices are never loaded for the AI assistant. */
+export const FINANCE_TABLES: readonly HrTable[] = ["billing_profiles", "customers", "invoices"];
 
 export function emptyHrData(): HrData {
   return Object.fromEntries(HR_TABLES.map((table) => [table, []])) as unknown as HrData;

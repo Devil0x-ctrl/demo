@@ -248,41 +248,21 @@ html {
 
 @media print {
   @page {
-    size: Letter;
-    margin: 0;
+    size: A4;
+    margin: 14mm;
   }
 
   html,
   body {
-    width: 8.5in !important;
-    height: 11in !important;
-    margin: 0 !important;
-    overflow: hidden !important;
+    background: white !important;
   }
 
-  body > *:not([data-print-root]) {
+  /* When a document is ready to print, leave the rest of the app off the page. */
+  body:has(> [data-print-root]) > *:not([data-print-root]) {
     display: none !important;
   }
 
   [data-print-root] {
     display: block !important;
-    width: 8.5in !important;
-    height: 11in !important;
-    margin: 0 !important;
-    overflow: hidden !important;
-    background: white !important;
-  }
-
-  [data-print-root] [data-print-paper] {
-    width: 8.5in !important;
-    height: 11in !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-  }
-
-  [data-print-root] [data-print-paper],
-  [data-print-root] [data-print-paper] * {
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
   }
 }

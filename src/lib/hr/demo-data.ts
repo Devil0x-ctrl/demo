@@ -1,5 +1,18 @@
 import { addDays, startOfWeek, todayKey, ukTimestamp, weekdayOf } from "./format";
-import type { Employee, HrData, PayRate, Shift, Timesheet, Workspace } from "./types";
+import { calculateInvoice, formatInvoiceNumber } from "./invoice";
+import type {
+  Customer,
+  Employee,
+  HrData,
+  Invoice,
+  InvoiceDraft,
+  InvoiceLine,
+  InvoiceSeller,
+  PayRate,
+  Shift,
+  Timesheet,
+  Workspace,
+} from "./types";
 
 export const DEMO_WORKSPACE: Workspace = {
   mode: "demo",
@@ -41,6 +54,46 @@ const PEOPLE: Person[] = [
 ];
 
 const employeeId = (index: number) => `demo-employee-${index + 1}`;
+
+const seller: InvoiceSeller = {
+  business_name: "Northstar Services Ltd",
+  address: "12 Sample Street\nLondon\nN1 0AA",
+  email: "accounts@northstar.example",
+  phone: "020 7946 0000",
+  company_number: null,
+  vat_number: "GB999999973",
+  bank_account_name: "Northstar Services Ltd",
+  sort_code: "00-00-00",
+  account_number: "00000000",
+  footer_note: "Thank you for your business.",
+};
+
+const customers: Customer[] = [
+  {
+    id: "demo-customer-1",
+    name: "Harbour Homes Ltd",
+    contact_name: "Dana Reid",
+    email: "accounts@harbourhomes.example",
+    address: "4 Quay Road\nBristol\nBS1 0AA",
+    vat_number: "GB888888882",
+  },
+  {
+    id: "demo-customer-2",
+    name: "Greenfield Community Trust",
+    contact_name: null,
+    email: "office@greenfield.example",
+    address: "The Old School\nLeeds\nLS1 0AA",
+    vat_number: null,
+  },
+];
+
+const line = (description: string, quantity: number, unitPrice: number, isLabour: boolean): InvoiceLine => ({
+  description,
+  quantity,
+  unit_price: unitPrice,
+  vat_rate: 20,
+  is_labour: isLabour,
+});
 
 /** Sample records dated around today, so the demo never looks out of date. */
 export function createDemoData(): HrData {
@@ -191,6 +244,43 @@ export function createDemoData(): HrData {
     ["British / Irish", null],
   ] as const;
 
+  const invoice = (
+    id: number,
+    customerId: string,
+    issued: number,
+    status: Invoice["status"],
+    lines: InvoiceLine[],
+    options: Partial<InvoiceDraft> = {},
+  ): Invoice => {
+    const draft: InvoiceDraft = {
+      customer_id: customerId,
+      issue_date: addDays(today, issued),
+      supply_date: addDays(today, issued),
+      due_date: addDays(today, issued + 30),
+      reference: null,
+      notes: null,
+      vat_treatment: "standard",
+      cis_rate: 0,
+      lines,
+      ...options,
+    };
+    const totals = calculateInvoice(draft);
+    const customer = customers.find((row) => row.id === customerId);
+    const { id: _customer, ...buyer } = customer ?? customers[0];
+    return {
+      ...draft,
+      ...totals,
+      id: `demo-invoice-${id}`,
+      number: status === "draft" ? null : formatInvoiceNumber("INV-", id),
+      status,
+      amount_paid: status === "paid" ? totals.total : 0,
+      seller: status === "draft" ? null : seller,
+      buyer: status === "draft" ? null : buyer,
+      public_token: null,
+      last_sent_at: null,
+    };
+  };
+
   return {
     employees,
     shifts,
@@ -304,6 +394,39 @@ export function createDemoData(): HrData {
         effective_from: addDays(today, -200),
         status: "published",
       },
+    ],
+    company_records: [
+      {
+        id: "demo-record-1",
+        name: "Employers' liability insurance",
+        provider: "Sample Insurance",
+        reference: "EL-0001",
+        expires_on: addDays(today, 40),
+        notes: null,
+      },
+    ],
+    billing_profiles: [
+      {
+        ...seller,
+        id: "demo-billing",
+        payment_terms_days: 30,
+        invoice_prefix: "INV-",
+        next_invoice_number: 4,
+      },
+    ],
+    customers,
+    invoices: [
+      invoice(4, "demo-customer-2", 0, "draft", [line("Office clearance", 1, 480, true)]),
+      invoice(
+        3,
+        "demo-customer-1",
+        -6,
+        "issued",
+        [line("Site labour, 5 days", 5, 240, true), line("Timber and fixings", 1, 318.4, false)],
+        { vat_treatment: "reverse_charge", cis_rate: 20, reference: "PO-1182" },
+      ),
+      invoice(2, "demo-customer-2", -44, "issued", [line("Furniture delivery", 3, 65, true)]),
+      invoice(1, "demo-customer-1", -70, "paid", [line("Storage, 4 weeks", 4, 95.5, false)]),
     ],
   };
 }

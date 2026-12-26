@@ -19,7 +19,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { getServiceReviews } from "@/lib/hr/employer-check";
-import { formatDate, formatMoneyWhole, formatTime, startOfWeek, toDateKey, todayKey } from "@/lib/hr/format";
+import { addDays, formatDate, formatMoneyWhole, formatTime, startOfWeek, toDateKey, todayKey } from "@/lib/hr/format";
+import { isOverdue } from "@/lib/hr/invoice";
 import {
   approvedLeaveBetween,
   currentPayRate,
@@ -65,6 +66,28 @@ export function Overview() {
       title: `${reviewsDue} six-month ${reviewsDue === 1 ? "review" : "reviews"} due`,
       detail: "UK employer check",
       href: "/dashboard/hr/employer-check",
+      urgent: true,
+    });
+  }
+  const lateInvoices = can.finance ? data.invoices.filter((invoice) => isOverdue(invoice)).length : 0;
+  if (lateInvoices > 0) {
+    attention.push({
+      id: "late-invoices",
+      title: `${lateInvoices} ${lateInvoices === 1 ? "invoice" : "invoices"} overdue`,
+      detail: "Invoices",
+      href: "/dashboard/hr/invoices",
+      urgent: false,
+    });
+  }
+  const renewals = can.manageHr
+    ? data.company_records.filter((record) => record.expires_on && record.expires_on <= addDays(today, 30)).length
+    : 0;
+  if (renewals > 0) {
+    attention.push({
+      id: "renewals",
+      title: `${renewals} ${renewals === 1 ? "renewal" : "renewals"} due`,
+      detail: "Licences & insurance",
+      href: "/dashboard/hr/company-records",
       urgent: true,
     });
   }

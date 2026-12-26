@@ -9,6 +9,7 @@ export function getPermissions(role: OrgRole) {
     manageHr: isHr,
     review: isHr || role === "manager",
     payroll: isAdmin || role === "payroll",
+    finance: isAdmin || role === "payroll",
     viewPay: isHr || role === "payroll",
     reviewTimesheets: isHr || role === "manager" || role === "payroll",
     reviewExpenses: isHr || role === "manager" || role === "payroll",

@@ -5,7 +5,16 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { toast } from "@/components/ui/toast";
 import { getPermissions, type Permissions } from "@/lib/hr/permissions";
 import { createDemoStore, createLiveStore, type HrStore, type OrganisationChanges, resetDemo } from "@/lib/hr/store";
-import { emptyHrData, type HrData, type HrTable, type HrTables, type NewRow, type Workspace } from "@/lib/hr/types";
+import {
+  emptyHrData,
+  type HrData,
+  type HrTable,
+  type HrTables,
+  type Invoice,
+  type InvoiceDraft,
+  type NewRow,
+  type Workspace,
+} from "@/lib/hr/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface HrContextValue {
@@ -28,6 +37,14 @@ interface HrContextValue {
   ) => Promise<HrTables[K] | null>;
   remove: (table: HrTable, id: string, message?: string) => Promise<boolean>;
   updateOrganisation: (changes: OrganisationChanges, message?: string) => Promise<boolean>;
+  invoices: InvoiceActions;
+}
+
+interface InvoiceActions {
+  save: (id: string | null, draft: InvoiceDraft) => Promise<Invoice | null>;
+  issue: (id: string) => Promise<Invoice | null>;
+  recordPayment: (id: string, amount: number) => Promise<Invoice | null>;
+  cancel: (id: string) => Promise<Invoice | null>;
 }
 
 const HrContext = createContext<HrContextValue | null>(null);
@@ -75,6 +92,21 @@ export function HrProvider({
   useEffect(() => {
     void loadFrom(store);
   }, [loadFrom, store]);
+
+  const changeInvoice = useCallback(async (action: () => Promise<Invoice>, message: string) => {
+    try {
+      const invoice = await action();
+      setData((previous) => ({
+        ...previous,
+        invoices: [invoice, ...previous.invoices.filter((row) => row.id !== invoice.id)],
+      }));
+      toast.add({ type: "success", title: message });
+      return invoice;
+    } catch (invoiceError) {
+      reportFailure(invoiceError);
+      return null;
+    }
+  }, []);
 
   const value = useMemo<HrContextValue>(
     () => ({
@@ -129,6 +161,12 @@ export function HrProvider({
           return false;
         }
       },
+      invoices: {
+        save: (id, draft) => changeInvoice(() => store.saveInvoiceDraft(id, draft), "Draft saved"),
+        issue: (id) => changeInvoice(() => store.issueInvoice(id), "Invoice issued"),
+        recordPayment: (id, amount) => changeInvoice(() => store.recordInvoicePayment(id, amount), "Payment recorded"),
+        cancel: (id) => changeInvoice(() => store.voidInvoice(id), "Invoice cancelled"),
+      },
       updateOrganisation: async (changes, message) => {
         try {
           await store.updateOrganisation(changes);
@@ -141,7 +179,7 @@ export function HrProvider({
         }
       },
     }),
-    [workspace, initialWorkspace, data, status, error, store, loadFrom],
+    [workspace, initialWorkspace, data, status, error, store, loadFrom, changeInvoice],
   );
 
   return <HrContext.Provider value={value}>{children}</HrContext.Provider>;

@@ -4,6 +4,7 @@ import {
   CalendarDays,
   LayoutDashboard,
   type LucideIcon,
+  ReceiptText,
   Scale,
   Users,
   Wallet,
@@ -124,6 +125,15 @@ export const sidebarItems: NavGroup[] = [
         ],
       },
       {
+        id: "invoices",
+        title: "Invoices",
+        icon: ReceiptText,
+        url: "/dashboard/hr/invoices",
+        badge: "new",
+        needs: "finance",
+        keywords: ["customers", "billing", "VAT", "money"],
+      },
+      {
         id: "compliance",
         title: "Compliance",
         icon: Scale,
@@ -134,6 +144,13 @@ export const sidebarItems: NavGroup[] = [
             url: "/dashboard/hr/employer-check",
             keywords: ["law", "legal", "Employment Rights Act", "probation"],
             badge: "new",
+            needs: "manageHr",
+          },
+          {
+            id: "company-records",
+            title: "Licences & insurance",
+            url: "/dashboard/hr/company-records",
+            keywords: ["insurance", "ICO", "CIS", "redress", "membership"],
             needs: "manageHr",
           },
           {

@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Progress } from "@/components/ui/progress";
 import { addDays, formatDate, todayKey } from "@/lib/hr/format";
+import { findIndustry } from "@/lib/hr/industries";
 import type { OnboardingTask } from "@/lib/hr/types";
 
 import { useHr } from "../../_components/hr-provider";
@@ -35,7 +36,8 @@ const TEMPLATES: Record<OnboardingTask["phase"], [title: string, days: number][]
 };
 
 export function OnboardingView() {
-  const { data, can, insert, update } = useHr();
+  const { workspace, data, can, insert, update } = useHr();
+  const starterTasks = findIndustry(workspace.organisation.industry)?.starterTasks ?? [];
   const { options, nameOf } = usePeople();
   const today = todayKey();
   const groups = new Map<string, OnboardingTask[]>();
@@ -121,7 +123,10 @@ export function OnboardingView() {
                 Boolean(
                   await insert(
                     "onboarding_tasks",
-                    TEMPLATES[values.phase as OnboardingTask["phase"]].map(([title, days]) => ({
+                    [
+                      ...TEMPLATES[values.phase as OnboardingTask["phase"]],
+                      ...(values.phase === "onboarding" ? starterTasks : []),
+                    ].map(([title, days]) => ({
                       employee_id: values.employee_id,
                       phase: values.phase as OnboardingTask["phase"],
                       title,

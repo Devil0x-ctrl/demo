@@ -2,56 +2,16 @@
 
 import { useState } from "react";
 
-import {
-  Building2,
-  Check,
-  ChevronRight,
-  Factory,
-  HardHat,
-  HeartHandshake,
-  Scale,
-  School,
-  Stethoscope,
-  Store,
-  Users,
-} from "lucide-react";
+import { Building2, Check, ChevronRight, Factory, Store, Users } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { findIndustry, INDUSTRIES } from "@/lib/hr/industries";
 
 import { useHr } from "../../_components/hr-provider";
-
-const industries = [
-  {
-    value: "charity",
-    label: "Charities",
-    description: "Non-profits, trusts and community organisations",
-    icon: HeartHandshake,
-  },
-  {
-    value: "business_consulting",
-    label: "Business Consultants",
-    description: "Consultancies and professional business services",
-    icon: Building2,
-  },
-  {
-    value: "construction",
-    label: "Construction",
-    description: "Building, trades and construction teams",
-    icon: HardHat,
-  },
-  { value: "education", label: "Education", description: "Schools, colleges and education providers", icon: School },
-  {
-    value: "healthcare",
-    label: "Healthcare",
-    description: "Clinics, care providers and healthcare teams",
-    icon: Stethoscope,
-  },
-  { value: "legal_services", label: "Legal Services", description: "Law firms and legal practices", icon: Scale },
-] as const;
 
 const organisationSizes = [
   {
@@ -97,7 +57,7 @@ export function OrganisationView() {
     setSaving(false);
   };
 
-  const selectedIndustry = industries.find((item) => item.value === profile.industry);
+  const selectedIndustry = findIndustry(profile.industry);
   const selectedSize = organisationSizes.find((item) => item.value === profile.size);
 
   return (
@@ -138,10 +98,12 @@ export function OrganisationView() {
       <section className="flex flex-col gap-3">
         <div>
           <h2 className="text-xl font-semibold">Which industry are you in?</h2>
-          <p className="text-sm text-muted-foreground">Choose the option that best describes your organisation.</p>
+          <p className="text-sm text-muted-foreground">
+            This sets your checklists, licences to track and invoice options. You can change it later.
+          </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {industries.map((industry) => {
+          {INDUSTRIES.map((industry) => {
             const Icon = industry.icon;
             const active = profile.industry === industry.value;
             return (

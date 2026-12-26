@@ -4,13 +4,15 @@ import { isAgentId } from "@/lib/hr/ai/agents";
 import { createHrAgent } from "@/lib/hr/ai/create-agent";
 import { createDemoData, DEMO_WORKSPACE } from "@/lib/hr/demo-data";
 import { loadHrData } from "@/lib/hr/store";
-import { emptyHrData, HR_TABLES, type HrData, type Workspace } from "@/lib/hr/types";
+import { emptyHrData, FINANCE_TABLES, HR_TABLES, type HrData, type Workspace } from "@/lib/hr/types";
 import { getLiveWorkspace } from "@/lib/hr/workspace";
+import { isSameOrigin } from "@/lib/same-origin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
 
+const AI_TABLES = HR_TABLES.filter((table) => !FINANCE_TABLES.includes(table));
 const MAX_BODY_BYTES = 2_000_000;
 const MAX_MESSAGES = 40;
 
@@ -21,7 +23,7 @@ function readSampleData(value: unknown): HrData {
   if (typeof value !== "object" || value === null) return createDemoData();
   const tables = value as Record<string, unknown>;
   const data = emptyHrData();
-  for (const table of HR_TABLES) {
+  for (const table of AI_TABLES) {
     if (Array.isArray(tables[table])) Object.assign(data, { [table]: tables[table] });
   }
   return data;
@@ -29,8 +31,7 @@ function readSampleData(value: unknown): HrData {
 
 export async function POST(request: Request) {
   // Browsers always send this header, so another site cannot spend the AI allowance.
-  const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== request.headers.get("host")) return refuse(403, "Request not allowed.");
+  if (!isSameOrigin(request)) return refuse(403, "Request not allowed.");
 
   const text = await request.text();
   if (text.length > MAX_BODY_BYTES) return refuse(413, "This conversation is too long. Start a new one.");
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
     if (error) return refuse(503, "The assistant is unavailable. Try again shortly.");
     if (!allowed) return refuse(429, "Your company has used today's AI allowance. It resets tomorrow.");
     workspace = liveWorkspace;
-    data = await loadHrData(supabase, liveWorkspace.organisation.id);
+    data = await loadHrData(supabase, liveWorkspace.organisation.id, AI_TABLES);
   } else {
     // Without logins, a public site would let anyone spend the AI budget.
     if (process.env.VERCEL_ENV === "production") {
