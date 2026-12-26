@@ -32,7 +32,9 @@ export default function RotaPage() {
  const [clockTime, setClockTime] = useState<string | null>(null);
  const [notice, setNotice] = useState("");
  const [demand, setDemand] = useState("3");
- const [formOpen, setFormOpen] = useState(false);\n const [leaveFormOpen, setLeaveFormOpen] = useState(false);\n const [leaveForm, setLeaveForm] = useState({ employee: employees[0], date: "2026-12-31", reason: "Annual leave" });
+ const [formOpen, setFormOpen] = useState(false);
+ const [leaveFormOpen, setLeaveFormOpen] = useState(false);
+ const [leaveForm, setLeaveForm] = useState({ employee: employees[0], date: "2026-12-31", reason: "Annual leave" });
  const [form, setForm] = useState({ employee: employees[0], role: roles[0], date: "2026-12-28", start: "09:00", end: "17:00" });
 
  useEffect(() => {
