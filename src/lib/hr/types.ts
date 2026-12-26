@@ -257,6 +257,46 @@ export interface IndustryRecord extends BaseRow {
   data: WorkValues;
 }
 
+/** Reviews, skills, training, equipment and other records about people. */
+export interface PeopleRecord extends BaseRow {
+  module: string;
+  title: string;
+  status: string;
+  employee_id: string | null;
+  parent_id: string | null;
+  data: WorkValues;
+}
+
+/** Bills, budgets, contracts and other spending. */
+export type FinanceRecord = Omit<PeopleRecord, "employee_id">;
+
+export type WorkTable = "industry_records" | "people_records" | "finance_records";
+
+/** The shape every work record shares, whichever table it is kept in. */
+export interface WorkRecord extends FinanceRecord {
+  customer_id?: string | null;
+  employee_id?: string | null;
+}
+
+export interface Survey extends BaseRow {
+  title: string;
+  questions: string[];
+  status: "draft" | "open" | "closed";
+  closes_on: string;
+}
+
+/** Which surveys the signed-in person has answered. Never what they said. */
+export interface SurveyParticipation extends BaseRow {
+  survey_id: string;
+}
+
+export interface SurveyResults {
+  answered: number;
+  averages: number[] | null;
+  enps: number | null;
+  comments: string[] | null;
+}
+
 export type ProposalStatus = "draft" | "sent" | "accepted" | "declined" | "withdrawn";
 
 /** The parts of a draft proposal a person can write. */
@@ -324,6 +364,10 @@ export interface HrTables {
   invoices: Invoice;
   industry_records: IndustryRecord;
   proposals: Proposal;
+  people_records: PeopleRecord;
+  finance_records: FinanceRecord;
+  surveys: Survey;
+  survey_participation: SurveyParticipation;
 }
 
 export type HrTable = keyof HrTables;
@@ -369,6 +413,10 @@ export const HR_TABLES: readonly HrTable[] = [
   "invoices",
   "industry_records",
   "proposals",
+  "people_records",
+  "finance_records",
+  "surveys",
+  "survey_participation",
 ];
 
 /** Bank details, customers, invoices and proposals are never loaded for the AI assistant. */

@@ -1,3 +1,4 @@
+import { createDemoPeople } from "./demo-people";
 import { createDemoWork } from "./demo-work";
 import { addDays, startOfWeek, todayKey, ukTimestamp, weekdayOf } from "./format";
 import { calculateInvoice, formatInvoiceNumber } from "./invoice";
@@ -428,6 +429,7 @@ export function createDemoData(): HrData {
     customers: [...customers, ...work.customers],
     industry_records: work.industry_records,
     proposals: work.proposals,
+    ...createDemoPeople(today, employeeId),
     invoices: [
       invoice(4, "demo-customer-2", 0, "draft", [line("Office clearance", 1, 480, true)]),
       invoice(

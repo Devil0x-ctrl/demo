@@ -87,6 +87,37 @@ const GUIDES: Record<string, string[]> = {
     "Add the price. The app can work it out for you.",
     "Send it. When they say yes, turn it into an invoice.",
   ],
+  "org-chart": [
+    "Set each person's line manager on the Employees page.",
+    "The chart draws itself.",
+    "Open or close a team with its arrow.",
+  ],
+  surveys: [
+    "Pick a ready-made survey and open it.",
+    "People answer without their names.",
+    "Close it to see scores and what to fix first.",
+  ],
+  "pay-review": [
+    "Set a rise for everyone.",
+    "Change it for anyone in the list and watch the cost.",
+    "Apply it when you are happy. Nothing changes before that.",
+  ],
+  "workforce-plan": [
+    "Add the roles you may need.",
+    "Switch between the three plans.",
+    "Compare the cost before you hire.",
+  ],
+  "cash-flow": ["Enter what is in the bank.", "Check the wages and pay day.", "Look for weeks that go below zero."],
+  "talent-grid": [
+    "Add a talent review for each person.",
+    "They appear in one of nine boxes.",
+    "Use the idea in each box to plan what to do.",
+  ],
+  "skills-map": [
+    "Record what people can do.",
+    "Look for skills only one person has.",
+    "See who fits your open opportunities.",
+  ],
   customers: [
     "Add each customer once.",
     "Choose them on projects, proposals and invoices.",

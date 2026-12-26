@@ -10,32 +10,53 @@ import { Download, Plus } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { downloadCsv, formatMoneyWhole, todayKey } from "@/lib/hr/format";
-import type { IndustryRecord } from "@/lib/hr/types";
-import { checksFor, findModule, findStatus, isClosed, kindLabel, workUrl } from "@/lib/hr/work";
+import type { WorkRecord } from "@/lib/hr/types";
+import {
+  checksFor,
+  findModule,
+  findStatus,
+  isClosed,
+  kindLabel,
+  moduleAccess,
+  recordsFor,
+  recordsIn,
+  tableOf,
+  workUrl,
+} from "@/lib/hr/work";
 
 import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, RecordTable, RowActions, StatGrid, TwoLine } from "../../_components/page-kit";
+import { usePeople } from "../../_components/use-people";
 import { WorkFormButton } from "./work-form";
 import { formatAnswer, WorkStatusBadge } from "./work-parts";
 
 export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
-  const { data, can } = useHr();
+  const { data, can, ownEmployeeId } = useHr();
+  const { nameOf } = usePeople();
   const router = useRouter();
   const [filter, setFilter] = useState("open");
   const module = findModule(moduleId);
 
-  if (!module || !can.viewWork) {
+  const access = module && moduleAccess(module, can);
+
+  if (!module || !access?.view) {
     return <EmptyState title="This page is private" description="Ask an administrator if you need access." />;
   }
 
   const today = todayKey();
-  const rows = data.industry_records.filter((record) => record.module === module.id);
+  const rows = recordsFor(data, module);
   const open = rows.filter((record) => !isClosed(module, record));
+  const records = recordsIn(data, module);
+  // People without wider access can still add their own, once they are linked to an employee record.
+  const canAdd = access.manage || (access.addOwn && ownEmployeeId !== null);
+  const personName = (record: WorkRecord) => (record.employee_id ? nameOf(record.employee_id) : null);
+  const section = { industry_records: "Your work", people_records: "People", finance_records: "Spending" }[
+    tableOf(module)
+  ];
   const parentModule = module.parent ? findModule(module.parent.module) : undefined;
-  const parentName = (record: IndustryRecord) =>
-    data.industry_records.find((row) => row.id === record.parent_id)?.title ?? null;
-  const problems = (record: IndustryRecord) =>
-    checksFor(module, record, data.industry_records, today).filter((check) => ["urgent", "soon"].includes(check.level));
+  const parentName = (record: WorkRecord) => records.find((row) => row.id === record.parent_id)?.title ?? null;
+  const problems = (record: WorkRecord) =>
+    checksFor(module, record, data, today).filter((check) => ["urgent", "soon"].includes(check.level));
   const listed = module.fields.filter((field) => field.list);
   const total = module.total;
   const shown = rows.filter((record) => {
@@ -44,8 +65,7 @@ export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
     if (filter === "attention") return problems(record).length > 0;
     return `kind-${record.data.kind}` === filter;
   });
-  const needsParent =
-    parentModule && module.parent?.required && !data.industry_records.some((row) => row.module === parentModule.id);
+  const needsParent = parentModule && module.parent?.required && !records.some((row) => row.module === parentModule.id);
   const usedKinds = module.kinds.filter((kind) => rows.some((record) => record.data.kind === kind.value));
   const filters = [
     { value: "open", label: "Open" },
@@ -60,6 +80,7 @@ export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
         module.titleLabel,
         "Type",
         "Stage",
+        ...(module.person ? [module.person.label] : []),
         ...(parentModule ? [module.parent?.label ?? ""] : []),
         ...module.fields.map((field) => field.label),
       ],
@@ -67,6 +88,7 @@ export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
         record.title,
         kindLabel(module, record),
         findStatus(module, record)?.label ?? record.status,
+        ...(module.person ? [personName(record)] : []),
         ...(parentModule ? [parentName(record)] : []),
         ...module.fields.map((field) => record.data[field.name] ?? null),
       ]),
@@ -74,14 +96,14 @@ export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
 
   return (
     <>
-      <PageHeader section="Your work" title={module.title} description={module.description}>
-        {rows.length > 0 && (
+      <PageHeader section={section} title={module.title} description={module.description}>
+        {rows.length > 0 && access.manage && (
           <Button variant="outline" onClick={exportRows}>
             <Download data-icon="inline-start" />
             Export
           </Button>
         )}
-        {can.manageWork && !needsParent && (
+        {canAdd && !needsParent && (
           <WorkFormButton
             module={module}
             label={
@@ -132,9 +154,15 @@ export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
             rows={shown}
             emptyTitle={rows.length === 0 ? `No ${module.title.toLowerCase()} yet` : "Nothing here"}
             emptyDescription={
-              rows.length === 0 ? `Choose New ${module.one} to add the first one.` : "Try another filter above."
+              rows.length === 0
+                ? canAdd
+                  ? `Choose New ${module.one} to add the first one.`
+                  : "They will show here when they are added."
+                : "Try another filter above."
             }
-            searchText={(record) => `${record.title} ${parentName(record) ?? ""} ${kindLabel(module, record)}`}
+            searchText={(record) =>
+              [record.title, personName(record), parentName(record), kindLabel(module, record)].join(" ")
+            }
             toolbar={
               <div className="flex flex-wrap gap-2">
                 {filters.map(({ value, label }) => (
@@ -160,13 +188,15 @@ export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
                         {record.title}
                       </Link>
                     }
-                    secondary={[kindLabel(module, record), parentName(record)].filter(Boolean).join(" · ")}
+                    secondary={[personName(record), kindLabel(module, record), parentName(record)]
+                      .filter(Boolean)
+                      .join(" · ")}
                   />
                 ),
               },
               ...listed.map((field) => ({
                 header: field.label.replace(/ (before VAT )?\(£\)$/, ""),
-                cell: (record: IndustryRecord) => formatAnswer(field, record),
+                cell: (record: WorkRecord) => formatAnswer(field, record),
               })),
               { header: "Stage", cell: (record) => <WorkStatusBadge module={module} record={record} /> },
               {

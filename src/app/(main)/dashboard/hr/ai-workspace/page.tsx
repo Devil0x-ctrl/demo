@@ -1,6 +1,16 @@
 import Link from "next/link";
 
-import { ArrowUpRight, ChartNoAxesCombined, CircleDollarSign, Search, ShieldCheck, Users } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  ChartNoAxesCombined,
+  CircleDollarSign,
+  GraduationCap,
+  ReceiptText,
+  Search,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import type { Metadata } from "next";
 
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +48,55 @@ const items = [
     desc: "Prepare structured manager conversations, action plans and follow-ups.",
     icon: Users,
     tag: "Manager support",
+  },
+  {
+    href: "/dashboard/hr/ai-workspace/recruiting",
+    title: "Hiring helper",
+    desc: "Open jobs, interviews and fair questions.",
+    icon: Users,
+    tag: "Hiring",
+  },
+  {
+    href: "/dashboard/hr/ai-workspace/performance",
+    title: "Review helper",
+    desc: "Turn goals and check-ins into fair reviews.",
+    icon: ChartNoAxesCombined,
+    tag: "Performance",
+  },
+  {
+    href: "/dashboard/hr/ai-workspace/learning",
+    title: "Training helper",
+    desc: "Overdue training, certificates and skill gaps.",
+    icon: GraduationCap,
+    tag: "Learning",
+  },
+  {
+    href: "/dashboard/hr/ai-workspace/rota",
+    title: "Rota helper",
+    desc: "Cover, swaps and long hours.",
+    icon: CalendarDays,
+    tag: "Time",
+  },
+  {
+    href: "/dashboard/hr/ai-workspace/payroll",
+    title: "Payroll checker",
+    desc: "Find problems before pay day.",
+    icon: CircleDollarSign,
+    tag: "Pay",
+  },
+  {
+    href: "/dashboard/hr/ai-workspace/planning",
+    title: "Planning helper",
+    desc: "Compare the cost of different workforce plans.",
+    icon: ChartNoAxesCombined,
+    tag: "Planning",
+  },
+  {
+    href: "/dashboard/hr/ai-workspace/spending",
+    title: "Spending helper",
+    desc: "Bills, budgets and contracts.",
+    icon: ReceiptText,
+    tag: "Finance",
   },
 ];
 

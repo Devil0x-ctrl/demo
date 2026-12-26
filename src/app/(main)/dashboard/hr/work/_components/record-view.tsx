@@ -12,23 +12,38 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle }
 import { formatMoney } from "@/lib/hr/format";
 import { describeProposalStatus } from "@/lib/hr/proposal";
 import { suggestTemplate } from "@/lib/hr/proposal-templates";
-import { ALL_MODULES, checksFor, findModule, kindLabel, modulesFor, statusesFor, workUrl } from "@/lib/hr/work";
+import {
+  ALL_MODULES,
+  checksFor,
+  findModule,
+  kindLabel,
+  moduleAccess,
+  modulesFor,
+  recordsIn,
+  statusesFor,
+  tableOf,
+  workUrl,
+} from "@/lib/hr/work";
 
 import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, StatusBadge } from "../../_components/page-kit";
 import { ConfirmButton } from "../../_components/record-dialog";
+import { usePeople } from "../../_components/use-people";
 import { WorkFormButton } from "./work-form";
 import { CheckItem, formatAnswer, WorkStatusBadge } from "./work-parts";
 
 const LEVELS = { urgent: 0, soon: 1, info: 2, ok: 3 };
 
 export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: string }>) {
-  const { data, can, workspace, update, remove } = useHr();
+  const { data, can, workspace, ownEmployeeId, update, remove } = useHr();
+  const { nameOf } = usePeople();
   const router = useRouter();
   const module = findModule(moduleId);
-  const record = data.industry_records.find((row) => row.id === id && row.module === moduleId);
+  const access = module && moduleAccess(module, can);
+  const records = module ? recordsIn(data, module) : [];
+  const record = records.find((row) => row.id === id && row.module === moduleId);
 
-  if (!module || !can.viewWork) {
+  if (!module || !access?.view) {
     return <EmptyState title="This page is private" description="Ask an administrator if you need access." />;
   }
   if (!record) {
@@ -43,19 +58,28 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
   }
 
   const industry = workspace.organisation.industry;
-  const checks = checksFor(module, record, data.industry_records).sort((a, b) => LEVELS[a.level] - LEVELS[b.level]);
+  const checks = checksFor(module, record, data).sort((a, b) => LEVELS[a.level] - LEVELS[b.level]);
+  const canManage = access.manage;
+  const isOwn = ownEmployeeId !== null && record.employee_id === ownEmployeeId;
+  const canEdit =
+    canManage ||
+    Boolean(isOwn && module.selfService?.canEdit && (module.id !== "skills" || record.status === "claimed"));
   const statuses = statusesFor(module, record.data);
   const position = statuses.findIndex((status) => status.value === record.status);
   const next = statuses[position + 1];
-  const canStep = can.manageWork && next && next.tone !== "bad" && !statuses[position]?.closed;
-  const parent = data.industry_records.find((row) => row.id === record.parent_id);
+  const canStep =
+    (canManage || (canEdit && module.id === "development")) &&
+    next &&
+    next.tone !== "bad" &&
+    !statuses[position]?.closed;
+  const parent = records.find((row) => row.id === record.parent_id);
   const parentModule = parent ? findModule(parent.module) : undefined;
   const customer = data.customers.find((row) => row.id === (record.customer_id ?? parent?.customer_id));
   const children = [...new Set([...modulesFor(industry), ...ALL_MODULES])]
     .filter((child) => child.parent?.module === module.id)
     .map((child) => ({
       child,
-      rows: data.industry_records.filter((row) => row.parent_id === record.id && row.module === child.id),
+      rows: records.filter((row) => row.parent_id === record.id && row.module === child.id),
     }));
   const proposals = data.proposals.filter((proposal) => proposal.record_id === record.id);
   const template = suggestTemplate(industry, module.id, record.data);
@@ -66,19 +90,26 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
   const unanswered = asked.length - answers.length;
 
   const moveTo = (status: string, label: string) =>
-    update("industry_records", record.id, { status }, `Moved to ${label.toLowerCase()}`);
+    update(tableOf(module), record.id, { status }, `Moved to ${label.toLowerCase()}`);
 
   return (
     <>
       <PageHeader
         section={module.title}
         title={record.title}
-        description={[kindLabel(module, record), parent?.title, customer?.name].filter(Boolean).join(" · ")}
+        description={[
+          record.employee_id ? nameOf(record.employee_id) : null,
+          kindLabel(module, record),
+          parent?.title,
+          customer?.name,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       >
         <Link className={cn(buttonVariants({ variant: "ghost" }))} href={workUrl(module.id)}>
           All {module.title.toLowerCase()}
         </Link>
-        {can.manageWork && (
+        {canEdit && (
           <WorkFormButton
             module={module}
             record={record}
@@ -91,7 +122,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
             }
           />
         )}
-        {can.manageWork && template && (
+        {canManage && template && (
           <Link
             className={cn(buttonVariants({ variant: "outline" }))}
             href={`/dashboard/hr/proposals/new?template=${template.id}&record=${record.id}`}
@@ -134,7 +165,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
                 size="sm"
                 variant={status.value === record.status ? "secondary" : "ghost"}
                 aria-pressed={status.value === record.status}
-                disabled={!can.manageWork}
+                disabled={!canManage && !(canEdit && module.id === "development")}
                 onClick={() => status.value !== record.status && void moveTo(status.value, status.label)}
               >
                 {index < position && status.tone !== "bad" && <CircleCheck data-icon="inline-start" />}
@@ -241,7 +272,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
             <Card key={child.id}>
               <CardHeader>
                 <CardTitle>{child.title}</CardTitle>
-                {can.manageWork && (
+                {canManage && (
                   <CardAction>
                     <WorkFormButton
                       module={child}
@@ -285,7 +316,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
             </Card>
           ))}
 
-          {can.manageWork && !hasLinks && (
+          {canManage && !hasLinks && (
             <div className="self-end">
               <ConfirmButton
                 label={`Delete ${module.one}`}
@@ -293,7 +324,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
                 description="This cannot be undone."
                 confirmLabel="Delete"
                 onConfirm={async () => {
-                  if (await remove("industry_records", record.id, "Deleted")) router.replace(workUrl(module.id));
+                  if (await remove(tableOf(module), record.id, "Deleted")) router.replace(workUrl(module.id));
                 }}
               />
             </div>

@@ -1,9 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createDemoData } from "./demo-data";
+import { DEMO_SURVEY_ANSWERS } from "./demo-people";
 import { addDays, todayKey } from "./format";
 import { calculateInvoice, findInvoiceProblem, formatInvoiceNumber } from "./invoice";
 import { calculateProposal, findProposalProblem, stageLines } from "./proposal";
+import { type SurveyAnswer, summariseSurvey } from "./survey";
 import {
   type BillingProfile,
   emptyHrData,
@@ -17,6 +19,8 @@ import {
   type Organisation,
   type Proposal,
   type ProposalDraft,
+  type Survey,
+  type SurveyResults,
 } from "./types";
 
 export interface HrStore {
@@ -38,6 +42,13 @@ export interface HrStore {
   closeProposal(id: string, outcome: ProposalOutcome, responder: string): Promise<Proposal>;
   /** Creates a draft invoice for part or all of an accepted proposal. */
   invoiceProposal(id: string, percent: number): Promise<Invoice>;
+  surveys: SurveyStore;
+}
+
+export interface SurveyStore {
+  setStatus(id: string, status: "open" | "closed"): Promise<Survey>;
+  submit(id: string, scores: number[], comment: string): Promise<void>;
+  results(id: string): Promise<SurveyResults>;
 }
 
 export type ProposalOutcome = "accepted" | "declined" | "withdrawn";
@@ -46,6 +57,7 @@ export type OrganisationChanges = Partial<Omit<Organisation, "id">>;
 
 const DEMO_KEY = "hr-workspace-demo-v3";
 const DEMO_ORGANISATION_KEY = "hr-workspace-demo-organisation-v1";
+const DEMO_SURVEY_KEY = "hr-workspace-demo-survey-v1";
 const PAGE_SIZE = 1000;
 
 /** Reads every permitted row. Shifts and timesheets cover the last 13 months. */
@@ -159,6 +171,11 @@ export function createLiveStore(supabase: SupabaseClient, organisationId: string
     issueInvoice: (id) => runAction<Invoice>("issue_invoice", { target_invoice: id }),
     recordInvoicePayment: (id, amount) => runAction<Invoice>("record_invoice_payment", { target_invoice: id, amount }),
     voidInvoice: (id) => runAction<Invoice>("void_invoice", { target_invoice: id }),
+    surveys: {
+      setStatus: (id, status) => runAction<Survey>("set_survey_status", { target_survey: id, new_status: status }),
+      submit: (id, scores, comment) => runAction<void>("submit_survey", { target_survey: id, scores, comment }),
+      results: (id) => runAction<SurveyResults>("survey_results", { target_survey: id }),
+    },
     async saveProposalDraft(id, draft) {
       const values: Record<string, unknown> = { ...draft };
       const proposals = supabase.from("proposals");
@@ -181,8 +198,11 @@ function readDemo(): HrData {
     const saved = localStorage.getItem(DEMO_KEY);
     if (saved) {
       const data = JSON.parse(saved) as Partial<HrData>;
-      const { industry_records, proposals, customers } = createDemoData();
-      const added = data.industry_records ? {} : { industry_records, proposals };
+      const { industry_records, proposals, customers, people_records, finance_records, surveys } = createDemoData();
+      const added = {
+        ...(data.industry_records ? {} : { industry_records, proposals }),
+        ...(data.people_records ? {} : { people_records, finance_records, surveys, survey_participation: [] }),
+      };
       // Older saved samples keep their changes and gain the new industry examples.
       const known = new Set(data.customers?.map((customer) => customer.id));
       const merged = data.industry_records
@@ -194,6 +214,14 @@ function readDemo(): HrData {
     // Unreadable demo data is replaced with a fresh sample.
   }
   return createDemoData();
+}
+
+function readSurveyAnswers(): SurveyAnswer[] {
+  try {
+    return JSON.parse(localStorage.getItem(DEMO_SURVEY_KEY) ?? "[]") as SurveyAnswer[];
+  } catch {
+    return [];
+  }
 }
 
 function writeDemo(data: HrData) {
@@ -208,6 +236,7 @@ export function resetDemo() {
   try {
     localStorage.removeItem(DEMO_KEY);
     localStorage.removeItem(DEMO_ORGANISATION_KEY);
+    localStorage.removeItem(DEMO_SURVEY_KEY);
   } catch {
     // Nothing was stored.
   }
@@ -262,7 +291,7 @@ export function createDemoStore(): HrStore {
       const { invoices, proposals, industry_records: records } = current();
       const isLinked =
         (table === "customers" && [...invoices, ...proposals, ...records].some((row) => row.customer_id === id)) ||
-        (table === "industry_records" && records.some((row) => row.parent_id === id));
+        [...records, ...current().people_records, ...current().finance_records].some((row) => row.parent_id === id);
       if (isLinked) throw new Error("This record is linked to other records and cannot be deleted.");
       if (table === "industry_records") {
         save({
@@ -353,6 +382,38 @@ export function createDemoStore(): HrStore {
         }
         return { status: "void" };
       });
+    },
+    surveys: {
+      async setStatus(id, status) {
+        const survey = current().surveys.find((row) => row.id === id);
+        if (!survey) throw new Error("This survey no longer exists.");
+        if (status === "open" && survey.closes_on < todayKey()) throw new Error("Choose a closing date in the future.");
+        const updated = { ...survey, status };
+        save({ ...current(), surveys: current().surveys.map((row) => (row.id === id ? updated : row)) });
+        return updated;
+      },
+      async submit(id, scores, comment) {
+        if (current().survey_participation.some((row) => row.survey_id === id)) {
+          throw new Error("You have already answered this survey.");
+        }
+        try {
+          localStorage.setItem(
+            DEMO_SURVEY_KEY,
+            JSON.stringify([...readSurveyAnswers(), { survey_id: id, scores, comment }]),
+          );
+        } catch {
+          // Browsers can block storage. The answer then lasts until the page is reloaded.
+        }
+        save({
+          ...current(),
+          survey_participation: [...current().survey_participation, { id: crypto.randomUUID(), survey_id: id }],
+        });
+      },
+      async results(id) {
+        const survey = current().surveys.find((row) => row.id === id);
+        const answers = [...DEMO_SURVEY_ANSWERS, ...readSurveyAnswers()].filter((row) => row.survey_id === id);
+        return summariseSurvey(answers, survey?.status === "closed");
+      },
     },
     async saveProposalDraft(id, draft) {
       if (id) {

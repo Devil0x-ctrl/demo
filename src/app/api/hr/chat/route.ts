@@ -3,8 +3,10 @@ import { createAgentUIStreamResponse } from "ai";
 import { isAgentId } from "@/lib/hr/ai/agents";
 import { createHrAgent } from "@/lib/hr/ai/create-agent";
 import { createDemoData, DEMO_WORKSPACE } from "@/lib/hr/demo-data";
+import { findIndustry } from "@/lib/hr/industries";
 import { loadHrData } from "@/lib/hr/store";
 import { emptyHrData, FINANCE_TABLES, HR_TABLES, type HrData, type Workspace } from "@/lib/hr/types";
+import { findModule } from "@/lib/hr/work";
 import { getLiveWorkspace } from "@/lib/hr/workspace";
 import { isSameOrigin } from "@/lib/same-origin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -35,7 +37,7 @@ export async function POST(request: Request) {
 
   const text = await request.text();
   if (text.length > MAX_BODY_BYTES) return refuse(413, "This conversation is too long. Start a new one.");
-  let body: { agent?: unknown; messages?: unknown; sampleData?: unknown };
+  let body: { agent?: unknown; messages?: unknown; sampleData?: unknown; industry?: unknown };
   try {
     body = JSON.parse(text);
   } catch {
@@ -59,12 +61,14 @@ export async function POST(request: Request) {
     if (!allowed) return refuse(429, "Your company has used today's AI allowance. It resets tomorrow.");
     workspace = liveWorkspace;
     data = await loadHrData(supabase, liveWorkspace.organisation.id, AI_TABLES);
+    data.people_records = data.people_records.filter((row) => !findModule(row.module)?.keepFromAi);
   } else {
     // Without logins, a public site would let anyone spend the AI budget.
     if (process.env.VERCEL_ENV === "production") {
       return refuse(403, "The assistant switches on once accounts are connected.");
     }
-    workspace = DEMO_WORKSPACE;
+    const industry = typeof body.industry === "string" ? (findIndustry(body.industry)?.value ?? null) : null;
+    workspace = { ...DEMO_WORKSPACE, organisation: { ...DEMO_WORKSPACE.organisation, industry } };
     data = readSampleData(body.sampleData);
   }
 

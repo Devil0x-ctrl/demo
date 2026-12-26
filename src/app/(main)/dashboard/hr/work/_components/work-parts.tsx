@@ -4,12 +4,12 @@ import { CircleAlert, CircleCheck, Clock3, ExternalLink, Info } from "lucide-rea
 
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { formatDate, formatMoney } from "@/lib/hr/format";
-import type { IndustryRecord } from "@/lib/hr/types";
+import type { WorkRecord } from "@/lib/hr/types";
 import { findStatus, text, type WorkCheck, type WorkField, type WorkModule } from "@/lib/hr/work";
 
 import { StatusBadge } from "../../_components/page-kit";
 
-export function formatAnswer(field: WorkField, record: IndustryRecord): string {
+export function formatAnswer(field: WorkField, record: WorkRecord): string {
   const value = record.data[field.name];
   if (value === null || value === undefined || value === "") return "—";
   if (field.type === "money") return formatMoney(Number(value));
@@ -19,7 +19,7 @@ export function formatAnswer(field: WorkField, record: IndustryRecord): string {
   return text(value);
 }
 
-export function WorkStatusBadge({ module, record }: Readonly<{ module: WorkModule; record: IndustryRecord }>) {
+export function WorkStatusBadge({ module, record }: Readonly<{ module: WorkModule; record: WorkRecord }>) {
   const status = findStatus(module, record);
   const tones = { good: "active", bad: "declined" };
   return <StatusBadge status={status?.tone ? tones[status.tone] : "open"} label={status?.label ?? record.status} />;

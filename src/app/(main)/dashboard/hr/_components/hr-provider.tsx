@@ -22,6 +22,7 @@ import {
   type NewRow,
   type Proposal,
   type ProposalDraft,
+  type SurveyResults,
   type Workspace,
 } from "@/lib/hr/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -49,6 +50,7 @@ interface HrContextValue {
   updateOrganisation: (changes: OrganisationChanges, message?: string) => Promise<boolean>;
   invoices: InvoiceActions;
   proposals: ProposalActions;
+  surveys: SurveyActions;
 }
 
 interface InvoiceActions {
@@ -56,6 +58,12 @@ interface InvoiceActions {
   issue: (id: string) => Promise<Invoice | null>;
   recordPayment: (id: string, amount: number) => Promise<Invoice | null>;
   cancel: (id: string) => Promise<Invoice | null>;
+}
+
+interface SurveyActions {
+  setStatus: (id: string, status: "open" | "closed") => Promise<boolean>;
+  submit: (id: string, scores: number[], comment: string) => Promise<boolean>;
+  results: (id: string) => Promise<SurveyResults | null>;
 }
 
 interface ProposalActions {
@@ -204,6 +212,48 @@ export function HrProvider({
         issue: (id) => changeInvoice(() => store.issueInvoice(id), "Invoice issued"),
         recordPayment: (id, amount) => changeInvoice(() => store.recordInvoicePayment(id, amount), "Payment recorded"),
         cancel: (id) => changeInvoice(() => store.voidInvoice(id), "Invoice cancelled"),
+      },
+      surveys: {
+        setStatus: async (id, status) => {
+          try {
+            const survey = await store.surveys.setStatus(id, status);
+            setData((previous) => ({
+              ...previous,
+              surveys: previous.surveys.map((row) => (row.id === id ? survey : row)),
+            }));
+            toast.add({ type: "success", title: status === "open" ? "Survey opened" : "Survey closed" });
+            return true;
+          } catch (surveyError) {
+            reportFailure(surveyError);
+            return false;
+          }
+        },
+        submit: async (id, scores, comment) => {
+          try {
+            await store.surveys.submit(id, scores, comment);
+            setData((previous) => ({
+              ...previous,
+              survey_participation: [...previous.survey_participation, { id, survey_id: id }],
+            }));
+            toast.add({
+              type: "success",
+              title: "Thank you",
+              description: "Your answers were sent without your name.",
+            });
+            return true;
+          } catch (surveyError) {
+            reportFailure(surveyError);
+            return false;
+          }
+        },
+        results: async (id) => {
+          try {
+            return await store.surveys.results(id);
+          } catch (surveyError) {
+            reportFailure(surveyError);
+            return null;
+          }
+        },
       },
       proposals: {
         save: (id, draft) => changeProposal(() => store.saveProposalDraft(id, draft), "Draft saved"),

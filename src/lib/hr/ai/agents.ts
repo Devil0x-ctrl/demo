@@ -1,8 +1,32 @@
-export type AgentId = "assistant" | "analytics" | "compensation" | "market-pricing" | "hrbp";
+import type { Permissions } from "../permissions";
 
-export const AGENT_IDS: readonly AgentId[] = ["assistant", "analytics", "compensation", "market-pricing", "hrbp"];
+export const AGENT_IDS = [
+  "assistant",
+  "analytics",
+  "compensation",
+  "market-pricing",
+  "hrbp",
+  "recruiting",
+  "performance",
+  "learning",
+  "rota",
+  "payroll",
+  "planning",
+  "spending",
+] as const;
 
-export const AGENTS: Record<AgentId, { title: string; intro: string; focus: string; suggestions: string[] }> = {
+export type AgentId = (typeof AGENT_IDS)[number];
+
+interface Agent {
+  title: string;
+  intro: string;
+  focus: string;
+  suggestions: string[];
+  /** Hidden from people without this permission. */
+  needs?: keyof Permissions;
+}
+
+export const AGENTS: Record<AgentId, Agent> = {
   assistant: {
     title: "HR assistant",
     intro: "Ask about your people, leave, rotas, hours and compliance. It can also prepare changes for you to approve.",
@@ -58,6 +82,82 @@ export const AGENTS: Record<AgentId, { title: string; intro: string; focus: stri
       "Plan a first conversation about missed deadlines",
       "Draft questions for a probation review",
     ],
+  },
+  recruiting: {
+    title: "Hiring helper",
+    intro: "Keep hiring moving: open jobs, interviews that need scores, and fair questions to ask.",
+    focus:
+      "Help with hiring using job openings and interviews. Write job adverts and matching interview questions based only on what the job needs. Summarise scores and evidence, but never rank, choose or reject a candidate.",
+    suggestions: [
+      "Which interviews still need scores?",
+      "Write five fair interview questions for a warehouse job",
+      "Which job openings need attention?",
+    ],
+    needs: "manageHr",
+  },
+  performance: {
+    title: "Review helper",
+    intro: "Turn goals and check-ins into fair, clear reviews.",
+    focus:
+      "Help managers prepare reviews and check-ins from goals and review records. Ask for real examples, point out vague or biased wording, and leave the rating to the manager.",
+    suggestions: [
+      "Which reviews are due?",
+      "Who has not had a check-in lately?",
+      "Help me write a fair review with examples",
+    ],
+    needs: "review",
+  },
+  learning: {
+    title: "Training helper",
+    intro: "See who needs training, what is about to run out and where skills are missing.",
+    focus:
+      "Help plan training and skills using training records, courses and skills. Suggest learning steps that fit the job.",
+    suggestions: [
+      "Who has overdue training?",
+      "Which certificates run out soon?",
+      "Which skills does only one person have?",
+    ],
+    needs: "review",
+  },
+  rota: {
+    title: "Rota helper",
+    intro: "Find gaps in cover, swap requests and people working long hours.",
+    focus:
+      "Help with rotas, cover, hours and shift swaps. Check leave and hours before suggesting anyone, spread extra shifts fairly, and use proposeShift for changes.",
+    suggestions: ["Which shift swaps need cover?", "Who worked the most hours lately?", "Who is off next week?"],
+    needs: "review",
+  },
+  payroll: {
+    title: "Payroll checker",
+    intro: "Find problems before pay day.",
+    focus:
+      "Check pay records before a pay run: missing rates, hours waiting for approval and expenses to pay back. State clearly that tax and National Insurance are worked out in payroll software, not here.",
+    suggestions: ["What should I fix before pay day?", "Who has no pay rate?", "Which hours are waiting for approval?"],
+    needs: "payroll",
+  },
+  planning: {
+    title: "Planning helper",
+    intro: "Compare plans for how many people you need and what they cost.",
+    focus:
+      "Help compare workforce plans using getPlans and planned roles. Say which assumptions matter most, and never present an estimate as certain.",
+    suggestions: [
+      "Compare the cost of each workforce plan",
+      "Which planned roles start soonest?",
+      "What if hiring is delayed?",
+    ],
+    needs: "manageHr",
+  },
+  spending: {
+    title: "Spending helper",
+    intro: "Watch bills, budgets and contracts.",
+    focus:
+      "Help control spending using bills, suppliers, purchase requests, budgets and contracts. Point out possible duplicates, unchecked bank details and notice dates. You are not an accountant or solicitor.",
+    suggestions: [
+      "Which bills are due or look wrong?",
+      "Which contracts need notice soon?",
+      "Which budgets are nearly used up?",
+    ],
+    needs: "finance",
   },
 };
 

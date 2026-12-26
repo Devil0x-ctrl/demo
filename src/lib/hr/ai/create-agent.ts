@@ -18,10 +18,13 @@ import {
   timesheetHours,
 } from "../metrics";
 import { getPermissions } from "../permissions";
+import { PLANS, workforcePlan } from "../planning";
 import type { HrData, Workspace } from "../types";
-import { findStatus, getWorkIssues, isClosed, kindLabel, modulesFor } from "../work";
+import { findIssues, findStatus, isClosed, kindLabel, managedModules, recordsFor } from "../work";
+import { billTotal, FINANCE_MODULES as FINANCE } from "../work/finance";
 import { AGENTS, type AgentId } from "./agents";
 
+const [BILLS] = FINANCE;
 const DEFAULT_MODEL = "anthropic/claude-sonnet-5.6";
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 
@@ -254,23 +257,23 @@ export function createHrAgent(agentId: AgentId, workspace: Workspace, data: HrDa
           };
         },
       }),
-      getIndustryWork: tool({
+      getRecords: tool({
         description:
-          "The company's own work for its industry, such as properties, building projects, donations or client matters, with stages and anything overdue. Customer contact details are never included.",
+          "Every other kind of record this person manages: their industry's work (properties, projects, donations), hiring, reviews, talent, skills, training, equipment, contractors, planned roles, bills, budgets and contracts. Leave out the module for a summary with everything overdue. Private help desk cases and customer contact details are never included.",
         inputSchema: z.object({
           module: z.string().max(60).optional().describe("A module id from an earlier result. Leave out for a summary"),
         }),
         execute: async ({ module: moduleId }) => {
-          if (!can.viewWork) return { error: "This person is not allowed to see this work." };
-          const modules = modulesFor(workspace.organisation.industry);
-          const issues = getWorkIssues(data, workspace.organisation.industry);
+          const modules = managedModules(workspace.organisation.industry, can).filter((item) => !item.keepFromAi);
+          if (modules.length === 0) return { error: "This person does not manage any of these records." };
+          const issues = findIssues(data, modules);
           const module = modules.find((item) => item.id === moduleId);
           if (!module) {
             return {
               modules: modules.map((item) => ({
                 id: item.id,
                 title: item.title,
-                open: data.industry_records.filter((row) => row.module === item.id && !isClosed(item, row)).length,
+                open: recordsFor(data, item).filter((row) => !isClosed(item, row)).length,
               })),
               needsAttention: issues.slice(0, 20).map((issue) => ({
                 record: issue.record.title,
@@ -285,11 +288,12 @@ export function createHrAgent(agentId: AgentId, workspace: Workspace, data: HrDa
           const shared = module.fields.filter((field) =>
             ["date", "money", "number", "select", "yesno"].includes(field.type ?? "text"),
           );
-          const rows = data.industry_records.filter((row) => row.module === module.id);
+          const rows = recordsFor(data, module);
           return {
             total: rows.length,
             records: rows.slice(0, 50).map((row) => ({
               title: row.title,
+              ...(row.employee_id ? { person: nameOf(row.employee_id) } : {}),
               kind: kindLabel(module, row),
               stage: findStatus(module, row)?.label ?? row.status,
               details: Object.fromEntries(shared.map((field) => [field.label, row.data[field.name] ?? null])),
@@ -297,6 +301,38 @@ export function createHrAgent(agentId: AgentId, workspace: Workspace, data: HrDa
             })),
           };
         },
+      }),
+      getPlans: tool({
+        description:
+          "Worked-out plans: the cost of the workforce over the next 12 months in each plan, and expected money in and out over 13 weeks.",
+        inputSchema: z.object({
+          extraCostPercent: z
+            .number()
+            .min(0)
+            .max(100)
+            .optional()
+            .describe("Employer costs on top of pay. 20 if not given"),
+        }),
+        execute: async ({ extraCostPercent = 20 }) => ({
+          workforce:
+            can.manageHr && can.viewPay
+              ? PLANS.map((plan) => {
+                  const months = workforcePlan(data, plan.value, extraCostPercent, today);
+                  return {
+                    plan: plan.label,
+                    peopleNow: months[0].people,
+                    peopleInAYear: months[months.length - 1].people,
+                    yearCost: Math.round(months.reduce((sum, month) => sum + month.cost, 0)),
+                  };
+                })
+              : { error: "This person cannot see the workforce plan." },
+          note: "Hourly staff are left out of workforce costs. Customer invoices are never shared with you, so only bills can be discussed for cash.",
+          billsDue: can.finance
+            ? recordsFor(data, BILLS)
+                .filter((row) => !isClosed(BILLS, row))
+                .map((row) => ({ due: row.data.due_on, total: billTotal(row.data) }))
+            : { error: "This person cannot see bills." },
+        }),
       }),
       proposeLeaveDecision: tool({
         description: "Ask the user to approve or decline one pending leave request.",

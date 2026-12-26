@@ -2,11 +2,21 @@
 
 import type { ComponentProps, ReactNode } from "react";
 
-import type { IndustryRecord, WorkValues } from "@/lib/hr/types";
-import { findModule, kindField, statusesFor, type WorkField, type WorkModule } from "@/lib/hr/work";
+import type { NewRow, WorkRecord, WorkValues } from "@/lib/hr/types";
+import {
+  findModule,
+  kindField,
+  moduleAccess,
+  recordsIn,
+  statusesFor,
+  tableOf,
+  type WorkField,
+  type WorkModule,
+} from "@/lib/hr/work";
 
 import { useHr } from "../../_components/hr-provider";
 import { type FieldDefinition, type FormValues, RecordDialog } from "../../_components/record-dialog";
+import { usePeople } from "../../_components/use-people";
 
 const YES_NO = [
   { value: "yes", label: "Yes" },
@@ -46,20 +56,38 @@ function toRecordData(module: WorkModule, values: FormValues): WorkValues {
 interface WorkFormProps {
   module: WorkModule;
   label: ReactNode;
-  record?: IndustryRecord;
+  record?: WorkRecord;
   /** Fixes the property, project or client a new record belongs to. */
   parentId?: string;
   buttonProps?: ComponentProps<typeof RecordDialog>["buttonProps"];
-  onSaved?: (record: IndustryRecord) => void;
+  onSaved?: (record: WorkRecord) => void;
 }
 
 export function WorkFormButton({ module, label, record, parentId, buttonProps, onSaved }: Readonly<WorkFormProps>) {
-  const { data, insert, update } = useHr();
+  const { data, can, ownEmployeeId, insert, update } = useHr();
+  const { options: people } = usePeople();
+  const { manage } = moduleAccess(module, can);
   const parentModule = module.parent ? findModule(module.parent.module) : undefined;
-  const parents = parentModule ? data.industry_records.filter((row) => row.module === parentModule.id) : [];
+  const parents = parentModule ? recordsIn(data, module).filter((row) => row.module === parentModule.id) : [];
   const fields: FieldDefinition[] = [
     { ...kindField(module), type: "select", wide: true },
     { name: "title", label: module.titleLabel, help: module.titleHelp, required: true, wide: true },
+    // Someone adding their own record does not choose a person.
+    ...(module.person && manage
+      ? [
+          {
+            name: "employee_id",
+            label: module.person.label,
+            type: "select" as const,
+            required: module.person.required,
+            // Someone who has left stays on their old records.
+            options:
+              record?.employee_id && !people.some((person) => person.value === record.employee_id)
+                ? [...people, { value: record.employee_id, label: "Former employee" }]
+                : people,
+          },
+        ]
+      : []),
     ...(module.parent && !parentId
       ? [
           {
@@ -82,7 +110,7 @@ export function WorkFormButton({ module, label, record, parentId, buttonProps, o
           },
         ]
       : []),
-    ...module.fields.map(toFormField),
+    ...module.fields.filter((field) => manage || !field.staffOnly).map(toFormField),
   ];
 
   return (
@@ -94,7 +122,13 @@ export function WorkFormButton({ module, label, record, parentId, buttonProps, o
       fields={fields}
       initial={
         record
-          ? { ...record.data, title: record.title, parent_id: record.parent_id, customer_id: record.customer_id }
+          ? {
+              ...record.data,
+              title: record.title,
+              parent_id: record.parent_id,
+              customer_id: record.customer_id,
+              employee_id: record.employee_id,
+            }
           : undefined
       }
       note={(values) => module.note?.(values) ?? null}
@@ -105,11 +139,23 @@ export function WorkFormButton({ module, label, record, parentId, buttonProps, o
         return tooLong ? `${tooLong.label} is too long.` : null;
       }}
       onSubmit={async (values) => {
-        const answers = toRecordData(module, values);
+        const table = tableOf(module);
+        // Answers this person was not asked for are kept as they are.
+        const kept = Object.fromEntries(
+          module.fields
+            .filter((field) => field.staffOnly && !manage)
+            .map((field) => [field.name, record?.data[field.name] ?? null]),
+        );
+        const answers = { ...toRecordData(module, values), ...kept };
         const statuses = statusesFor(module, answers);
         const details = {
           title: values.title,
-          customer_id: module.customerLabel ? values.customer_id || null : null,
+          ...(table === "industry_records" && {
+            customer_id: module.customerLabel ? values.customer_id || null : null,
+          }),
+          ...(table === "people_records" && {
+            employee_id: manage ? values.employee_id || null : (record?.employee_id ?? ownEmployeeId),
+          }),
           parent_id: parentId ?? (values.parent_id || null),
           data: answers,
           // Changing the kind can rule out the current stage.
@@ -118,8 +164,10 @@ export function WorkFormButton({ module, label, record, parentId, buttonProps, o
             : statuses[0].value,
         };
         const saved = record
-          ? await update("industry_records", record.id, details, "Saved")
-          : (await insert("industry_records", [{ ...details, module: module.id }], `Added ${module.one}`))?.[0];
+          ? await update(table, record.id, details, "Saved")
+          : (
+              await insert(table, [{ ...details, module: module.id } as NewRow<typeof table>], `Added ${module.one}`)
+            )?.[0];
         if (saved) onSaved?.(saved);
         return Boolean(saved);
       }}

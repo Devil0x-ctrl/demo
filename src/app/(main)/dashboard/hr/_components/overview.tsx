@@ -28,7 +28,7 @@ import {
   isCurrentEmployee,
   timesheetHours,
 } from "@/lib/hr/metrics";
-import { getWorkIssues, workUrl } from "@/lib/hr/work";
+import { findIssues, managedModules, workUrl } from "@/lib/hr/work";
 
 import { GettingStarted } from "./getting-started";
 import { HrCharts } from "./hr-charts";
@@ -94,12 +94,12 @@ export function Overview() {
     });
   }
   if (can.viewWork) {
-    const issues = getWorkIssues(data, workspace.organisation.industry);
+    const issues = findIssues(data, managedModules(workspace.organisation.industry, can));
     attention.push(
-      ...issues.slice(0, 5).map((issue) => ({
+      ...issues.slice(0, 8).map((issue) => ({
         id: `work-${issue.record.id}-${issue.title}`,
         title: issue.title,
-        detail: `${issue.module.title} · ${issue.record.title}`,
+        detail: `${issue.module.title} · ${issue.record.title}${issue.record.employee_id ? ` · ${nameOf(issue.record.employee_id)}` : ""}`,
         href: workUrl(issue.module.id, issue.record.id),
         urgent: issue.level === "urgent",
       })),
@@ -116,6 +116,21 @@ export function Overview() {
     }
     attention.sort((a, b) => Number(b.urgent) - Number(a.urgent));
   }
+  const openSurveys = data.surveys.filter(
+    (survey) =>
+      survey.status === "open" &&
+      survey.closes_on >= today &&
+      !data.survey_participation.some((row) => row.survey_id === survey.id),
+  );
+  attention.push(
+    ...openSurveys.map((survey) => ({
+      id: `survey-${survey.id}`,
+      title: survey.title,
+      detail: "Survey to answer, without your name",
+      href: "/dashboard/hr/surveys",
+      urgent: false,
+    })),
+  );
   const todayShifts = data.shifts
     .filter((shift) => shift.status === "published" && toDateKey(new Date(shift.starts_at)) === today)
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));

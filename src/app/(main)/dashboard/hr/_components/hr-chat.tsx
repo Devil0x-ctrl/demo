@@ -32,9 +32,11 @@ import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace";
 import { AGENTS, type AgentId } from "@/lib/hr/ai/agents";
 import type { HrAgentMessage } from "@/lib/hr/ai/create-agent";
 import { formatDate, titleCase } from "@/lib/hr/format";
+import { findModule } from "@/lib/hr/work";
 
 import { AssistantText } from "./assistant-text";
 import { useHr } from "./hr-provider";
+import { QuickAnswerCard } from "./quick-answer-card";
 import { shiftConflict, toShift } from "./shift-form";
 import { usePeople } from "./use-people";
 
@@ -47,7 +49,8 @@ const TOOL_LABELS: Record<string, string> = {
   getHoursAndCover: "Checked hours and cover",
   getRightToWork: "Checked right-to-work dates",
   getEmployerCheck: "Ran the UK employer check",
-  getIndustryWork: "Looked at your work records",
+  getRecords: "Looked at your records",
+  getPlans: "Worked out your plans",
   getPay: "Checked pay rates",
   calculatePayReview: "Calculated pay review",
 };
@@ -114,8 +117,20 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
   const busy = status === "submitted" || status === "streaming";
   // The sample workspace only exists in this browser, so its records travel with each question.
   // Invoices, customers and bank details are left out: the assistant has no use for them.
-  const { billing_profiles: _billing, customers: _customers, invoices: _invoices, ...sampleData } = data;
-  const body = { agent, ...(workspace.mode === "demo" ? { sampleData } : {}) };
+  const {
+    billing_profiles: _billing,
+    customers: _customers,
+    invoices: _invoices,
+    proposals: _proposals,
+    people_records: people,
+    ...others
+  } = data;
+  const isPrivate = (module: string) => findModule(module)?.keepFromAi;
+  const sampleData = { ...others, people_records: people.filter((row) => !isPrivate(row.module)) };
+  const body = {
+    agent,
+    ...(workspace.mode === "demo" ? { sampleData, industry: workspace.organisation.industry } : {}),
+  };
 
   const ask = (text: string) => {
     if (!text.trim() || busy) return;
@@ -292,7 +307,7 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
               <MessageScroller>
                 <MessageScrollerViewport>
                   <MessageScrollerContent>
-                    {messages.map((message) => (
+                    {messages.map((message, position) => (
                       <MessageScrollerItem
                         key={message.id}
                         messageId={message.id}
@@ -320,6 +335,18 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
                             })}
                           </MessageContent>
                         </Message>
+                        {message.role === "user" &&
+                          (position < messages.length - 1
+                            ? messages[position + 1].role === "user"
+                            : Boolean(error)) && (
+                            <div className="mt-4">
+                              <QuickAnswerCard
+                                question={message.parts
+                                  .map((part) => (part.type === "text" ? part.text : ""))
+                                  .join(" ")}
+                              />
+                            </div>
+                          )}
                       </MessageScrollerItem>
                     ))}
                     {status === "submitted" && (
@@ -339,8 +366,8 @@ export function HrChat({ agent }: Readonly<{ agent: AgentId }>) {
           </div>
         )}
         {error && (
-          <Alert variant="destructive">
-            <AlertTitle>The assistant could not answer</AlertTitle>
+          <Alert>
+            <AlertTitle>AI is not available, so you have a built-in answer</AlertTitle>
             <AlertDescription>{error.message || "Please try again."}</AlertDescription>
             <Button
               size="sm"

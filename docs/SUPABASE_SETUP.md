@@ -58,6 +58,6 @@ Preview deployments sit behind a Vercel login, so customers cannot open invoice 
 
 - Calculate tax, National Insurance, pension or statutory pay, or submit anything to HMRC. Pay runs are gross pay only.
 - Perform right-to-work checks. It records checks you have completed.
-- Send emails or notifications about shifts, leave or invitations. Only invoices and proposals can be emailed.
+- Send emails or notifications about shifts, leave or invitations. Only invoices and proposals can be emailed. HR help desk replies and surveys show inside the app.
 - Create credit notes, take card payments, or file VAT or CIS returns. Ask an accountant to check your first invoices.
 - Take subscription payments.

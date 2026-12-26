@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 
-import type { IndustryRecord, WorkValues } from "../types";
+import type { Employee, WorkRecord, WorkTable, WorkValues } from "../types";
 
 export interface WorkOption {
   value: string;
@@ -20,6 +20,8 @@ export interface WorkField {
   max?: number;
   /** Only asks when it matters, based on the other answers. */
   when?: (values: WorkValues) => boolean;
+  /** Only asked of the people who manage the record. Everyone who can open it can read the answer. */
+  staffOnly?: boolean;
   /** Shown as a column in the list. */
   list?: boolean;
 }
@@ -45,8 +47,30 @@ export interface WorkCharge {
   amount: number;
 }
 
+export interface WorkContext {
+  /** Every record in the same table that this person can see. */
+  records: WorkRecord[];
+  person?: Employee;
+}
+
 export interface WorkModule {
   id: string;
+  /** Where the records are kept. Industry records unless it says otherwise. */
+  table?: WorkTable;
+  /**
+   * Who manages it. "work" is managers and HR, "team" is HR and each person's own manager,
+   * "hr" is HR only and "finance" is owners, administrators and payroll. The database enforces the same rules.
+   */
+  access?: "work" | "team" | "hr" | "finance";
+  /** The employee can read their own. */
+  sharedWithPerson?: boolean;
+  /** Everyone can read records at these stages. */
+  everyone?: string[];
+  /** Employees can add their own, starting at this stage. */
+  selfService?: { status: string; canEdit?: boolean };
+  /** Too private to send to the AI assistant. */
+  keepFromAi?: boolean;
+  person?: { label: string; required?: boolean };
   title: string;
   /** One of them, in lower case: "property". */
   one: string;
@@ -63,11 +87,11 @@ export interface WorkModule {
   /** What the linked customer is called here: "Landlord", "Client". */
   customerLabel?: string;
   parent?: { module: string; label: string; required?: boolean };
-  checks?: (record: IndustryRecord, today: string, parent: IndustryRecord | undefined) => WorkCheck[];
+  checks?: (record: WorkRecord, today: string, parent: WorkRecord | undefined, context?: WorkContext) => WorkCheck[];
   /** Something worked out while the form is being filled in. */
   note?: (values: WorkValues) => string | null;
   /** What a new invoice for this record starts with. */
-  charge?: (record: IndustryRecord) => WorkCharge | null;
+  charge?: (record: WorkRecord) => WorkCharge | null;
   /** The figure added up at the top of the page. */
   total?: { label: string; value: (values: WorkValues) => number };
   steps: string[];
