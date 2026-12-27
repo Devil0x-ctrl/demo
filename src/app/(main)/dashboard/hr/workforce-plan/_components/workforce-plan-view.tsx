@@ -9,16 +9,18 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { formatDate, formatMoneyWhole, todayKey } from "@/lib/hr/format";
 import { PLANS, type Plan, workforcePlan } from "@/lib/hr/planning";
 
+import { CHART_BLUE, ChartTip } from "../../_components/chart-card";
+import { AXIS, shortMoney, shortMonth } from "../../_components/hr-charts";
 import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, StatGrid } from "../../_components/page-kit";
 
-const config = { cost: { label: "Monthly cost (£)", color: "var(--primary)" } } satisfies ChartConfig;
+const config = { cost: { label: "Monthly cost (£)", theme: CHART_BLUE } } satisfies ChartConfig;
 
 export function WorkforcePlanView() {
   const { data, can } = useHr();
@@ -37,6 +39,11 @@ export function WorkforcePlanView() {
     return { ...option, months, total: months.reduce((sum, month) => sum + month.cost, 0) };
   });
   const chosen = plans.find((option) => option.value === plan) ?? plans[0];
+  const points = chosen.months.map((month) => ({
+    month: formatDate(month.month, { month: "short", year: "numeric" }),
+    cost: month.cost,
+    people: month.people,
+  }));
   const difference = chosen.total - plans[0].total;
 
   return (
@@ -86,23 +93,31 @@ export function WorkforcePlanView() {
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           <ChartContainer config={config} className="aspect-auto h-64 w-full">
-            <BarChart
-              accessibilityLayer
-              data={chosen.months.map((month) => ({
-                month: formatDate(month.month, { month: "short" }),
-                cost: month.cost,
-              }))}
-            >
+            <BarChart accessibilityLayer data={points} margin={{ left: 0, right: 8, top: 8 }}>
               <CartesianGrid vertical={false} />
-              <XAxis dataKey="month" tickLine={false} axisLine={false} />
-              <YAxis
-                width={64}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(value: number) => formatMoneyWhole(value)}
+              <XAxis dataKey="month" tickFormatter={shortMonth} {...AXIS} />
+              <YAxis width={56} {...AXIS} tickFormatter={shortMoney} />
+              <ChartTooltip
+                cursor={{ fill: "var(--muted)", opacity: 0.6 }}
+                content={
+                  <ChartTip<(typeof points)[number]>
+                    read={(point) => ({
+                      title: point.month,
+                      lines: [
+                        ["Cost", formatMoneyWhole(point.cost)],
+                        ["People", String(point.people)],
+                      ],
+                    })}
+                  />
+                }
               />
-              <ChartTooltip content={<ChartTooltipContent />} />
-              <Bar dataKey="cost" fill="var(--color-cost)" radius={4} />
+              <Bar
+                dataKey="cost"
+                fill="var(--color-cost)"
+                maxBarSize={24}
+                radius={[4, 4, 0, 0]}
+                animationDuration={450}
+              />
             </BarChart>
           </ChartContainer>
           <Field className="max-w-xs">

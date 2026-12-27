@@ -82,7 +82,7 @@ export function ReportsView() {
           { label: "Leave days this year", value: departments.reduce((sum, row) => sum + row.leaveDays, 0) },
         ]}
       />
-      <HrCharts />
+      <HrCharts all />
       <RecordTable
         title="Departments"
         rows={departments.map((row) => ({ ...row, id: row.department }))}

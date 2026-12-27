@@ -5,8 +5,10 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { type EditableLine, MAX_LINES, parseLine, toEditableLine, VAT_RATES } from "@/lib/hr/invoice";
+import { formatMoney } from "@/lib/hr/format";
+import { type EditableLine, lineNet, MAX_LINES, parseLine, toEditableLine, VAT_RATES } from "@/lib/hr/invoice";
 import type { InvoiceLine } from "@/lib/hr/types";
 
 export const isLine = (line: InvoiceLine | string): line is InvoiceLine => typeof line !== "string";
@@ -53,14 +55,20 @@ export function LineEditor({ lines, onChange, showProblems, showVat, showLabour 
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor={`price-${line.key}`}>Price (£)</FieldLabel>
-                <Input
-                  id={`price-${line.key}`}
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  value={line.unit_price}
-                  onChange={(event) => changeLine(line.key, { unit_price: event.target.value })}
-                />
+                <FieldLabel htmlFor={`price-${line.key}`}>Price</FieldLabel>
+                <InputGroup>
+                  <InputGroupAddon>
+                    <InputGroupText>£</InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    id={`price-${line.key}`}
+                    aria-label="Price (£)"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={line.unit_price}
+                    onChange={(event) => changeLine(line.key, { unit_price: event.target.value })}
+                  />
+                </InputGroup>
               </Field>
               {showVat && (
                 <Field>
@@ -93,6 +101,12 @@ export function LineEditor({ lines, onChange, showProblems, showVat, showLabour 
               )}
             </FieldGroup>
             {problem && <FieldError>{problem}</FieldError>}
+            {isLine(result) && (
+              <p className="text-muted-foreground text-right text-sm tabular-nums">
+                Line total {formatMoney(lineNet(result))}
+                {showVat && " before VAT"}
+              </p>
+            )}
             {lines.length > 1 && (
               <Button
                 size="sm"

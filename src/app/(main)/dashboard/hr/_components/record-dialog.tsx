@@ -1,6 +1,6 @@
 "use client";
 
-import { type ComponentProps, type FormEvent, type ReactNode, useId, useState } from "react";
+import { type ComponentProps, type FormEvent, type ReactNode, useId, useRef, useState } from "react";
 
 import {
   AlertDialog,
@@ -21,38 +21,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  askedAnswers,
+  type FieldDefinition,
+  type FormValues,
+  fieldProblem,
+  type Option,
+  visibleFields,
+} from "@/lib/hr/form-rules";
 
-export type FormValues = Record<string, string>;
+import { FormField } from "./form-field";
 
-export interface Option {
-  value: string;
-  label: string;
-  description?: string;
-}
-
-export interface FieldDefinition {
-  name: string;
-  label: string;
-  type?: "text" | "email" | "tel" | "date" | "time" | "number" | "select" | "textarea";
-  options?: Option[];
-  required?: boolean;
-  /** Spans both columns. */
-  wide?: boolean;
-  min?: number | string;
-  max?: number | string;
-  step?: number | string;
-  placeholder?: string;
-  help?: string;
-  /** Ideas offered while typing. Anything else can still be typed. */
-  suggestions?: string[];
-  /** Only asks this question when the other answers make it relevant. */
-  showWhen?: (values: FormValues) => boolean;
-}
+export type { FieldDefinition, FormValues, Option } from "@/lib/hr/form-rules";
 
 interface RecordDialogProps {
   label: ReactNode;
@@ -72,66 +54,6 @@ interface RecordDialogProps {
   buttonProps?: Omit<ComponentProps<typeof Button>, "onClick" | "children">;
 }
 
-function FieldControl({ field, id, value }: Readonly<{ field: FieldDefinition; id: string; value: string }>) {
-  if (field.type === "select") {
-    return (
-      <NativeSelect id={id} name={field.name} defaultValue={value} required={field.required}>
-        {/* A required question is never answered by default, so nobody confirms a check by accident. */}
-        {(!field.required || !value) && (
-          <NativeSelectOption value="">{field.required ? "Choose…" : "Not set"}</NativeSelectOption>
-        )}
-        {field.options?.map((option) => (
-          <NativeSelectOption key={option.value} value={option.value}>
-            {option.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-    );
-  }
-  if (field.type === "textarea") {
-    return (
-      <Textarea
-        id={id}
-        name={field.name}
-        defaultValue={value}
-        required={field.required}
-        placeholder={field.placeholder}
-      />
-    );
-  }
-  return (
-    <>
-      <Input
-        list={field.suggestions ? `${id}-ideas` : undefined}
-        id={id}
-        name={field.name}
-        type={field.type ?? "text"}
-        defaultValue={value}
-        required={field.required}
-        min={field.min}
-        max={field.max}
-        step={field.step}
-        placeholder={field.placeholder}
-      />
-      {field.suggestions && (
-        <datalist id={`${id}-ideas`}>
-          {field.suggestions.map((idea) => (
-            <option key={idea} value={idea} />
-          ))}
-        </datalist>
-      )}
-    </>
-  );
-}
-
-function readForm(form: HTMLFormElement): FormValues {
-  const values: FormValues = {};
-  for (const [name, value] of new FormData(form)) {
-    if (typeof value === "string") values[name] = value.trim();
-  }
-  return values;
-}
-
 export function RecordDialog({
   label,
   title,
@@ -145,34 +67,68 @@ export function RecordDialog({
   onSubmit,
   buttonProps,
 }: RecordDialogProps) {
+  const formId = useId();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const formId = useId();
-  const starting: FormValues = Object.fromEntries(
-    Object.entries(initial).map(([name, value]) => [name, String(value ?? "")]),
-  );
-  // What each question starts with. Typed answers live in the form itself.
-  const [origin, setOrigin] = useState<FormValues>({});
+  // Stays set after a save, because the form can still be clicked while it fades out.
+  const submitted = useRef(false);
+  const [leaving, setLeaving] = useState(false);
   const [values, setValues] = useState<FormValues>({});
+  // What the form opened with, to tell whether anything would be lost.
+  const [origin, setOrigin] = useState<FormValues>({});
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+
   const begin = (answers: FormValues) => {
-    setOrigin(answers);
     setValues(answers);
+    setOrigin(answers);
+    setProblems({});
+    setError(null);
+    setLeaving(false);
   };
   const choosing = Boolean(chooser && !values[chooser.name]);
-  const visible = fields.filter((field) => field.showWhen?.(values) ?? true);
-  const hint = choosing ? null : note?.(values);
+  const asked = visibleFields(fields, values);
+  const answers = {
+    ...(chooser ? { [chooser.name]: values[chooser.name] ?? "" } : {}),
+    ...askedAnswers(asked, values),
+  };
+  const needed = asked.filter((field) => field.required);
+  const answered = needed.filter((field) => answers[field.name]).length;
+  const hint = choosing ? null : note?.(answers);
+  const changed = asked.some((field) => (values[field.name] ?? "") !== (origin[field.name] ?? ""));
+
+  const setProblem = (name: string, problem: string | null) =>
+    setProblems(({ [name]: _previous, ...others }) => (problem ? { ...others, [name]: problem } : others));
+
+  const close = () => {
+    if (saving) return;
+    if (changed && !leaving) setLeaving(true);
+    else setOpen(false);
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const answers = readForm(event.currentTarget);
-    const missing = visible.find((field) => field.required && !answers[field.name]);
-    const problem = missing ? `Please answer: ${missing.label}` : (validate?.(answers) ?? null);
+    if (submitted.current) return;
+    setLeaving(false);
+    const found = asked.flatMap((field) => {
+      const problem = fieldProblem(field, answers[field.name]);
+      return problem ? [[field.name, problem] as const] : [];
+    });
+    setProblems(Object.fromEntries(found));
+    if (found.length > 0) {
+      setError(found.length === 1 ? "Check the highlighted answer." : `Check the ${found.length} highlighted answers.`);
+      const first = document.getElementById(`${formId}-${found[0][0]}`);
+      (first?.querySelector<HTMLElement>("button") ?? first)?.focus();
+      return;
+    }
+    const problem = validate?.(answers) ?? null;
     setError(problem);
     if (problem) return;
+    submitted.current = true;
     setSaving(true);
     const saved = await onSubmit(answers);
     setSaving(false);
+    submitted.current = saved;
     if (saved) setOpen(false);
   };
 
@@ -181,72 +137,102 @@ export function RecordDialog({
       <Button
         {...buttonProps}
         onClick={() => {
-          setError(null);
-          begin(starting);
+          begin(Object.fromEntries(Object.entries(initial).map(([name, value]) => [name, String(value ?? "")])));
+          submitted.current = false;
           setOpen(true);
         }}
       >
         {label}
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-          <DialogHeader>
+      <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
+        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-xl">
+          <DialogHeader className="pr-8">
             <DialogTitle>{title}</DialogTitle>
             {(choosing || description) && (
               <DialogDescription>{choosing ? chooser?.label : description}</DialogDescription>
             )}
           </DialogHeader>
-          {choosing && chooser ? (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {chooser.options.map((option) => (
-                <Button
-                  key={option.value}
-                  variant="outline"
-                  className="h-auto min-w-0 flex-col items-start gap-0.5 p-3 text-left whitespace-normal"
-                  onClick={() => begin({ ...starting, [chooser.name]: option.value })}
-                >
-                  <span className="font-medium">{option.label}</span>
-                  {option.description && (
-                    <span className="text-muted-foreground text-xs font-normal">{option.description}</span>
-                  )}
-                </Button>
-              ))}
-            </div>
-          ) : (
-            <form
-              id={formId}
-              onSubmit={(event) => void submit(event)}
-              onChange={(event) => setValues(readForm(event.currentTarget))}
-            >
-              <FieldGroup className="grid gap-4 sm:grid-cols-2">
-                {visible.map((field) => (
-                  <Field
-                    key={field.name}
-                    className={field.wide || field.type === "textarea" ? "sm:col-span-2" : undefined}
+          {/* Only the questions scroll, so the title and the Save button never go out of reach. */}
+          <div className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-1">
+            {choosing && chooser ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {chooser.options.map((option) => (
+                  <Button
+                    key={option.value}
+                    variant="outline"
+                    className="h-auto min-w-0 flex-col items-start gap-0.5 p-3 text-left whitespace-normal"
+                    onClick={() => begin({ ...values, [chooser.name]: option.value })}
                   >
-                    <FieldLabel htmlFor={`${formId}-${field.name}`}>{field.label}</FieldLabel>
-                    <FieldControl field={field} id={`${formId}-${field.name}`} value={origin[field.name] ?? ""} />
-                    {field.help && <FieldDescription>{field.help}</FieldDescription>}
-                  </Field>
+                    <span className="font-medium">{option.label}</span>
+                    {option.description && (
+                      <span className="text-muted-foreground text-xs font-normal">{option.description}</span>
+                    )}
+                  </Button>
                 ))}
-              </FieldGroup>
-            </form>
-          )}
+              </div>
+            ) : (
+              <form id={formId} noValidate onSubmit={(event) => void submit(event)}>
+                <FieldGroup className="grid items-start gap-x-4 gap-y-5 sm:grid-cols-2">
+                  {asked.map((field) => (
+                    <FormField
+                      key={field.name}
+                      field={field}
+                      id={`${formId}-${field.name}`}
+                      value={values[field.name] ?? ""}
+                      problem={problems[field.name]}
+                      onChange={(value) => {
+                        setValues((previous) => ({ ...previous, [field.name]: value }));
+                        setLeaving(false);
+                        setError(null);
+                        // A highlighted answer clears as soon as it is right.
+                        if (problems[field.name]) setProblem(field.name, fieldProblem(field, value.trim()));
+                      }}
+                      onBlur={() => {
+                        // Empty answers wait until Save, so nobody is told off for tabbing past.
+                        if (answers[field.name]) setProblem(field.name, fieldProblem(field, answers[field.name]));
+                      }}
+                    />
+                  ))}
+                </FieldGroup>
+              </form>
+            )}
+          </div>
           {hint && (
             <p className="bg-muted rounded-md p-3 text-sm" aria-live="polite">
               {hint}
             </p>
           )}
           {error && <FieldError>{error}</FieldError>}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            {!choosing && (
-              <Button type="submit" form={formId} disabled={saving}>
-                {saving && <Spinner data-icon="inline-start" />}
-                {submitLabel}
-              </Button>
+          <DialogFooter className="flex-row flex-wrap items-center justify-end">
+            {leaving ? (
+              <>
+                <p className="mr-auto text-sm font-medium" role="alert">
+                  Leave without saving?
+                </p>
+                <Button variant="outline" onClick={() => setLeaving(false)}>
+                  Keep editing
+                </Button>
+                <Button variant="destructive" onClick={() => setOpen(false)}>
+                  Leave
+                </Button>
+              </>
+            ) : (
+              <>
+                {!choosing && needed.length > 2 && (
+                  <p className="text-muted-foreground mr-auto text-xs tabular-nums">
+                    {answered === needed.length ? "Ready to save" : `${answered} of ${needed.length} required answers`}
+                  </p>
+                )}
+                <Button variant="outline" disabled={saving} onClick={close}>
+                  Cancel
+                </Button>
+                {!choosing && (
+                  <Button type="submit" form={formId} disabled={saving}>
+                    {saving && <Spinner data-icon="inline-start" />}
+                    {submitLabel}
+                  </Button>
+                )}
+              </>
             )}
           </DialogFooter>
         </DialogContent>

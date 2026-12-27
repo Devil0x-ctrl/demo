@@ -187,13 +187,14 @@ export function createDemoData(): HrData {
     const date = addDays(today, -back);
     if ([0, 6].includes(weekdayOf(date))) continue;
     shiftPeople.forEach((person, position) => {
-      if (back > PEOPLE[person][4] || (back + position) % 3 === 0) return;
+      if (back > PEOPLE[person][4] || (back + position) % 3 === 0 || (back * 5 + position * 4) % 11 === 0) return;
       timesheets.push({
         id: `demo-time-${back}-${person}`,
         employee_id: employeeId(person),
         work_date: date,
         clock_in: ukTimestamp(date, "08:00"),
-        clock_out: ukTimestamp(date, position % 2 ? "16:30" : "16:00"),
+        // Real weeks are never identical.
+        clock_out: ukTimestamp(date, ["16:00", "16:30", "17:15", "15:30", "18:00"][(back * 7 + position * 3) % 5]),
         break_minutes: 30,
         task: PEOPLE[person][3] === "Lettings" ? "Viewings" : "Site work",
         status: back <= 4 ? "submitted" : "approved",
@@ -328,6 +329,10 @@ export function createDemoData(): HrData {
       leave(4, 0, "sick", -44, -43, 2, "approved", "Unwell"),
       leave(5, 7, "annual", 9, 13, 5, "pending", "Holiday"),
       leave(6, 3, "annual", -30, -26, 5, "approved", "Holiday"),
+      leave(7, 5, "annual", -128, -119, 8, "approved", "Summer holiday"),
+      leave(8, 0, "annual", -100, -97, 3, "approved", "Long weekend"),
+      leave(9, 4, "sick", -72, -71, 2, "approved", "Unwell"),
+      leave(10, 6, "annual", -66, -63, 2, "approved", "Family visit"),
     ],
     pay_rates: payRates,
     pay_runs: [],

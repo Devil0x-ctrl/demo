@@ -1,4 +1,4 @@
-import { addDays, daysBetween, formatDate, todayKey, weekdayOf } from "./format";
+import { addDays, daysBetween, formatDate, startOfWeek, todayKey, weekdayOf } from "./format";
 import type { Employee, HrData, LeaveRequest, PayFrequency, PayRate, Shift, Timesheet } from "./types";
 
 export const fullName = (employee: Pick<Employee, "first_name" | "last_name"> | undefined) =>
@@ -12,7 +12,6 @@ export function isCurrentEmployee(employee: Employee, on = todayKey()): boolean 
   );
 }
 
-/** Monday to Friday. Bank holidays are not removed. */
 /** Monday to Friday. Pass bank holidays to leave those out too. */
 export function countWorkingDays(from: string, to: string, holidays?: ReadonlySet<string>): number {
   let count = 0;
@@ -170,14 +169,69 @@ export function latestRightToWork(data: HrData) {
   return [...latest.values()];
 }
 
-export function headcountTrend(data: HrData, months = 6) {
+const monthLabel = (first: string) => formatDate(first, { month: "short", year: "numeric" });
+
+/** The first and last day of each month, oldest first and ending with this month. */
+function recentMonths(months: number) {
   const [year, month] = todayKey().split("-").map(Number);
-  return Array.from({ length: months }, (_, index) => {
-    const first = new Date(Date.UTC(year, month - months + index, 1)).toISOString().slice(0, 10);
-    const last = new Date(Date.UTC(year, month - months + index + 1, 0)).toISOString().slice(0, 10);
+  return Array.from({ length: months }, (_, index) => ({
+    first: new Date(Date.UTC(year, month - months + index, 1)).toISOString().slice(0, 10),
+    last: new Date(Date.UTC(year, month - months + index + 1, 0)).toISOString().slice(0, 10),
+  }));
+}
+
+/** Hours worked in each of the last weeks. Rejected timesheets are left out. */
+export function weeklyHours(data: HrData, weeks = 8) {
+  const thisWeek = startOfWeek(todayKey());
+  const hours = (from: string, status: Timesheet["status"]) =>
+    data.timesheets
+      .filter((row) => row.status === status && row.work_date >= from && row.work_date < addDays(from, 7))
+      .reduce((sum, row) => sum + timesheetHours(row), 0);
+  return Array.from({ length: weeks }, (_, index) => {
+    const from = addDays(thisWeek, (index - weeks + 1) * 7);
+    return {
+      from,
+      week: formatDate(from, { day: "numeric", month: "short" }),
+      approved: roundPence(hours(from, "approved")),
+      waiting: roundPence(hours(from, "submitted")),
+    };
+  });
+}
+
+/** Approved leave in each month. Leave across two months is shared by its working days in each. */
+export function monthlyLeave(data: HrData, months = 6) {
+  const approved = data.leave_requests.filter((request) => request.status === "approved");
+  return recentMonths(months).map(({ first, last }) => {
+    const days = approved
+      .filter((request) => overlaps(request, first, last))
+      .reduce((sum, request) => {
+        const from = request.starts_on > first ? request.starts_on : first;
+        const to = request.ends_on < last ? request.ends_on : last;
+        const all = countWorkingDays(request.starts_on, request.ends_on);
+        return sum + (all ? (Number(request.requested_days) * countWorkingDays(from, to)) / all : 0);
+      }, 0);
+    return { month: monthLabel(first), days: Math.round(days * 10) / 10 };
+  });
+}
+
+/** Issued invoices by invoice date, before VAT. */
+export function monthlyInvoiced(data: HrData, months = 6) {
+  const issued = data.invoices.filter((invoice) => invoice.status === "issued" || invoice.status === "paid");
+  return recentMonths(months).map(({ first, last }) => {
+    const rows = issued.filter((invoice) => invoice.issue_date >= first && invoice.issue_date <= last);
+    return {
+      month: monthLabel(first),
+      invoices: rows.length,
+      amount: roundPence(rows.reduce((sum, invoice) => sum + Number(invoice.net), 0)),
+    };
+  });
+}
+
+export function headcountTrend(data: HrData, months = 6) {
+  return recentMonths(months).map(({ first, last }) => {
     const inMonth = (date: string | null) => Boolean(date && date >= first && date <= last);
     return {
-      month: formatDate(first, { month: "short" }),
+      month: monthLabel(first),
       headcount: data.employees.filter((employee) => employee.start_date <= last && isCurrentEmployee(employee, last))
         .length,
       starters: data.employees.filter((employee) => inMonth(employee.start_date)).length,
