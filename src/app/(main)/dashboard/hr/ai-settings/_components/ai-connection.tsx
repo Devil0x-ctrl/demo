@@ -172,6 +172,10 @@ export function AiConnection() {
     await load();
   };
 
+  const builtIn =
+    workspace.mode === "live"
+      ? { title: "Built-in AI", text: "Runs on this app's Vercel account until you add your own key." }
+      : { title: "Built-in answers", text: "Simple answers without AI. Add your own key below to use real AI here." };
   const active = settings?.connections.find((row) => row.status === "active");
   const waiting = settings?.connections.find((row) => row.status === "waiting");
 
@@ -201,12 +205,10 @@ export function AiConnection() {
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
                 <CircleCheck className="size-4" aria-hidden="true" />
-                <span className="font-medium">{active ? "Your own AI is on" : "Built-in AI"}</span>
+                <span className="font-medium">{active ? "Your own AI is on" : builtIn.title}</span>
                 <Badge variant="secondary">In use</Badge>
               </div>
-              <p className="text-muted-foreground text-sm break-words">
-                {active ? describe(active) : "Runs on this app's Vercel account until you add your own key."}
-              </p>
+              <p className="text-muted-foreground text-sm break-words">{active ? describe(active) : builtIn.text}</p>
             </div>
             {active && (
               <ConfirmButton

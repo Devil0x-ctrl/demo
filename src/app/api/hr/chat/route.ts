@@ -128,9 +128,9 @@ async function openLiveAccess(request: Request, helper: string): Promise<Access 
 
 async function openDemoAccess(body: Record<string, unknown>): Promise<Access | Response> {
   const credentials = await readDemoKey();
-  // Without logins, a public site would let anyone spend the AI budget.
-  if (process.env.VERCEL_ENV === "production" && !credentials) {
-    return refuse(403, "The assistant switches on once accounts are connected.");
+  // Without logins, anyone who finds the site could spend its AI budget. Visitors can still use their own key.
+  if (process.env.VERCEL && !credentials) {
+    return refuse(403, "Add your own key on the AI & security page to use AI here.");
   }
   const industry = typeof body.industry === "string" ? (findIndustry(body.industry)?.value ?? null) : null;
   // The sample site has no real people in it, so visitors can try each role.
