@@ -208,7 +208,11 @@ export function monthlyLeave(data: HrData, months = 6) {
         const from = request.starts_on > first ? request.starts_on : first;
         const to = request.ends_on < last ? request.ends_on : last;
         const all = countWorkingDays(request.starts_on, request.ends_on);
-        return sum + (all ? (Number(request.requested_days) * countWorkingDays(from, to)) / all : 0);
+        // Leave can be only at a weekend, for people who work then. It is shared by calendar days instead.
+        const share = all
+          ? countWorkingDays(from, to) / all
+          : (daysBetween(from, to) + 1) / (daysBetween(request.starts_on, request.ends_on) + 1);
+        return sum + Number(request.requested_days) * share;
       }, 0);
     return { month: monthLabel(first), days: Math.round(days * 10) / 10 };
   });
