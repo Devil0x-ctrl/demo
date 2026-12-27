@@ -2,6 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createDemoData } from "./demo-data";
 import { DEMO_SURVEY_ANSWERS } from "./demo-people";
+import { addResults, type ImportResult, mergeDonations, NO_RESULT } from "./donations/merge";
+import type { DonationInput } from "./donations/read";
+import { toClaim } from "./donations/summary";
 import { addDays, todayKey } from "./format";
 import { calculateInvoice, findInvoiceProblem, formatInvoiceNumber } from "./invoice";
 import { calculateProposal, findProposalProblem, stageLines } from "./proposal";
@@ -13,6 +16,7 @@ import {
   type HrData,
   type HrTable,
   type HrTables,
+  type IndustryRecord,
   type Invoice,
   type InvoiceDraft,
   type NewRow,
@@ -42,6 +46,10 @@ export interface HrStore {
   closeProposal(id: string, outcome: ProposalOutcome, responder: string): Promise<Proposal>;
   /** Creates a draft invoice for part or all of an accepted proposal. */
   invoiceProposal(id: string, percent: number): Promise<Invoice>;
+  /** Saves each gift once. Gifts already here are only changed when money was given back. */
+  importDonations(donations: DonationInput[]): Promise<ImportResult>;
+  /** Returns how many were marked. */
+  markGiftAidClaimed(ids: string[]): Promise<number>;
   surveys: SurveyStore;
 }
 
@@ -55,10 +63,12 @@ export type ProposalOutcome = "accepted" | "declined" | "withdrawn";
 
 export type OrganisationChanges = Partial<Omit<Organisation, "id">>;
 
-const DEMO_KEY = "hr-workspace-demo-v5";
+const DEMO_KEY = "hr-workspace-demo-v6";
 const DEMO_ORGANISATION_KEY = "hr-workspace-demo-organisation-v2";
 const DEMO_SURVEY_KEY = "hr-workspace-demo-survey-v1";
 const PAGE_SIZE = 1000;
+/** The most the database takes in one go. */
+const IMPORT_SIZE = 500;
 
 /** Reads every permitted row. Shifts and timesheets cover the last 13 months. */
 export async function loadHrData(
@@ -85,6 +95,9 @@ export async function loadHrData(
 function friendlyError(error: { code?: string; message: string }): Error {
   // Checks written into the database already explain themselves.
   if (["22023", "54000"].includes(error.code ?? "")) return new Error(`${error.message}.`);
+  // The app is newer than the database: an update file has not been run yet.
+  if (error.code === "PGRST202")
+    return new Error("Your database needs its latest update. Run the new SQL file in Supabase.");
   if (error.code === "23514") return new Error("One of the values is not valid. Check the form and try again.");
   if (error.code === "42501") return new Error("You do not have permission to make this change.");
   if (error.code === "23505") return new Error("A record with these details already exists.");
@@ -171,6 +184,19 @@ export function createLiveStore(supabase: SupabaseClient, organisationId: string
     issueInvoice: (id) => runAction<Invoice>("issue_invoice", { target_invoice: id }),
     recordInvoicePayment: (id, amount) => runAction<Invoice>("record_invoice_payment", { target_invoice: id, amount }),
     voidInvoice: (id) => runAction<Invoice>("void_invoice", { target_invoice: id }),
+    async importDonations(donations) {
+      let total = NO_RESULT;
+      for (let from = 0; from < donations.length; from += IMPORT_SIZE) {
+        const batch = donations.slice(from, from + IMPORT_SIZE);
+        total = addResults(
+          total,
+          await runAction<ImportResult>("import_donations", { target_org: organisationId, donations: batch }),
+        );
+      }
+      return total;
+    },
+    markGiftAidClaimed: (ids) =>
+      runAction<number>("mark_gift_aid_claimed", { target_org: organisationId, target_records: ids }),
     surveys: {
       setStatus: (id, status) => runAction<Survey>("set_survey_status", { target_survey: id, new_status: status }),
       submit: (id, scores, comment) => runAction<void>("submit_survey", { target_survey: id, scores, comment }),
@@ -300,6 +326,22 @@ export function createDemoStore(): HrStore {
         });
       }
       save({ ...current(), [table]: (current()[table] as { id: string }[]).filter((row) => row.id !== id) });
+    },
+    async importDonations(donations) {
+      const { records, result } = mergeDonations(current().industry_records, donations, () => crypto.randomUUID());
+      save({ ...current(), industry_records: records });
+      return result;
+    },
+    async markGiftAidClaimed(ids) {
+      const chosen = new Set(ids);
+      const isReady = (row: IndustryRecord) =>
+        chosen.has(row.id) && row.module === "donations" && toClaim(row) && Boolean(row.data.declaration_on);
+      const count = current().industry_records.filter(isReady).length;
+      save({
+        ...current(),
+        industry_records: current().industry_records.map((row) => (isReady(row) ? { ...row, status: "claimed" } : row)),
+      });
+      return count;
     },
     savedOrganisation() {
       try {

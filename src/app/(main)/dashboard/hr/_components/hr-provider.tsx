@@ -4,6 +4,8 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { toast } from "@/components/ui/toast";
 import { findAlerts } from "@/lib/hr/alerts";
+import type { ImportResult } from "@/lib/hr/donations/merge";
+import type { DonationInput } from "@/lib/hr/donations/read";
 import { getPermissions, type Permissions } from "@/lib/hr/permissions";
 import {
   createDemoStore,
@@ -54,6 +56,12 @@ interface HrContextValue {
   invoices: InvoiceActions;
   proposals: ProposalActions;
   surveys: SurveyActions;
+  donations: DonationActions;
+}
+
+interface DonationActions {
+  save: (donations: DonationInput[]) => Promise<ImportResult | null>;
+  markClaimed: (ids: string[]) => Promise<number | null>;
 }
 
 interface InvoiceActions {
@@ -221,6 +229,29 @@ export function HrProvider({
         issue: (id) => changeInvoice(() => store.issueInvoice(id), "Invoice issued"),
         recordPayment: (id, amount) => changeInvoice(() => store.recordInvoicePayment(id, amount), "Payment recorded"),
         cancel: (id) => changeInvoice(() => store.voidInvoice(id), "Invoice cancelled"),
+      },
+      donations: {
+        save: async (donations) => {
+          try {
+            return await store.importDonations(donations);
+          } catch (importError) {
+            reportFailure(importError);
+            return null;
+          } finally {
+            // Part of a long file may have been saved, so the page always shows what is really there.
+            await loadFrom(store);
+          }
+        },
+        markClaimed: async (ids) => {
+          try {
+            const count = await store.markGiftAidClaimed(ids);
+            await loadFrom(store);
+            return count;
+          } catch (claimError) {
+            reportFailure(claimError);
+            return null;
+          }
+        },
       },
       surveys: {
         setStatus: async (id, status) => {

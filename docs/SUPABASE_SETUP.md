@@ -103,3 +103,12 @@ Open **Company → Integrations**. Slack, Teams and Companies House need `APP_EN
 The login page has a **Try live demo** button. The address `/demo` does the same and can be linked from any site. For forms that ask for test credentials, use `demo@ninjabyte.co` with the password `NinjaDemo2026!`.
 
 These details are public on purpose. They open made-up data in the visitor's own browser, not an account in the database, so visitors cannot change the password, see real records or affect each other. Never create a real login with that password.
+
+## Donations from other platforms
+
+Already set up? Run `supabase/migrations/202612270011_donation_platforms.sql` once in the SQL Editor. Saved records are not changed.
+
+- **Files:** any CSV or Excel export works. The file is read in the browser and is not uploaded.
+- **Donorbox and Stripe:** need `APP_ENCRYPTION_KEY` in Vercel, so keys can be locked. Stripe only accepts restricted keys with read access to Charges and Balance transactions.
+- **Zapier and webhooks:** each platform gets its own private link. A link can only add donations.
+- Linked accounts are checked when someone opens the Donations page, at most once an hour. The last 120 days are read again each time, so refunds are noticed.

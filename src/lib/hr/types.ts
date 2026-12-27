@@ -255,6 +255,9 @@ export interface IndustryRecord extends BaseRow {
   customer_id: string | null;
   parent_id: string | null;
   data: WorkValues;
+  /** The gift's own number on the platform it came from, so it is only ever stored once. */
+  external_ref?: string | null;
+  payment_ref?: string | null;
 }
 
 /** Reviews, skills, training, equipment and other records about people. */
@@ -298,7 +301,7 @@ export interface SurveyResults {
 }
 
 export interface Integration extends BaseRow {
-  kind: "slack" | "teams" | "companies_house" | "bank_holidays" | "downloads";
+  kind: "slack" | "teams" | "companies_house" | "bank_holidays" | "downloads" | "donorbox" | "stripe";
   settings: WorkValues;
 }
 

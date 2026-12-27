@@ -17,17 +17,17 @@ const MONTHS = [
 ];
 /** Long enough to see the change, short enough not to wait for it. */
 const MOTION = { animationDuration: 450, animationEasing: "ease-out" } as const;
-const CURSOR = { fill: "var(--muted)", opacity: 0.6 };
+export const CURSOR = { fill: "var(--muted)", opacity: 0.6 };
 export const AXIS = {
   tickLine: false,
   axisLine: false,
   tickMargin: 8,
   tick: { fill: "var(--muted-foreground)" },
 } as const;
-const COLUMN = { maxBarSize: 24, radius: [4, 4, 0, 0] as [number, number, number, number], ...MOTION };
+export const COLUMN = { maxBarSize: 24, radius: [4, 4, 0, 0] as [number, number, number, number], ...MOTION };
 
 const number = (value: number) => value.toLocaleString("en-GB", { maximumFractionDigits: 1 });
-const plural = (count: number, one: string, many = `${one}s`) => `${number(count)} ${count === 1 ? one : many}`;
+export const plural = (count: number, one: string, many = `${one}s`) => `${number(count)} ${count === 1 ? one : many}`;
 const signed = (value: number) => `${value > 0 ? "+" : ""}${number(value)}`;
 /** "Jul 2026" becomes "Jul" under the chart. The tooltip and table keep the year. */
 export const shortMonth = (month: string) => month.split(" ")[0];
@@ -168,6 +168,9 @@ function topRows(rows: NamedAmount[]): NamedAmount[] {
 }
 
 interface RankedChartProps {
+  /** What each bar is. */
+  rowName?: string;
+  emptyTitle?: string;
   title: string;
   description: string;
   headline: string;
@@ -178,8 +181,20 @@ interface RankedChartProps {
 }
 
 /** Bars side by side, each with its own figure at the end, so no scale is needed. */
-function RankedChart({ title, description, headline, note, column, rows, show }: Readonly<RankedChartProps>) {
+export function RankedChart({
+  title,
+  description,
+  headline,
+  note,
+  column,
+  rows,
+  show,
+  rowName = "Department",
+  emptyTitle,
+}: Readonly<RankedChartProps>) {
   const shown = topRows(rows);
+  // Leaves room for the longest label, so an amount is never cut off.
+  const labelRoom = 20 + 7 * Math.max(0, ...shown.map((row) => show(row.value).length));
   return (
     <ChartCard
       title={title}
@@ -187,11 +202,17 @@ function RankedChart({ title, description, headline, note, column, rows, show }:
       headline={headline}
       note={note}
       config={{ value: { label: column, theme: CHART_BLUE } }}
-      columns={["Department", column]}
+      columns={[rowName, column]}
       rows={[...rows].sort((a, b) => b.value - a.value).map((row) => [row.name, show(row.value)])}
       isEmpty={rows.every((row) => row.value === 0)}
+      emptyTitle={emptyTitle}
     >
-      <BarChart accessibilityLayer data={shown} layout="vertical" margin={{ left: 0, right: 56, top: 0, bottom: 0 }}>
+      <BarChart
+        accessibilityLayer
+        data={shown}
+        layout="vertical"
+        margin={{ left: 0, right: labelRoom, top: 0, bottom: 0 }}
+      >
         <XAxis type="number" hide domain={[0, "dataMax"]} />
         <YAxis type="category" dataKey="name" width={104} {...AXIS} />
         <ChartTooltip

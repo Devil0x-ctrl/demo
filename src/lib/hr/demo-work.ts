@@ -1,7 +1,60 @@
+import { buildDonation } from "./donations/read";
 import { addDays } from "./format";
 import { calculateProposal } from "./proposal";
 import { DEFAULT_TERMS, findTemplate } from "./proposal-templates";
 import type { Customer, IndustryRecord, InvoiceLine, Proposal, ProposalSeller, WorkValues } from "./types";
+
+const DONORS = [
+  ["Amelia Hart", "14 Mill Lane", "LS6 2AB"],
+  ["Joseph Okafor", "Flat 2 Albion Court", "M1 4BT"],
+  ["Priya Shah", "", ""],
+  ["Tom Ellery", "3 Quarry Road", "S10 1AA"],
+  ["Lena Frost", "8 Park View", "YO1 7AA"],
+  ["Marcus Bell", "27 Station Road", "LS1 4DY"],
+  ["Grace Lin", "5 Orchard Close", "HG1 5AH"],
+  ["Anonymous", "", ""],
+] as const;
+
+/** A year of gifts from several platforms. The same every time, so the sample never jumps about. */
+function sampleDonations(today: string): IndustryRecord[] {
+  const platforms = ["justgiving", "donorbox", "justgiving", "stripe", "cafdonate", "justgiving", "donorbox"];
+  const amounts = [10, 25, 50, 15, 100, 20, 35, 250, 12, 40];
+  return Array.from({ length: 66 }, (_, index) => {
+    const platform = platforms[index % platforms.length];
+    const [name, address, postcode] = DONORS[(index * 5 + Math.floor(index / 7)) % DONORS.length];
+    const amount = amounts[(index * 3 + Math.floor(index / 9)) % amounts.length];
+    const isNamed = name !== "Anonymous";
+    const { payment_ref, ...donation } = buildDonation(
+      {
+        amount,
+        date: addDays(today, -Math.round(3 + index * 5.3)),
+        name,
+        id: String(41_000 + index),
+        email: isNamed ? `${name.toLowerCase().replace(" ", ".")}@example.com` : "",
+        address,
+        postcode,
+        giftAid: isNamed && platform !== "stripe" && index % 4 !== 3,
+        campaign: index % 3 === 0 ? "Winter meals" : "Youth club",
+        fee: Math.round(amount * 1.9 + 20) / 100,
+        refunded: index === 9 ? amount : 0,
+        frequency: platform === "donorbox" ? "monthly" : null,
+      },
+      platform,
+      platform === "justgiving" ? "platform" : "us",
+    );
+    const isClaimed =
+      donation.data.gift_aid_by === "us" && index > 34 && donation.status === "received" && Boolean(address);
+    return {
+      ...donation,
+      payment_ref,
+      id: `demo-gift-${index}`,
+      module: "donations",
+      status: isClaimed ? "claimed" : donation.status,
+      customer_id: null,
+      parent_id: null,
+    };
+  });
+}
 
 /** Made-up customers and records for each industry, so the sample workspace is never empty. */
 export function createDemoWork(today: string, seller: ProposalSeller) {
@@ -257,6 +310,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
       received_on: day(-30),
       fund: "Winter meals",
     }),
+    ...sampleDonations(today),
     record("grant-1", "grants", "Larkspur Foundation: youth club", "planning", {
       kind: "trust",
       amount_asked: 12000,

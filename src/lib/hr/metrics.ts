@@ -169,10 +169,10 @@ export function latestRightToWork(data: HrData) {
   return [...latest.values()];
 }
 
-const monthLabel = (first: string) => formatDate(first, { month: "short", year: "numeric" });
+export const monthLabel = (first: string) => formatDate(first, { month: "short", year: "numeric" });
 
 /** The first and last day of each month, oldest first and ending with this month. */
-function recentMonths(months: number) {
+export function recentMonths(months: number) {
   const [year, month] = todayKey().split("-").map(Number);
   return Array.from({ length: months }, (_, index) => ({
     first: new Date(Date.UTC(year, month - months + index, 1)).toISOString().slice(0, 10),

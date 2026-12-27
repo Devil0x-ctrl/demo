@@ -1,5 +1,6 @@
 import { CalendarHeart, HandCoins, HandHeart, Landmark } from "lucide-react";
 
+import { PLATFORM_OPTIONS } from "../donations/platforms";
 import { formatMoney } from "../format";
 import type { WorkValues } from "../types";
 import { dateCheck, is, num, options, roundPounds, text } from "./helpers";
@@ -10,6 +11,10 @@ const isIndividual = is("kind", "one_off", "regular", "sponsored");
 /** 25p for every £1, for donations from people who have made a declaration. */
 export const giftAid = (values: WorkValues) =>
   isIndividual(values) && text(values.gift_aid) === "yes" ? roundPounds(num(values.amount) * 0.25) : 0;
+
+const hasGiftAid = (values: WorkValues) => isIndividual(values) && text(values.gift_aid) === "yes";
+/** Some platforms claim from HMRC for the charity. Claiming those again would be claiming twice. */
+export const isOursToClaim = (values: WorkValues) => hasGiftAid(values) && text(values.gift_aid_by) !== "platform";
 
 export const CHARITY_MODULES: WorkModule[] = [
   {
@@ -43,7 +48,40 @@ export const CHARITY_MODULES: WorkModule[] = [
         name: "declaration_on",
         label: "Gift Aid declaration made on",
         type: "date",
-        when: (values) => isIndividual(values) && text(values.gift_aid) === "yes",
+        when: hasGiftAid,
+      },
+      {
+        name: "gift_aid_by",
+        label: "Who claims the Gift Aid?",
+        type: "select",
+        when: hasGiftAid,
+        help: "Leave empty if you claim it yourself.",
+        options: options(["us", "We do"], ["platform", "The platform does"]),
+      },
+      { name: "donor_title", label: "Donor's title", placeholder: "Mrs", when: isOursToClaim },
+      { name: "house", label: "House name or number", when: isOursToClaim, help: "HMRC asks for this on a claim." },
+      { name: "postcode", label: "Postcode", when: isOursToClaim },
+      { name: "email", label: "Donor's email" },
+      {
+        name: "platform",
+        label: "Where did it come from?",
+        type: "select",
+        help: "Leave empty if it was paid straight to you.",
+        options: PLATFORM_OPTIONS,
+      },
+      { name: "campaign", label: "Campaign or page", when: (values) => Boolean(values.platform) },
+      { name: "fee", label: "Platform fee (£)", type: "money", when: (values) => Boolean(values.platform) },
+      {
+        name: "refunded_amount",
+        label: "Money given back (£)",
+        type: "money",
+        when: (values) => num(values.refunded_amount) > 0,
+      },
+      {
+        name: "overclaimed",
+        label: "Do you still need to tell HMRC about Gift Aid on the money given back?",
+        type: "yesno",
+        when: (values) => Boolean(values.overclaimed),
       },
       { name: "fund", label: "For a particular purpose?", placeholder: "Leave empty for general funds" },
       { name: "notes", label: "Notes", type: "textarea" },
@@ -56,12 +94,12 @@ export const CHARITY_MODULES: WorkModule[] = [
         label: "Gift Aid claimed",
         tone: "good",
         closed: true,
-        when: (values) => giftAid(values) > 0,
+        when: isOursToClaim,
       },
       { value: "refunded", label: "Returned", tone: "bad", closed: true },
     ],
     checks: (record) => {
-      if (giftAid(record.data) === 0 || record.status === "pledged") return [];
+      if (!isOursToClaim(record.data) || record.status === "pledged") return [];
       const checks: WorkCheck[] = [];
       if (!record.data.declaration_on) {
         checks.push({
@@ -88,9 +126,9 @@ export const CHARITY_MODULES: WorkModule[] = [
     },
     total: { label: "Donations with Gift Aid", value: (values) => num(values.amount) + giftAid(values) },
     steps: [
-      "Record the gift. Gift Aid is worked out for you.",
-      "Add the date of the declaration.",
-      "Mark it claimed after you claim from HMRC.",
+      "Link a platform, import its file, or add a gift by hand.",
+      "Gift Aid is worked out for you, and each gift is only counted once.",
+      "Open Gift Aid claim for the list to send to HMRC.",
     ],
   },
   {

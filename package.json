@@ -50,6 +50,7 @@
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.94.0",
     "react-resizable-panels": "^4.28.0",
+    "read-excel-file": "^9.3.32",
     "recharts": "^3.8.0",
     "server-only": "^0.0.1",
     "shadcn": "^4.24.1",
@@ -57,6 +58,7 @@
     "simple-icons": "^16.41.0",
     "temporal-polyfill": "^1.0.9",
     "topojson-client": "^3.1.0",
+    "write-excel-file": "^4.1.23",
     "zod": "^4.6.7",
     "zustand": "^5.1.1"
   },
