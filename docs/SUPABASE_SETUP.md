@@ -97,3 +97,9 @@ Open **Company → Integrations**. Slack, Teams and Companies House need `APP_EN
 - Create credit notes, take card payments, or file VAT or CIS returns. Ask an accountant to check your first invoices.
 - Take subscription payments.
 - Sync with Xero, Sage, QuickBooks or HMRC by itself. Those need an approved developer account with each company.
+
+## The live demo
+
+The login page has a **Try live demo** button. The address `/demo` does the same and can be linked from any site. For forms that ask for test credentials, use `demo@ninjabyte.co` with the password `NinjaDemo2026!`.
+
+These details are public on purpose. They open made-up data in the visitor's own browser, not an account in the database, so visitors cannot change the password, see real records or affect each other. Never create a real login with that password.

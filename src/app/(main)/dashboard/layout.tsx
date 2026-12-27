@@ -7,10 +7,7 @@ import { cn } from "cn";
 import { AppSidebar } from "@/app/(main)/dashboard/_components/sidebar/app-sidebar";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { DEMO_WORKSPACE } from "@/lib/hr/demo-data";
-import { getLiveWorkspace } from "@/lib/hr/workspace";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getWorkspace } from "@/lib/server/workspace";
 import { getPreference } from "@/server/server-actions";
 
 import { LayoutControls } from "./_components/header/layout-controls";
@@ -18,14 +15,12 @@ import { SearchDialog } from "./_components/header/search-dialog";
 import { ThemeSwitcher } from "./_components/header/theme-switcher";
 
 async function getAccount() {
-  const workspace = isSupabaseConfigured()
-    ? await getLiveWorkspace(await createSupabaseServerClient())
-    : DEMO_WORKSPACE;
+  const workspace = await getWorkspace();
   return {
     name: workspace?.user.name ?? "Account",
     email: workspace?.user.email ?? "",
     avatar: "",
-    canSignOut: isSupabaseConfigured(),
+    isDemo: workspace?.mode === "demo",
     // Someone who has not joined a company yet gets the smallest menu.
     industry: workspace?.organisation.industry ?? null,
     role: workspace?.role ?? ("employee" as const),

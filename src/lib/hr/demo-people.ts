@@ -93,7 +93,7 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
     person(
       "asset-1",
       "assets",
-      "Delivery van",
+      "Works van",
       "issued",
       { kind: "vehicle", serial: "AB12 CDE", value: 14500, issued_on: day(-160), mot_due: day(12) },
       7,
@@ -106,7 +106,7 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
       { kind: "computer", serial: "LT-0042", value: 850, issued_on: day(-250) },
       10,
     ),
-    person("contractor-1", "contractors", "Example Web Ltd", "working", {
+    person("contractor-1", "contractors", "Brightline Web Ltd", "working", {
       kind: "own_company",
       role: "Website redesign",
       day_rate: 380,
@@ -118,9 +118,9 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
       contract_signed: "yes",
       work_check: "yes",
     }),
-    person("opening-1", "job_openings", "Warehouse Associate", "interviewing", {
+    person("opening-1", "job_openings", "Bricklayer", "interviewing", {
       kind: "new",
-      department: "Operations",
+      department: "Construction",
       places: 2,
       salary_from: 24500,
       salary_to: 26500,
@@ -166,7 +166,7 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
         kind: "annual",
         meeting_on: day(5),
         rating: "4",
-        strengths: "Kept the warehouse running through the busiest month.",
+        strengths: "Kept the site running through the busiest month.",
         improve: "Hand over more tasks to the team.",
       },
       5,
@@ -224,7 +224,7 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
     person(
       "succession-1",
       "succession",
-      "Warehouse Supervisor",
+      "Site Manager",
       "active",
       {
         kind: "critical",
@@ -235,9 +235,9 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
       5,
     ),
     person("succession-2", "succession", "Finance Officer", "active", { kind: "specialist", review_on: day(60) }, 3),
-    skill(1, 5, "Forklift driving", 4, { kind: "certificate", expires_on: day(24) }),
-    skill(2, 1, "Forklift driving", 3, { kind: "certificate", expires_on: day(400) }),
-    skill(3, 9, "Forklift driving", 1),
+    skill(1, 5, "Scaffold inspection", 4, { kind: "certificate", expires_on: day(24) }),
+    skill(2, 1, "Scaffold inspection", 3, { kind: "certificate", expires_on: day(400) }),
+    skill(3, 9, "Scaffold inspection", 1),
     skill(4, 6, "First aid", 3, { kind: "certificate", expires_on: day(210) }),
     skill(5, 2, "Customer service", 4),
     skill(6, 8, "Customer service", 2, { wants_more: "yes" }, "claimed"),
@@ -318,23 +318,23 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
       { kind: "yearly", salary: 38900, pension_percent: 5, bonus: 1000, benefits_value: 600, holiday_days: 25 },
       6,
     ),
-    person("planned-1", "planned_roles", "Delivery Driver", "approved", {
+    person("planned-1", "planned_roles", "Electrician", "approved", {
       kind: "add",
-      department: "Operations",
+      department: "Construction",
       salary: 26000,
       start_date: day(45),
       plan: "expected",
     }),
     person("planned-2", "planned_roles", "Marketing Assistant", "idea", {
       kind: "add",
-      department: "Retail",
+      department: "Lettings",
       salary: 25500,
       start_date: day(100),
       plan: "growth",
     }),
-    person("planned-3", "planned_roles", "Retail Assistant", "idea", {
+    person("planned-3", "planned_roles", "Lettings Negotiator", "idea", {
       kind: "remove",
-      department: "Retail",
+      department: "Lettings",
       salary: 23500,
       start_date: day(130),
       plan: "cautious",
@@ -342,13 +342,13 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
   ];
 
   const finance_records: FinanceRecord[] = [
-    finance("supplier-1", "suppliers", "Sample Supplies Ltd", "active", {
+    finance("supplier-1", "suppliers", "Kestrel Supplies Ltd", "active", {
       kind: "goods",
       terms: 30,
       bank_checked: "yes",
       rating: "3",
     }),
-    finance("supplier-2", "suppliers", "Example Vans", "checking", {
+    finance("supplier-2", "suppliers", "Redwing Vans", "checking", {
       kind: "services",
       terms: 14,
       bank_checked: "no",
@@ -378,7 +378,7 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
       { kind: "services", net: 310, vat: 62, bill_date: day(-20), due_on: day(-6) },
       "supplier-2",
     ),
-    finance("budget-1", "budgets", "Warehouse equipment", "active", {
+    finance("budget-1", "budgets", "Site equipment", "active", {
       kind: "team",
       amount: 8000,
       spent: 5200,
@@ -422,9 +422,9 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
       },
       "budget-1",
     ),
-    finance("contract-f-1", "contracts", "Warehouse lease", "active", {
+    finance("contract-f-1", "contracts", "Yard lease", "active", {
       kind: "lease",
-      party: "Sample Estates",
+      party: "Oakfield Estates",
       yearly_value: 28000,
       start_date: day(-700),
       end_date: day(395),
@@ -432,14 +432,14 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
     }),
     finance("contract-f-2", "contracts", "Card machine rental", "active", {
       kind: "software",
-      party: "Example Payments",
+      party: "Linden Payments",
       yearly_value: 960,
       start_date: day(-320),
       end_date: day(45),
       auto_renews: "yes",
       notice_days: 30,
     }),
-    finance("fixed-1", "fixed_assets", "Delivery van", "in_use", {
+    finance("fixed-1", "fixed_assets", "Works van", "in_use", {
       kind: "vehicle",
       cost: 18500,
       bought_on: day(-500),

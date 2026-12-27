@@ -5,12 +5,15 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { cn } from "cn";
+import { Play } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import { DEMO_EMAIL, DEMO_PASSWORD, leaveDemoTo } from "@/lib/demo-account";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -38,6 +41,12 @@ export function LoginForm({ next }: Readonly<{ next?: string }>) {
 
   const onSubmit = async (values: LoginValues) => {
     setError(null);
+    // The demo account is public, so it opens sample data and never reaches the real login system.
+    if (values.email.trim().toLowerCase() === DEMO_EMAIL) {
+      if (values.password === DEMO_PASSWORD) window.location.assign("/demo");
+      else setError("That is not the demo password. Use the Try live demo button instead.");
+      return;
+    }
     const { error: signInError } = await createSupabaseBrowserClient().auth.signInWithPassword(values);
     if (signInError) {
       setError(
@@ -48,7 +57,7 @@ export function LoginForm({ next }: Readonly<{ next?: string }>) {
       return;
     }
     // A full page load makes the server read the new session.
-    window.location.assign(safeRedirectPath(next));
+    window.location.assign(leaveDemoTo(safeRedirectPath(next)));
   };
 
   return (
@@ -76,6 +85,12 @@ export function LoginForm({ next }: Readonly<{ next?: string }>) {
         {isSubmitting && <Spinner data-icon="inline-start" />}
         Login
       </Button>
+      {/* A plain link, so it works even before the page has finished loading. */}
+      <a className={cn(buttonVariants({ variant: "outline" }), "w-full")} href="/demo">
+        <Play data-icon="inline-start" />
+        Try live demo
+      </a>
+      <p className="text-muted-foreground text-center text-xs">No sign-up. You get your own copy with made-up data.</p>
       <ProviderButtons next={safeRedirectPath(next)} />
       <Link
         prefetch={false}

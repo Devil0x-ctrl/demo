@@ -2,18 +2,13 @@ import type { ReactNode } from "react";
 
 import { redirect } from "next/navigation";
 
-import { DEMO_WORKSPACE } from "@/lib/hr/demo-data";
-import { getLiveWorkspace } from "@/lib/hr/workspace";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getWorkspace } from "@/lib/server/workspace";
 
 import { HrProvider } from "./_components/hr-provider";
 import { HrShell } from "./_components/hr-shell";
 
 export default async function HrLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const workspace = isSupabaseConfigured()
-    ? await getLiveWorkspace(await createSupabaseServerClient())
-    : DEMO_WORKSPACE;
+  const workspace = await getWorkspace();
   if (!workspace) redirect("/onboarding");
 
   return (

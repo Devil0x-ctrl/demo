@@ -1,3 +1,4 @@
+import { DEMO_EMAIL } from "../demo-account";
 import { createDemoPeople } from "./demo-people";
 import { createDemoWork } from "./demo-work";
 import { addDays, startOfWeek, todayKey, ukTimestamp, weekdayOf } from "./format";
@@ -20,14 +21,14 @@ export const DEMO_WORKSPACE: Workspace = {
   mode: "demo",
   organisation: {
     id: "demo-organisation",
-    name: "Northstar Services Ltd",
-    legal_name: "Northstar Services Limited",
+    name: "Northstar Homes Ltd",
+    legal_name: "Northstar Homes Limited",
     company_number: null,
-    industry: null,
+    industry: "construction",
     employee_band: "11-50",
   },
   role: "owner",
-  user: { id: "demo-user", name: "Demo user", email: "Sample workspace" },
+  user: { id: "demo-user", name: "Demo user", email: DEMO_EMAIL },
 };
 
 type Person = [
@@ -42,29 +43,29 @@ type Person = [
 
 const PEOPLE: Person[] = [
   ["Amelia", "Carter", "People Operations Manager", "People", 1460, 46500, null],
-  ["Noah", "Williams", "Warehouse Associate", "Operations", 820, null, 13.6],
-  ["Olivia", "Patel", "Retail Assistant", "Retail", 610, null, 12.9],
+  ["Noah", "Williams", "Bricklayer", "Construction", 820, null, 13.6],
+  ["Olivia", "Patel", "Lettings Negotiator", "Lettings", 610, null, 12.9],
   ["George", "Thompson", "Finance Officer", "Finance", 1100, 34800, null],
   ["Mia", "Evans", "Finance Assistant", "Finance", 400, 27500, null],
-  ["James", "Wilson", "Warehouse Supervisor", "Operations", 1900, 36200, null],
-  ["Priya", "Shah", "Store Manager", "Retail", 1320, 38900, null],
-  ["Daniel", "Hughes", "Delivery Driver", "Operations", 165, null, 14.1],
-  ["Sofia", "Rossi", "Retail Assistant", "Retail", 96, null, 12.9],
-  ["Ethan", "Clarke", "Warehouse Associate", "Operations", 48, null, 13.6],
+  ["James", "Wilson", "Site Manager", "Construction", 1900, 36200, null],
+  ["Priya", "Shah", "Lettings Manager", "Lettings", 1320, 38900, null],
+  ["Daniel", "Hughes", "Electrician", "Construction", 165, null, 14.1],
+  ["Sofia", "Rossi", "Property Assistant", "Lettings", 96, null, 12.9],
+  ["Ethan", "Clarke", "Carpenter", "Construction", 48, null, 13.6],
   ["Grace", "Okafor", "Recruitment Adviser", "People", 260, 31400, null],
-  ["Leo", "Bennett", "Warehouse Associate", "Operations", 12, null, 13.6],
+  ["Leo", "Bennett", "Trainee Bricklayer", "Construction", 12, null, 13.6],
 ];
 
 const employeeId = (index: number) => `demo-employee-${index + 1}`;
 
 const seller: InvoiceSeller = {
-  business_name: "Northstar Services Ltd",
-  address: "12 Sample Street\nLondon\nN1 0AA",
+  business_name: "Northstar Homes Ltd",
+  address: "12 Station Street\nLondon\nN1 0AA",
   email: "accounts@northstar.example",
   phone: "020 7946 0000",
   company_number: null,
   vat_number: "GB999999973",
-  bank_account_name: "Northstar Services Ltd",
+  bank_account_name: "Northstar Homes Ltd",
   sort_code: "00-00-00",
   account_number: "00000000",
   footer_note: "Thank you for your business.",
@@ -97,11 +98,11 @@ const line = (description: string, quantity: number, unitPrice: number, isLabour
   is_labour: isLabour,
 });
 
-/** Sample records dated around today, so the demo never looks out of date. */
+/** Made-up records dated around today, so the demo never looks out of date. */
 export function createDemoData(): HrData {
   const today = todayKey();
   const week = startOfWeek(today);
-  const managers: Record<string, number> = { People: 0, Finance: 3, Operations: 5, Retail: 6 };
+  const managers: Record<string, number> = { People: 0, Finance: 3, Construction: 5, Lettings: 6 };
 
   const employees: Employee[] = PEOPLE.map(([first, last, title, department, daysEmployed], index) => ({
     id: employeeId(index),
@@ -116,7 +117,11 @@ export function createDemoData(): HrData {
     department,
     job_title: title,
     location:
-      department === "Operations" ? "Warehouse" : department === "Retail" ? "High Street store" : "London office",
+      department === "Construction"
+        ? "Church Lane site"
+        : department === "Lettings"
+          ? "Lettings office"
+          : "Head office",
     employment_status: daysEmployed < 180 ? "probation" : "active",
     manager_employee_id: managers[department] === index ? null : employeeId(managers[department]),
   }));
@@ -149,20 +154,33 @@ export function createDemoData(): HrData {
         .filter((day) => (day + position) % 3 !== 0)
         .map((day) => {
           const date = addDays(week, offset + day);
-          const isRetail = PEOPLE[person][3] === "Retail";
+          const isLettings = PEOPLE[person][3] === "Lettings";
           return {
             id: `demo-shift-${offset}-${person}-${day}`,
             employee_id: employeeId(person),
-            starts_at: ukTimestamp(date, isRetail ? "10:00" : "08:00"),
-            ends_at: ukTimestamp(date, isRetail ? "18:00" : "16:00"),
+            starts_at: ukTimestamp(date, isLettings ? "10:00" : "08:00"),
+            ends_at: ukTimestamp(date, isLettings ? "18:00" : "16:00"),
             unpaid_break_minutes: 30,
-            location: isRetail ? "High Street store" : "Warehouse",
-            role_title: isRetail ? "Shop floor" : "Goods-in",
+            location: isLettings ? "Lettings office" : "Church Lane site",
+            role_title: isLettings ? "Viewings" : "Site work",
             status: offset === 0 ? ("published" as const) : ("draft" as const),
           };
         }),
     ),
   );
+
+  // Someone may open the demo on a Sunday, so there are always a few people working today.
+  if ([0, 6].includes(weekdayOf(today))) {
+    for (const person of [5, 1, 2]) {
+      shifts.push({
+        ...(shifts.find((shift) => shift.employee_id === employeeId(person)) ?? shifts[0]),
+        id: `demo-shift-today-${person}`,
+        starts_at: ukTimestamp(today, "09:00"),
+        ends_at: ukTimestamp(today, "14:00"),
+        status: "published",
+      });
+    }
+  }
 
   const timesheets: Timesheet[] = [];
   for (let back = 45; back >= 1; back -= 1) {
@@ -177,7 +195,7 @@ export function createDemoData(): HrData {
         clock_in: ukTimestamp(date, "08:00"),
         clock_out: ukTimestamp(date, position % 2 ? "16:30" : "16:00"),
         break_minutes: 30,
-        task: PEOPLE[person][3] === "Retail" ? "Shop floor" : "Warehouse shift",
+        task: PEOPLE[person][3] === "Lettings" ? "Viewings" : "Site work",
         status: back <= 4 ? "submitted" : "approved",
         review_note: null,
       });
@@ -242,6 +260,7 @@ export function createDemoData(): HrData {
     ["British / Irish", null],
     ["Pre-settled status", 480],
     ["Settled status", null],
+    ["British / Irish", null],
     ["British / Irish", null],
     ["British / Irish", null],
   ] as const;
@@ -317,7 +336,7 @@ export function createDemoData(): HrData {
       ["Employment contract", "Contract", 0, null],
       ["Right to work check", "Compliance", 1, 42],
       ["Signed handbook acknowledgement", "Policy", 3, null],
-      ["Forklift licence", "Compliance", 5, 25],
+      ["Site safety card", "Compliance", 5, 25],
     ].map(([title, category, person, expiry], index) => ({
       id: `demo-document-${index + 1}`,
       employee_id: employeeId(Number(person)),
@@ -328,10 +347,10 @@ export function createDemoData(): HrData {
       created_at: ukTimestamp(addDays(today, -60 - index), "09:00"),
     })),
     candidates: [
-      candidate(1, "Ruby", "Marsh", "Retail Assistant", "applied", "Indeed"),
-      candidate(2, "Omar", "Farouk", "Warehouse Associate", "interview", "Referral"),
+      candidate(1, "Ruby", "Marsh", "Lettings Negotiator", "applied", "Indeed"),
+      candidate(2, "Omar", "Farouk", "Bricklayer", "interview", "Referral"),
       candidate(3, "Chloe", "Dixon", "Finance Assistant", "screening", "LinkedIn"),
-      candidate(4, "Tom", "Gallagher", "Delivery Driver", "offer", "Company website"),
+      candidate(4, "Tom", "Gallagher", "Electrician", "offer", "Company website"),
     ],
     expenses: [
       {
@@ -339,7 +358,7 @@ export function createDemoData(): HrData {
         employee_id: employeeId(7),
         spent_on: addDays(today, -3),
         category: "Travel",
-        description: "Parking for customer delivery",
+        description: "Parking at Church Lane site",
         amount: 14.5,
         status: "submitted",
         review_note: null,
@@ -354,6 +373,26 @@ export function createDemoData(): HrData {
         status: "approved",
         review_note: null,
       },
+      {
+        id: "demo-expense-3",
+        employee_id: employeeId(2),
+        spent_on: addDays(today, -2),
+        category: "Travel",
+        description: "Mileage for three viewings",
+        amount: 21.6,
+        status: "submitted",
+        review_note: null,
+      },
+      {
+        id: "demo-expense-4",
+        employee_id: employeeId(5),
+        spent_on: addDays(today, -5),
+        category: "Equipment",
+        description: "Replacement drill bits",
+        amount: 38.95,
+        status: "submitted",
+        review_note: null,
+      },
     ],
     onboarding_tasks: [
       task(1, "Issue and sign employment contract", -12, true),
@@ -365,7 +404,7 @@ export function createDemoData(): HrData {
     performance_goals: [
       goal(1, 0, "Launch the quarterly people report", 36, 60),
       goal(2, 1, "Complete health and safety refresher", 20, 0),
-      goal(3, 6, "Improve store rota coverage at weekends", 60, 35),
+      goal(3, 6, "Cut the time homes stand empty", 60, 35),
     ],
     right_to_work_checks: permissions.map(([permission, expiry], index) => ({
       id: `demo-rtw-${index + 1}`,
@@ -410,7 +449,7 @@ export function createDemoData(): HrData {
       {
         id: "demo-record-1",
         name: "Employers' liability insurance",
-        provider: "Sample Insurance",
+        provider: "Fairview Insurance",
         reference: "EL-0001",
         expires_on: addDays(today, 40),
         notes: null,
@@ -433,7 +472,7 @@ export function createDemoData(): HrData {
     integrations: [{ id: "demo-bank-holidays", kind: "bank_holidays", settings: { region: "england-and-wales" } }],
     ai_role_rules: [],
     invoices: [
-      invoice(4, "demo-customer-2", 0, "draft", [line("Office clearance", 1, 480, true)]),
+      invoice(4, "demo-customer-2", 0, "draft", [line("Garden clearance", 1, 480, true)]),
       invoice(
         3,
         "demo-customer-1",
@@ -442,8 +481,8 @@ export function createDemoData(): HrData {
         [line("Site labour, 5 days", 5, 240, true), line("Timber and fixings", 1, 318.4, false)],
         { vat_treatment: "reverse_charge", cis_rate: 20, reference: "PO-1182" },
       ),
-      invoice(2, "demo-customer-2", -44, "issued", [line("Furniture delivery", 3, 65, true)]),
-      invoice(1, "demo-customer-1", -70, "paid", [line("Storage, 4 weeks", 4, 95.5, false)]),
+      invoice(2, "demo-customer-2", -44, "issued", [line("Fence repairs", 3, 65, true)]),
+      invoice(1, "demo-customer-1", -70, "paid", [line("Scaffold hire, 4 weeks", 4, 95.5, false)]),
     ],
   };
 }

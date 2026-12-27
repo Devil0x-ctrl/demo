@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { createServerClient } from "@supabase/ssr";
 
+import { DEMO_COOKIE } from "@/lib/demo-account";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 
 /** Refreshes the session and sends signed-out visitors to the login page. */
@@ -9,6 +10,10 @@ export async function proxy(request: NextRequest) {
   const config = getSupabasePublicConfig();
   // Without a database the app runs as a demo with sample data only.
   if (!config) return NextResponse.next();
+  // Demo visitors get sample data that lives in their own browser. No other page opens without a login.
+  if (request.nextUrl.pathname.startsWith("/dashboard/hr") && request.cookies.has(DEMO_COOKIE)) {
+    return NextResponse.next();
+  }
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(config.url, config.publishableKey, {

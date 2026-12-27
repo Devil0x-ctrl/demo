@@ -406,7 +406,12 @@ export function HrChat({ agent, chat, inPanel = false, testRole }: Readonly<HrCh
             </MessageScrollerProvider>
           </div>
         )}
-        {error && (
+        {error && workspace.mode === "demo" && (
+          <p className="text-muted-foreground text-sm">
+            The demo answers simple questions from its own records. {error.message}
+          </p>
+        )}
+        {error && workspace.mode === "live" && (
           <Alert>
             <AlertTitle>AI is not available, so you have a built-in answer</AlertTitle>
             <AlertDescription>{error.message || "Please try again."}</AlertDescription>

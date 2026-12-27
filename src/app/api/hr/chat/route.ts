@@ -23,7 +23,7 @@ import { type AiCredentials, createModel } from "@/lib/server/ai-model";
 import { readDemoKey } from "@/lib/server/demo-ai-key";
 import { aiKeyPurpose, openSecret } from "@/lib/server/secret-box";
 import { openSession } from "@/lib/server/session";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isDemo } from "@/lib/server/workspace";
 
 export const maxDuration = 60;
 
@@ -173,7 +173,7 @@ export async function POST(request: Request) {
   const messages = readMessages(body.messages);
   if (!isAgentId(body.agent) || !messages?.length) return refuse(400, "The request could not be read.");
 
-  const access = isSupabaseConfigured() ? await openLiveAccess(request, body.agent) : await openDemoAccess(body);
+  const access = (await isDemo()) ? await openDemoAccess(body) : await openLiveAccess(request, body.agent);
   if (access instanceof Response) return access;
   const { workspace, data, credentials, finish } = access;
 

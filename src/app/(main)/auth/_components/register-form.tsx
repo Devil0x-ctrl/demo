@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import { DEMO_EMAIL, leaveDemoTo } from "@/lib/demo-account";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -55,6 +56,10 @@ export function RegisterForm() {
 
   const onSubmit = async (values: RegisterValues) => {
     setError(null);
+    if (values.email.trim().toLowerCase() === DEMO_EMAIL) {
+      setError("That email is for the demo. Use your own.");
+      return;
+    }
     const { data, error: signUpError } = await createSupabaseBrowserClient().auth.signUp({
       email: values.email,
       password: values.password,
@@ -67,7 +72,7 @@ export function RegisterForm() {
       setError(signUpError.message);
       return;
     }
-    if (data.session) window.location.assign("/onboarding");
+    if (data.session) window.location.assign(leaveDemoTo("/onboarding"));
     else setSentTo(values.email);
   };
 

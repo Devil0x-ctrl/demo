@@ -7,7 +7,7 @@ import { checkKey } from "@/lib/server/ai-model";
 import { clearDemoKey, readDemoKey, writeDemoKey } from "@/lib/server/demo-ai-key";
 import { aiKeyPurpose, canStoreSecrets, sealSecret } from "@/lib/server/secret-box";
 import { databaseReply, openSession, reply } from "@/lib/server/session";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isDemo } from "@/lib/server/workspace";
 
 const bodySchema = z.object({
   provider: z.string().refine(isAiProvider, "Choose an AI company."),
@@ -18,7 +18,7 @@ const bodySchema = z.object({
 
 /** What is connected. The key itself never leaves the server, not even to the person who added it. */
 export async function GET(request: Request) {
-  if (!isSupabaseConfigured()) {
+  if (await isDemo()) {
     if (!isSameOrigin(request)) return reply(403, "Request not allowed.");
     const saved = await readDemoKey();
     const connection = saved && {
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return reply(403, "Request not allowed.");
-  const isLive = isSupabaseConfigured();
+  const isLive = !(await isDemo());
   const session = isLive ? await openSession(request) : null;
   if (session?.refused) return session.refused;
   if (session?.workspace && !getPermissions(session.workspace.role).connect) {
@@ -88,7 +88,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!isSupabaseConfigured()) {
+  if (await isDemo()) {
     if (!isSameOrigin(request)) return reply(403, "Request not allowed.");
     await clearDemoKey();
     return Response.json({ status: "removed" });

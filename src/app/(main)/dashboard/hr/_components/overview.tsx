@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import Link from "next/link";
 
 import { cn } from "cn";
@@ -15,7 +17,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { getServiceReviews } from "@/lib/hr/employer-check";
@@ -44,6 +46,9 @@ const QUICK_ACTIONS = [
   { label: "See the rota", href: "/dashboard/hr/rota", icon: Users },
 ];
 
+/** The most pressing ones. The rest are one click away. */
+const FIRST_ITEMS = 6;
+
 function greeting() {
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(),
@@ -55,6 +60,7 @@ function greeting() {
 export function Overview() {
   const { workspace, data, can } = useHr();
   const { nameOf } = usePeople();
+  const [showAll, setShowAll] = useState(false);
   const today = todayKey();
   const week = startOfWeek(today);
   const current = data.employees.filter((person) => isCurrentEmployee(person));
@@ -211,7 +217,7 @@ export function Overview() {
               <EmptyState title="Nothing waiting" description="You are up to date." icon={CircleCheck} />
             ) : (
               <ItemGroup>
-                {attention.map((item) => (
+                {(showAll ? attention : attention.slice(0, FIRST_ITEMS)).map((item) => (
                   <Item key={item.id} variant="outline" size="sm" render={<Link href={item.href} />}>
                     <ItemContent>
                       <ItemTitle>{item.title}</ItemTitle>
@@ -224,6 +230,11 @@ export function Overview() {
                   </Item>
                 ))}
               </ItemGroup>
+            )}
+            {attention.length > FIRST_ITEMS && (
+              <Button variant="ghost" size="sm" className="mt-3" onClick={() => setShowAll(!showAll)}>
+                {showAll ? "Show fewer" : `Show all ${attention.length}`}
+              </Button>
             )}
           </CardContent>
         </Card>

@@ -59,7 +59,8 @@ export function GettingStarted() {
   const done = steps.filter((step) => step.done).length;
   const next = steps.find((step) => !step.done);
 
-  if (!next) return null;
+  // The demo is there to look around, not to set up.
+  if (!next || workspace.mode === "demo") return null;
 
   return (
     <Card>

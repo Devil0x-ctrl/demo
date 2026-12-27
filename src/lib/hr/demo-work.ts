@@ -12,13 +12,13 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
     name,
     contact_name: contact,
     email: `${id}@example.com`,
-    address: "1 Sample Street\nExampletown\nEX1 1AA",
+    address: "1 Station Street\nLeeds\nLS1 0AA",
     vat_number: null,
   });
   const customers = [
-    customer("demo-landlord", "Priya Example", "Priya Example"),
-    customer("demo-homeowner", "Sam Sample", "Sam Sample"),
-    customer("demo-client", "Northfield Example Ltd", "Alex Example"),
+    customer("demo-landlord", "Priya Nair", "Priya Nair"),
+    customer("demo-homeowner", "Sam Holloway", "Sam Holloway"),
+    customer("demo-client", "Northfield Developments Ltd", "Alex Grant"),
   ];
 
   const record = (
@@ -45,7 +45,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
     record(
       "property-1",
       "properties",
-      "Flat 2, 14 Sample Road",
+      "Flat 2, 14 Mill Road",
       "let",
       {
         kind: "flat",
@@ -66,7 +66,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
     record(
       "property-2",
       "properties",
-      "8 Example Terrace",
+      "8 Albert Terrace",
       "available",
       {
         kind: "house",
@@ -87,7 +87,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
     record(
       "property-3",
       "properties",
-      "21 Specimen Close",
+      "21 Orchard Close",
       "under_offer",
       { kind: "house", listing: "sale", asking_price: 285000, bedrooms: 3, epc_rating: "c", epc_date: day(-60) },
       homeowner,
@@ -95,7 +95,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
     record(
       "tenancy-1",
       "tenancies",
-      "Jo Tenant",
+      "Jo Marlow",
       "active",
       {
         kind: "home",
@@ -110,7 +110,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
     record(
       "viewing-1",
       "viewings",
-      "Robin Viewer",
+      "Robin Ellis",
       "booked",
       { kind: "accompanied", date: day(2), time: "17:30", shown_by: "Ada" },
       { parent_id: "property-2" },
@@ -125,7 +125,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
         priority: "urgent",
         reported_on: day(-2),
         fix_by: day(1),
-        contractor: "Sample Heating",
+        contractor: "Brightwell Heating",
         cost: 140,
       },
       { parent_id: "property-1" },
@@ -134,11 +134,11 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
     record(
       "project-1",
       "projects",
-      "Four homes at Sample Meadow",
+      "Four homes at Willow Meadow",
       "won",
       {
         kind: "new_build",
-        site_address: "Sample Meadow, Exampletown",
+        site_address: "Willow Meadow, Leeds",
         contract_value: 640000,
         plots: 4,
         floor_area: 360,
@@ -157,11 +157,11 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
     record(
       "project-2",
       "projects",
-      "Kitchen extension, 5 Example Lane",
+      "Kitchen extension, 5 Church Lane",
       "on_site",
       {
         kind: "extension",
-        site_address: "5 Example Lane, Exampletown",
+        site_address: "5 Church Lane, Leeds",
         contract_value: 48500,
         floor_area: 24,
         planning: "not_needed",
@@ -181,7 +181,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
       "enquiry",
       {
         kind: "fit_out",
-        site_address: "40 High Street, Exampletown",
+        site_address: "40 High Street, Leeds",
         floor_area: 110,
         working_days: 25,
         max_workers: 6,
@@ -193,7 +193,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
       "variations",
       "Add a roof window",
       "requested",
-      { kind: "extra", requested_by: "Sam Sample", requested_on: day(-3), value: 1350, started: "yes" },
+      { kind: "extra", requested_by: "Sam Holloway", requested_on: day(-3), value: 1350, started: "yes" },
       { parent_id: "project-2" },
     ),
     record(
@@ -216,14 +216,14 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
     record(
       "account-1",
       "client_accounts",
-      "Northfield Example Ltd",
+      "Northfield Developments Ltd",
       "active",
       {
         kind: "retainer",
         monthly_fee: 650,
         employees: 34,
         hours_included: 8,
-        contact: "Alex Example",
+        contact: "Alex Grant",
         renewal: day(24),
       },
       client,
@@ -241,23 +241,23 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
       "placements",
       "Finance assistant",
       "shortlisting",
-      { kind: "permanent", salary: 27500, fee_percent: 15, place: "Exampletown", needed_by: day(35) },
+      { kind: "permanent", salary: 27500, fee_percent: 15, place: "Leeds", needed_by: day(35) },
       { parent_id: "account-1" },
     ),
 
-    record("donation-1", "donations", "Sam Sample", "received", {
+    record("donation-1", "donations", "Sam Holloway", "received", {
       kind: "one_off",
       amount: 200,
       received_on: day(-5),
       gift_aid: "yes",
     }),
-    record("donation-2", "donations", "Northfield Example Ltd", "received", {
+    record("donation-2", "donations", "Northfield Developments Ltd", "received", {
       kind: "corporate",
       amount: 1500,
       received_on: day(-30),
       fund: "Winter meals",
     }),
-    record("grant-1", "grants", "Example Foundation: youth club", "planning", {
+    record("grant-1", "grants", "Larkspur Foundation: youth club", "planning", {
       kind: "trust",
       amount_asked: 12000,
       deadline: day(16),
@@ -281,7 +281,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
       "jobs",
       "Fit shelving in the stockroom",
       "booked",
-      { kind: "one_off", price: 420, due: day(4), assigned_to: "Grace", address: "1 Sample Street" },
+      { kind: "one_off", price: 420, due: day(4), assigned_to: "Grace", address: "1 Station Street" },
       homeowner,
     ),
     record(
@@ -305,7 +305,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
       quantity: 6,
       reorder_level: 20,
       unit_cost: 2.4,
-      supplier: "Sample Supplies",
+      supplier: "Kestrel Supplies",
     }),
 
     record(
@@ -330,7 +330,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
     record(
       "booking-1",
       "course_bookings",
-      "Northfield Example Ltd",
+      "Northfield Developments Ltd",
       "booked",
       { kind: "group", places: 4, booked_on: day(-3), amount: 380 },
       { ...client, parent_id: "course-1" },
@@ -362,7 +362,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
     record(
       "matter-1",
       "matters",
-      "Sale of 21 Specimen Close",
+      "Sale of 21 Orchard Close",
       "opening",
       {
         kind: "conveyancing",
@@ -370,7 +370,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
         fee_earner: "Ada",
         fee_type: "fixed",
         fixed_fee: 950,
-        property: "21 Specimen Close",
+        property: "21 Orchard Close",
         conflict_checked: "yes",
         identity_checked: "no",
       },
@@ -397,7 +397,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
       customer_id: "demo-homeowner",
       record_id: "demo-project-2",
       template: extension.id,
-      title: "Extension: 5 Example Lane",
+      title: "Extension: 5 Church Lane",
       valid_until: day(-5),
       introduction: extension.introduction,
       scope: extension.scope,
@@ -415,7 +415,7 @@ export function createDemoWork(today: string, seller: ProposalSeller) {
       sent_at: `${day(-34)}T10:00:00.000Z`,
       last_sent_at: null,
       responded_at: `${day(-30)}T10:00:00.000Z`,
-      responded_by: "Sam Sample",
+      responded_by: "Sam Holloway",
     },
   ];
   return { customers, industry_records, proposals };

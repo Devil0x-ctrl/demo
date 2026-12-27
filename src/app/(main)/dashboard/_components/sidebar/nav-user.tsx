@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Building2, EllipsisVertical, LogIn, LogOut } from "lucide-react";
+import { Building2, EllipsisVertical, LogOut } from "lucide-react";
 
 import { signOut } from "@/app/(main)/onboarding/actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -21,7 +21,7 @@ export interface Account {
   readonly name: string;
   readonly email: string;
   readonly avatar: string;
-  readonly canSignOut: boolean;
+  readonly isDemo: boolean;
 }
 
 export function NavUser({ user }: { readonly user: Account }) {
@@ -73,15 +73,16 @@ export function NavUser({ user }: { readonly user: Account }) {
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            {user.canSignOut ? (
+            {user.isDemo ? (
+              // A full page load drops the demo records from memory.
+              <DropdownMenuItem render={<a href="/demo/exit">Leave demo</a>}>
+                <LogOut />
+                Leave demo
+              </DropdownMenuItem>
+            ) : (
               <DropdownMenuItem onClick={() => void signOut()}>
                 <LogOut />
                 Log out
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem render={<Link prefetch={false} href="/auth/v2/login" />}>
-                <LogIn />
-                Log in
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>
