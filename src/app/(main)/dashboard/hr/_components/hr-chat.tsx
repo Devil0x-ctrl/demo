@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { Chat, useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isToolUIPart, lastAssistantMessageIsCompleteWithToolCalls } from "ai/ui";
@@ -125,15 +125,19 @@ interface HrChatProps {
   inPanel?: boolean;
   /** Sample workspace only: answers as this role would see it. */
   testRole?: OrgRole;
+  /** Asks this as soon as the chat opens, once for each new object. */
+  opening?: { text: string } | null;
 }
 
-export function HrChat({ agent, chat, inPanel = false, testRole }: Readonly<HrChatProps>) {
-  const { workspace, data, can, insert, update } = useHr();
+export function HrChat({ agent, chat, inPanel = false, testRole, opening }: Readonly<HrChatProps>) {
+  const { workspace, data: ownData, demo, can, insert, update } = useHr();
+  const data = testRole && demo ? demo.viewAs(testRole).data : ownData;
   const { nameOf, find } = usePeople();
   const [input, setInput] = useState("");
   const { title, intro } = AGENTS[agent];
   const role = testRole ?? workspace.role;
-  const rule = data.ai_role_rules.find((row) => row.role === role);
+  // Most roles cannot read the rules, but the rules still apply to them.
+  const rule = (demo?.progress.all ?? ownData).ai_role_rules.find((row) => row.role === role);
   const topics = allowedTopics(role, rule?.topics ?? null);
   const suggestions = (agent === "assistant" ? ROLE_SUGGESTIONS[role] : undefined) ?? AGENTS[agent].suggestions;
   const [ownChat] = useState(createHrChat);
@@ -164,6 +168,13 @@ export function HrChat({ agent, chat, inPanel = false, testRole }: Readonly<HrCh
     setInput("");
     void sendMessage({ text: text.trim() }, { body });
   };
+
+  const opened = useRef<object | null>(null);
+  useEffect(() => {
+    if (!opening || opened.current === opening) return;
+    opened.current = opening;
+    ask(opening.text);
+  });
 
   type ToolPart = Extract<HrAgentMessage["parts"][number], { toolCallId: string }>;
 

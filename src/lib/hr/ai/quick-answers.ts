@@ -94,6 +94,12 @@ export function quickAnswer(question: string, { data, workspace, can, pages }: C
       [{ label: "Open leave", href: `${HR}/leave` }],
     );
   }
+  if (!can.viewPay && asks("salary", "salaries", "wage", "pay", "raise", "earn") && !asks("payday", "day", "expense")) {
+    return answer("Pay is private. Your login does not cover it, so the assistant is never given those records.", [
+      "Owners, HR and payroll can ask about pay.",
+      "Your own pay statements are on the Reward statements page.",
+    ]);
+  }
   const percentages = [...question.matchAll(/(\d+(?:\.\d+)?)\s?%/g)]
     .map((match) => Number(match[1]))
     .filter((value) => value <= 50);

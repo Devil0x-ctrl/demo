@@ -40,8 +40,8 @@ function Control({ field, id, value, problem, onChange, onBlur }: Readonly<FormF
         spacing={0}
         className="w-full"
         value={value ? [value] : []}
-        // Pressing the chosen answer again clears it.
-        onValueChange={(chosen) => onChange(chosen[0] ?? "")}
+        // Pressing the chosen answer again clears it, unless an answer is needed.
+        onValueChange={(chosen) => (chosen[0] || !field.required) && onChange(chosen[0] ?? "")}
       >
         {field.options?.map((option) => (
           <ToggleGroupItem

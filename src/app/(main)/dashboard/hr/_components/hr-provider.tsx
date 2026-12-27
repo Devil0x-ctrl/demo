@@ -3,16 +3,22 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { toast } from "@/components/ui/toast";
+import { dressDemo } from "@/lib/demo/dress";
+import { demoUserId } from "@/lib/demo/people";
+import type { TourState } from "@/lib/demo/tour";
 import { findAlerts } from "@/lib/hr/alerts";
 import type { ImportResult } from "@/lib/hr/donations/merge";
 import type { DonationInput } from "@/lib/hr/donations/read";
 import { getPermissions, type Permissions } from "@/lib/hr/permissions";
+import { limitToRole } from "@/lib/hr/role-view";
 import {
+  addDemoProgress,
   createDemoStore,
   createLiveStore,
   type HrStore,
   type OrganisationChanges,
   type ProposalOutcome,
+  readDemoProgress,
   resetDemo,
 } from "@/lib/hr/store";
 import {
@@ -23,6 +29,7 @@ import {
   type Invoice,
   type InvoiceDraft,
   type NewRow,
+  type OrgRole,
   type Proposal,
   type ProposalDraft,
   type SurveyResults,
@@ -33,7 +40,17 @@ import { setIndustry } from "@/stores/industry-store";
 
 import { callApi } from "./call-api";
 
+/** Only in the sample workspace, where one visitor can be any of its people. */
+interface DemoTools {
+  progress: TourState;
+  /** Notes pages opened and questions asked, so the list of things to try can tick itself off. */
+  note: (visited: string[]) => void;
+  /** The sample records as another person would see them. */
+  viewAs: (role: OrgRole) => { data: HrData; ownEmployeeId: string | null };
+}
+
 interface HrContextValue {
+  demo: DemoTools | null;
   workspace: Workspace;
   can: Permissions;
   data: HrData;
@@ -105,9 +122,11 @@ export function HrProvider({
   const [store, setStore] = useState<HrStore>(() =>
     workspace.mode === "live"
       ? createLiveStore(createSupabaseBrowserClient(), workspace.organisation.id)
-      : createDemoStore(),
+      : createDemoStore(workspace.user.id),
   );
-  const [data, setData] = useState<HrData>(emptyHrData);
+  const [progress, setProgress] = useState<Omit<TourState, "all">>({ visited: [], touched: [] });
+  /** Live: what the database allowed. Demo: every sample record, cut down below. */
+  const [records, setData] = useState<HrData>(emptyHrData);
   const [status, setStatus] = useState<HrContextValue["status"]>("loading");
   const [error, setError] = useState<string | null>(null);
 
@@ -160,6 +179,19 @@ export function HrProvider({
     }
   }, []);
 
+  const isDemo = workspace.mode === "demo";
+  const { industry } = workspace.organisation;
+  const dressed = useMemo(() => (isDemo ? dressDemo(records, industry) : records), [isDemo, records, industry]);
+  const data = useMemo(
+    () => (isDemo ? limitToRole(dressed, workspace.role, workspace.user.id) : dressed),
+    [isDemo, dressed, workspace.role, workspace.user.id],
+  );
+
+  // Every change to the sample is written down by its store. This brings the ticks up to date.
+  useEffect(() => {
+    if (isDemo && records.employees.length > 0) setProgress(readDemoProgress());
+  }, [isDemo, records]);
+
   // The menu sits outside this provider and changes with the industry.
   useEffect(() => {
     setIndustry(workspace.organisation.industry);
@@ -168,6 +200,17 @@ export function HrProvider({
   const value = useMemo<HrContextValue>(
     () => ({
       workspace,
+      demo: isDemo
+        ? {
+            progress: { ...progress, all: dressed },
+            note: (visited) => setProgress(addDemoProgress("visited", visited)),
+            viewAs: (role) => {
+              const seen = limitToRole(dressed, role, demoUserId(role));
+              const own = seen.employees.find((person) => person.linked_user_id === demoUserId(role));
+              return { data: seen, ownEmployeeId: own?.id ?? null };
+            },
+          }
+        : null,
       can: getPermissions(workspace.role),
       data,
       status,
@@ -177,7 +220,8 @@ export function HrProvider({
       resetSampleData: async () => {
         resetDemo();
         setWorkspace(initialWorkspace);
-        setStore(createDemoStore());
+        setProgress({ visited: [], touched: [] });
+        setStore(createDemoStore(initialWorkspace.user.id));
       },
       insert: async (table, rows, message) => {
         try {
@@ -273,7 +317,10 @@ export function HrProvider({
             await store.surveys.submit(id, scores, comment);
             setData((previous) => ({
               ...previous,
-              survey_participation: [...previous.survey_participation, { id, survey_id: id }],
+              survey_participation: [
+                ...previous.survey_participation,
+                { id: `${id}:${workspace.user.id}`, survey_id: id },
+              ],
             }));
             toast.add({
               type: "success",
@@ -325,7 +372,20 @@ export function HrProvider({
         }
       },
     }),
-    [workspace, initialWorkspace, data, status, error, store, loadFrom, changeInvoice, changeProposal],
+    [
+      workspace,
+      initialWorkspace,
+      isDemo,
+      dressed,
+      progress,
+      data,
+      status,
+      error,
+      store,
+      loadFrom,
+      changeInvoice,
+      changeProposal,
+    ],
   );
 
   return <HrContext.Provider value={value}>{children}</HrContext.Provider>;

@@ -1,3 +1,4 @@
+import { demoUserId, findPersona, PERSONAS } from "../demo/people";
 import { DEMO_EMAIL } from "../demo-account";
 import { createDemoPeople } from "./demo-people";
 import { createDemoWork } from "./demo-work";
@@ -21,14 +22,14 @@ export const DEMO_WORKSPACE: Workspace = {
   mode: "demo",
   organisation: {
     id: "demo-organisation",
-    name: "Northstar Homes Ltd",
-    legal_name: "Northstar Homes Limited",
+    name: "Northstar Group Ltd",
+    legal_name: "Northstar Group Limited",
     company_number: null,
     industry: "construction",
     employee_band: "11-50",
   },
   role: "owner",
-  user: { id: "demo-user", name: "Demo user", email: DEMO_EMAIL },
+  user: { id: demoUserId("owner"), name: findPersona("owner").name, email: DEMO_EMAIL },
 };
 
 type Person = [
@@ -56,16 +57,27 @@ const PEOPLE: Person[] = [
   ["Leo", "Bennett", "Trainee Bricklayer", "Construction", 12, null, 13.6],
 ];
 
+/** Head office. Added after the rest of the team, so every other record keeps its person. */
+const HEAD_OFFICE: Person[] = [
+  ["Rachel", "Stone", "Chief Executive", "Management", 2600, 72000, null],
+  ["Omar", "Haddad", "Legal Counsel", "Management", 900, 54000, null],
+  ["Chloe", "Reed", "IT Manager", "Management", 700, 48000, null],
+];
+
 const employeeId = (index: number) => `demo-employee-${index + 1}`;
+const loginOf = (id: string) => {
+  const persona = PERSONAS.find((person) => person.employeeId === id);
+  return persona ? demoUserId(persona.role) : null;
+};
 
 const seller: InvoiceSeller = {
-  business_name: "Northstar Homes Ltd",
+  business_name: "Northstar Group Ltd",
   address: "12 Station Street\nLondon\nN1 0AA",
   email: "accounts@northstar.example",
   phone: "020 7946 0000",
   company_number: null,
   vat_number: "GB999999973",
-  bank_account_name: "Northstar Homes Ltd",
+  bank_account_name: "Northstar Group Ltd",
   sort_code: "00-00-00",
   account_number: "00000000",
   footer_note: "Thank you for your business.",
@@ -106,7 +118,7 @@ export function createDemoData(): HrData {
 
   const employees: Employee[] = PEOPLE.map(([first, last, title, department, daysEmployed], index) => ({
     id: employeeId(index),
-    linked_user_id: index === 0 ? "demo-user" : null,
+    linked_user_id: loginOf(employeeId(index)),
     employee_number: `EMP-${String(index + 1).padStart(3, "0")}`,
     first_name: first,
     last_name: last,
@@ -123,11 +135,12 @@ export function createDemoData(): HrData {
           ? "Lettings office"
           : "Head office",
     employment_status: daysEmployed < 180 ? "probation" : "active",
-    manager_employee_id: managers[department] === index ? null : employeeId(managers[department]),
+    manager_employee_id: employeeId(managers[department] === index ? 13 : managers[department]),
   }));
   employees.push({
     ...employees[1],
     id: "demo-employee-13",
+    linked_user_id: null,
     employee_number: "EMP-013",
     first_name: "Harry",
     last_name: "Lewis",
@@ -135,6 +148,22 @@ export function createDemoData(): HrData {
     start_date: addDays(today, -700),
     end_date: addDays(today, -52),
     employment_status: "terminated",
+  });
+  HEAD_OFFICE.forEach(([first, last, title, department, daysEmployed], index) => {
+    const id = employeeId(13 + index);
+    employees.push({
+      ...employees[0],
+      id,
+      linked_user_id: loginOf(id),
+      employee_number: `EMP-${String(14 + index).padStart(3, "0")}`,
+      first_name: first,
+      last_name: last,
+      work_email: `${first}.${last}@northstar.example`.toLowerCase(),
+      start_date: addDays(today, -daysEmployed),
+      department,
+      job_title: title,
+      manager_employee_id: index === 0 ? null : employeeId(13),
+    });
   });
 
   const payRates: PayRate[] = PEOPLE.map(([, , , , daysEmployed, annual, hourly], index) => ({
@@ -144,8 +173,17 @@ export function createDemoData(): HrData {
     effective_to: null,
     annual_salary: annual,
     hourly_rate: hourly,
-    pay_frequency: "monthly",
+    pay_frequency: "monthly" as const,
   }));
+  HEAD_OFFICE.forEach(([, , , , daysEmployed, annual], index) => {
+    payRates.push({
+      ...payRates[0],
+      id: `demo-rate-${14 + index}`,
+      employee_id: employeeId(13 + index),
+      effective_from: addDays(today, -daysEmployed),
+      annual_salary: annual,
+    });
+  });
 
   const shiftPeople = [1, 2, 5, 7, 8, 9];
   const shifts: Shift[] = [0, 7].flatMap((offset) =>
@@ -265,6 +303,21 @@ export function createDemoData(): HrData {
     ["British / Irish", null],
     ["British / Irish", null],
   ] as const;
+
+  const rightToWork = [...permissions, ...HEAD_OFFICE.map(() => ["British / Irish", null] as const)].map(
+    ([permission, expiry], index) => {
+      // The former employee sits between the team and head office.
+      const position = index < PEOPLE.length ? index : index + 1;
+      return {
+        id: `demo-rtw-${position + 1}`,
+        employee_id: employeeId(position),
+        permission,
+        checked_on: employees[position].start_date,
+        expires_on: expiry === null ? null : addDays(today, expiry),
+        notes: null,
+      };
+    },
+  );
 
   const invoice = (
     id: number,
@@ -411,14 +464,7 @@ export function createDemoData(): HrData {
       goal(2, 1, "Complete health and safety refresher", 20, 0),
       goal(3, 6, "Cut the time homes stand empty", 60, 35),
     ],
-    right_to_work_checks: permissions.map(([permission, expiry], index) => ({
-      id: `demo-rtw-${index + 1}`,
-      employee_id: employeeId(index),
-      permission,
-      checked_on: employees[index].start_date,
-      expires_on: expiry === null ? null : addDays(today, expiry),
-      notes: null,
-    })),
+    right_to_work_checks: rightToWork,
     benefits: [
       {
         id: "demo-benefit-1",

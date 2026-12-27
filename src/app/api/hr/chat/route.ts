@@ -8,6 +8,7 @@ import {
 } from "ai";
 import { z } from "zod";
 
+import { demoUserId } from "@/lib/demo/people";
 import { isAgentId } from "@/lib/hr/ai/agents";
 import { createHrAgent, defaultModel } from "@/lib/hr/ai/create-agent";
 import { createGuard, screenQuestion } from "@/lib/hr/ai/guard";
@@ -139,7 +140,12 @@ async function openDemoAccess(body: Record<string, unknown>): Promise<Access | R
   const rule = z.object({ enabled: z.boolean(), topics: z.array(z.string()) }).safeParse(body.rule);
   if (rule.success && !rule.data.enabled) return say(LIMIT_MESSAGES.role_off);
   return {
-    workspace: { ...DEMO_WORKSPACE, role, organisation: { ...DEMO_WORKSPACE.organisation, industry } },
+    workspace: {
+      ...DEMO_WORKSPACE,
+      role,
+      user: { ...DEMO_WORKSPACE.user, id: demoUserId(role) },
+      organisation: { ...DEMO_WORKSPACE.organisation, industry },
+    },
     data: readSampleData(body.sampleData),
     topics: rule.success ? rule.data.topics : null,
     credentials,

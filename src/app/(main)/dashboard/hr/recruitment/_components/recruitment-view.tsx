@@ -13,6 +13,7 @@ import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, StatGrid } from "../../_components/page-kit";
 import { ConfirmButton, type FieldDefinition, type FormValues, RecordDialog } from "../../_components/record-dialog";
 import { useIdeas } from "../../_components/use-ideas";
+import { usePeople } from "../../_components/use-people";
 
 const STAGES = ["applied", "screening", "interview", "offer"];
 
@@ -39,6 +40,7 @@ const toCandidate = (values: FormValues) => ({
 export function RecruitmentView() {
   const { data, can, insert, update } = useHr();
   const ideas = useIdeas();
+  const { options } = usePeople();
   const fields = candidateFields(ideas.jobTitles);
   if (!can.manageHr) {
     return <EmptyState title="Recruitment is private" description="Only HR can see candidates." />;
@@ -66,7 +68,7 @@ export function RecruitmentView() {
           job_title: values.job_title,
           location: null,
           employment_status: "probation",
-          manager_employee_id: null,
+          manager_employee_id: values.manager_employee_id || null,
         },
       ],
       `${fullName(candidate)} added to employees`,
@@ -143,6 +145,13 @@ export function RecruitmentView() {
                         fields={[
                           { name: "job_title", label: "Job title", required: true, suggestions: ideas.jobTitles },
                           { name: "department", label: "Department", suggestions: ideas.departments },
+                          {
+                            name: "manager_employee_id",
+                            label: "Line manager",
+                            type: "select",
+                            options,
+                            help: "They approve leave and hours for this person.",
+                          },
                           { name: "employee_number", label: "Employee number", required: true },
                           { name: "start_date", label: "Start date", type: "date", required: true },
                         ]}

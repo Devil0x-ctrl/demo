@@ -33,7 +33,7 @@ import {
 import { findIssues, managedModules, workUrl } from "@/lib/hr/work";
 
 import { GettingStarted } from "./getting-started";
-import { HrCharts } from "./hr-charts";
+import { HrCharts, plural } from "./hr-charts";
 import { useHr } from "./hr-provider";
 import { IndustryHome } from "./industry-home";
 import { EmptyState, PageHeader, StatGrid } from "./page-kit";
@@ -152,7 +152,7 @@ export function Overview() {
     <>
       <PageHeader
         section={`${workspace.organisation.name} · ${formatDate(today)}`}
-        title={`${greeting()}${workspace.mode === "live" ? `, ${workspace.user.name.split(" ")[0]}` : ""}`}
+        title={`${greeting()}, ${workspace.user.name.split(" ")[0]}`}
         description={can.review ? "Here is what needs you today." : "What would you like to do?"}
       >
         <Link className={cn(buttonVariants({ variant: "outline" }))} href="/dashboard/hr/ai-workspace">
@@ -183,7 +183,7 @@ export function Overview() {
           {
             label: "People",
             value: current.length,
-            note: `${new Set(current.map((person) => person.department).filter(Boolean)).size} departments`,
+            note: plural(new Set(current.map((person) => person.department).filter(Boolean)).size, "department"),
             icon: Users,
           },
           {

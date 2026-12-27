@@ -14,13 +14,12 @@ import { getSidebarItems } from "@/navigation/sidebar/sidebar-items";
 
 import { useHr } from "./hr-provider";
 
-type HrView = Pick<ReturnType<typeof useHr>, "data" | "workspace" | "can" | "ownEmployeeId">;
-
 /** Shows the sample workspace the way another role would see it. */
-function viewAs(role: OrgRole, { data, workspace, ownEmployeeId }: HrView) {
+function viewAs(role: OrgRole, { demo, data, workspace, ownEmployeeId }: ReturnType<typeof useHr>) {
   const topics = allowedTopics(role, null);
+  const seen = demo?.viewAs(role) ?? { data, ownEmployeeId };
   return {
-    data: limitData(data, topics, ownEmployeeId),
+    data: limitData(seen.data, topics, seen.ownEmployeeId),
     workspace: { ...workspace, role },
     can: limitPermissions(getPermissions(role), topics),
   };

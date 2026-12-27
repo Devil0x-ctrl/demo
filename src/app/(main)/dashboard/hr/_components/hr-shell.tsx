@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { ChatButton } from "./chat-button";
-import { DemoBanner } from "./demo-banner";
+import { DemoPanel } from "./demo/demo-panel";
+import { DemoLock } from "./demo/locked-page";
 import { useHr } from "./hr-provider";
 
 export function HrShell({ children }: Readonly<{ children: ReactNode }>) {
@@ -48,8 +49,14 @@ export function HrShell({ children }: Readonly<{ children: ReactNode }>) {
 
   return (
     <div className="flex flex-col gap-6 pb-16 print:pb-0">
-      {workspace.mode === "demo" && <DemoBanner />}
-      {children}
+      {workspace.mode === "demo" ? (
+        <>
+          <DemoPanel />
+          <DemoLock>{children}</DemoLock>
+        </>
+      ) : (
+        children
+      )}
       <ChatButton />
     </div>
   );

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { DemoProgress } from "../demo/tour";
 import { createDemoData } from "./demo-data";
 import { DEMO_SURVEY_ANSWERS } from "./demo-people";
 import { addResults, type ImportResult, mergeDonations, NO_RESULT } from "./donations/merge";
@@ -63,9 +64,10 @@ export type ProposalOutcome = "accepted" | "declined" | "withdrawn";
 
 export type OrganisationChanges = Partial<Omit<Organisation, "id">>;
 
-const DEMO_KEY = "hr-workspace-demo-v6";
+const DEMO_KEY = "hr-workspace-demo-v7";
 const DEMO_ORGANISATION_KEY = "hr-workspace-demo-organisation-v2";
 const DEMO_SURVEY_KEY = "hr-workspace-demo-survey-v1";
+const DEMO_PROGRESS_KEY = "hr-workspace-demo-progress-v1";
 const PAGE_SIZE = 1000;
 /** The most the database takes in one go. */
 const IMPORT_SIZE = 500;
@@ -263,18 +265,53 @@ export function resetDemo() {
     localStorage.removeItem(DEMO_KEY);
     localStorage.removeItem(DEMO_ORGANISATION_KEY);
     localStorage.removeItem(DEMO_SURVEY_KEY);
+    localStorage.removeItem(DEMO_PROGRESS_KEY);
   } catch {
     // Nothing was stored.
   }
 }
 
-export function createDemoStore(): HrStore {
+const EMPTY_PROGRESS: DemoProgress = { visited: [], touched: [] };
+
+export function readDemoProgress(): DemoProgress {
+  try {
+    return {
+      ...EMPTY_PROGRESS,
+      ...(JSON.parse(localStorage.getItem(DEMO_PROGRESS_KEY) ?? "{}") as Partial<DemoProgress>),
+    };
+  } catch {
+    return EMPTY_PROGRESS;
+  }
+}
+
+export function addDemoProgress(kind: keyof DemoProgress, added: string[]): DemoProgress {
+  const progress = readDemoProgress();
+  const next = { ...progress, [kind]: [...new Set([...progress[kind], ...added])] };
+  try {
+    localStorage.setItem(DEMO_PROGRESS_KEY, JSON.stringify(next));
+  } catch {
+    // Browsers can block storage. Ticks then last until the page is reloaded.
+  }
+  return next;
+}
+
+/** Every record that is new or different. Changed rows are always new objects, so comparing them is enough. */
+function findChanges(before: HrData, after: HrData): string[] {
+  return HR_TABLES.flatMap((table) => {
+    if (before[table] === after[table]) return [];
+    const known = new Set<unknown>(before[table]);
+    return (after[table] as { id: string }[]).filter((row) => !known.has(row)).map((row) => `${table}:${row.id}`);
+  });
+}
+
+export function createDemoStore(userId: string): HrStore {
   let data: HrData | null = null;
   const current = () => {
     data ??= readDemo();
     return data;
   };
   const save = (next: HrData) => {
+    addDemoProgress("touched", findChanges(current(), next));
     data = next;
     writeDemo(next);
   };
@@ -435,7 +472,7 @@ export function createDemoStore(): HrStore {
         return updated;
       },
       async submit(id, scores, comment) {
-        if (current().survey_participation.some((row) => row.survey_id === id)) {
+        if (current().survey_participation.some((row) => row.id === `${id}:${userId}`)) {
           throw new Error("You have already answered this survey.");
         }
         try {
@@ -448,7 +485,7 @@ export function createDemoStore(): HrStore {
         }
         save({
           ...current(),
-          survey_participation: [...current().survey_participation, { id: crypto.randomUUID(), survey_id: id }],
+          survey_participation: [...current().survey_participation, { id: `${id}:${userId}`, survey_id: id }],
         });
       },
       async results(id) {

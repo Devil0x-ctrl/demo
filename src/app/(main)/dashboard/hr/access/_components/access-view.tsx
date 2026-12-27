@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { Mail, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +17,7 @@ import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, RecordTable, RowActions, TwoLine } from "../../_components/page-kit";
 import { ConfirmButton, RecordDialog } from "../../_components/record-dialog";
 import { usePeople } from "../../_components/use-people";
+import { DemoMembers } from "./demo-members";
 
 const ROLE_ACCESS: Record<OrgRole, string> = {
   owner: "Everything, including choosing other owners.",
@@ -243,11 +244,7 @@ export function AccessView() {
             title="Access & roles"
             description="Choose who can open the workspace and what they can see."
           />
-          <Alert>
-            <Mail />
-            <AlertTitle>Invitations need a database</AlertTitle>
-            <AlertDescription>Connect Supabase to add people and give them their own login.</AlertDescription>
-          </Alert>
+          <DemoMembers />
         </>
       )}
       <Card>
