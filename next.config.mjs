@@ -31,6 +31,7 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/dashboard", destination: "/dashboard/hr", permanent: false },
+      { source: "/dashboard/default", destination: "/dashboard/hr", permanent: false },
       { source: "/dashboard/invoice", destination: "/dashboard/hr/invoices", permanent: false },
     ];
   },
