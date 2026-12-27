@@ -6,6 +6,13 @@ Without a database the app runs as a **sample workspace**: records are made up a
 
 1. Create a project at [supabase.com](https://supabase.com/dashboard). Pick a UK or EU region that suits your data-protection needs.
 2. Open **SQL Editor** and run each file in `supabase/migrations/` **in number order**, one at a time.
+3. Still in the SQL Editor, approve yourself as a company owner, using the email you will sign up with:
+
+   ```sql
+   insert into public.approved_company_owners (email) values ('you@example.com');
+   ```
+
+Only approved emails can create a company. Everyone else needs an invitation from **Company → Access & roles**, with the role you choose. Without one they see no company data. Add `'*'` to the list when you are ready to let anyone start a company.
 
 ## 2. Connect Vercel
 
