@@ -9,6 +9,7 @@ import type { TourState } from "@/lib/demo/tour";
 import { findAlerts } from "@/lib/hr/alerts";
 import type { ImportResult } from "@/lib/hr/donations/merge";
 import type { DonationInput } from "@/lib/hr/donations/read";
+import { INDUSTRIES } from "@/lib/hr/industries";
 import { getPermissions, type Permissions } from "@/lib/hr/permissions";
 import { limitToRole } from "@/lib/hr/role-view";
 import {
@@ -114,6 +115,16 @@ const describe = (error: unknown) => (error instanceof Error ? error.message : "
 const reportFailure = (error: unknown) =>
   toast.add({ type: "error", title: "Change not saved", description: describe(error) });
 
+/** A shared demo link can choose the kind of company. It is saved, then taken out of the address. */
+function saveSharedIndustry(store: HrStore) {
+  const url = new URL(window.location.href);
+  const business = url.searchParams.get("business");
+  if (!business) return;
+  url.searchParams.delete("business");
+  window.history.replaceState(null, "", url);
+  if (INDUSTRIES.some(({ value }) => value === business)) void store.updateOrganisation({ industry: business });
+}
+
 export function HrProvider({
   workspace: initialWorkspace,
   children,
@@ -145,9 +156,11 @@ export function HrProvider({
     }
   }, []);
 
+  const isDemo = workspace.mode === "demo";
   useEffect(() => {
+    if (isDemo) saveSharedIndustry(store);
     void loadFrom(store);
-  }, [loadFrom, store]);
+  }, [loadFrom, store, isDemo]);
 
   const changeInvoice = useCallback(async (action: () => Promise<Invoice>, message: string) => {
     try {
@@ -179,7 +192,6 @@ export function HrProvider({
     }
   }, []);
 
-  const isDemo = workspace.mode === "demo";
   const { industry } = workspace.organisation;
   const dressed = useMemo(() => (isDemo ? dressDemo(records, industry) : records), [isDemo, records, industry]);
   const data = useMemo(

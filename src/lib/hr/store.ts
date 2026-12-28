@@ -64,7 +64,9 @@ export type ProposalOutcome = "accepted" | "declined" | "withdrawn";
 
 export type OrganisationChanges = Partial<Omit<Organisation, "id">>;
 
-const DEMO_KEY = "hr-workspace-demo-v7";
+const DEMO_KEY = "hr-workspace-demo-v8";
+/** Samples saved before the lettings examples were rebuilt. They are cleared, not converted. */
+const OLD_DEMO_KEY = "hr-workspace-demo-v7";
 const DEMO_ORGANISATION_KEY = "hr-workspace-demo-organisation-v2";
 const DEMO_SURVEY_KEY = "hr-workspace-demo-survey-v1";
 /** Messages and photos from the private pages for tenants, landlords and tradespeople. */
@@ -226,31 +228,11 @@ export function createLiveStore(supabase: SupabaseClient, organisationId: string
 function readDemo(): HrData {
   try {
     const saved = localStorage.getItem(DEMO_KEY);
-    if (saved) {
-      const data = JSON.parse(saved) as Partial<HrData>;
-      const { industry_records, proposals, customers, people_records, finance_records, surveys } = createDemoData();
-      const added = {
-        ...(data.industry_records ? {} : { industry_records, proposals }),
-        ...(data.people_records ? {} : { people_records, finance_records, surveys, survey_participation: [] }),
-      };
-      // Older saved samples keep their changes and gain the new industry examples.
-      const known = new Set(data.customers?.map((customer) => customer.id));
-      // Kinds of record that are new since this sample was saved are added to it.
-      if (data.industry_records) {
-        const saved = data.industry_records;
-        const kinds = new Set(saved.map((row) => row.module));
-        const ids = new Set(saved.map((row) => row.id));
-        const fresh = industry_records.filter((row) => !kinds.has(row.module));
-        const added = new Set(fresh.map((row) => row.id));
-        data.industry_records = [
-          ...saved,
-          ...fresh.filter((row) => !row.parent_id || ids.has(row.parent_id) || added.has(row.parent_id)),
-        ];
-      }
-      const merged = data.industry_records
-        ? data.customers
-        : [...(data.customers ?? []), ...customers.filter((customer) => !known.has(customer.id))];
-      return { ...emptyHrData(), ...data, ...added, customers: merged ?? customers };
+    if (saved) return { ...createDemoData(), ...(JSON.parse(saved) as Partial<HrData>) };
+    // Notes, answers and ticked tasks belong to the sample they were made in.
+    if (localStorage.getItem(OLD_DEMO_KEY)) {
+      for (const key of [OLD_DEMO_KEY, DEMO_PORTAL_KEY, DEMO_SURVEY_KEY, DEMO_PROGRESS_KEY])
+        localStorage.removeItem(key);
     }
   } catch {
     // Unreadable demo data is replaced with a fresh sample.

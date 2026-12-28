@@ -136,16 +136,6 @@ export function DemoPanel() {
   const persona = findPersona(role);
   const { industry } = workspace.organisation;
 
-  // A shared link can choose the kind of company. It is saved, then taken out of the address.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const business = url.searchParams.get("business");
-    if (!business) return;
-    url.searchParams.delete("business");
-    window.history.replaceState(null, "", url);
-    if (INDUSTRIES.some(({ value }) => value === business)) void updateOrganisation({ industry: business });
-  }, [updateOrganisation]);
-
   // Opening a page ticks off the tasks and jobs that only ask people to look.
   useEffect(() => {
     if (!demo) return;
