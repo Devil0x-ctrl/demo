@@ -29,6 +29,7 @@ import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, StatusBadge } from "../../_components/page-kit";
 import { ConfirmButton } from "../../_components/record-dialog";
 import { usePeople } from "../../_components/use-people";
+import { LettingsPanel, LettingsWide } from "./lettings/lettings-panel";
 import { WorkFormButton } from "./work-form";
 import { CheckItem, formatAnswer, WorkStatusBadge } from "./work-parts";
 
@@ -76,7 +77,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
   const parentModule = parent ? findModule(parent.module) : undefined;
   const customer = data.customers.find((row) => row.id === (record.customer_id ?? parent?.customer_id));
   const children = [...new Set([...modulesFor(industry), ...ALL_MODULES])]
-    .filter((child) => child.parent?.module === module.id)
+    .filter((child) => child.parent?.module === module.id && !child.hidden)
     .map((child) => ({
       child,
       rows: records.filter((row) => row.parent_id === record.id && row.module === child.id),
@@ -176,6 +177,8 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
         </CardContent>
       </Card>
 
+      <LettingsWide record={record} />
+
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Card className="min-w-0">
           <CardHeader>
@@ -207,7 +210,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
               {answers.map((field) => (
                 <div key={field.name} className={field.type === "textarea" ? "min-w-0 sm:col-span-2" : "min-w-0"}>
                   <dt className="text-muted-foreground text-sm">{field.label}</dt>
-                  <dd className="break-words whitespace-pre-line">{formatAnswer(field, record)}</dd>
+                  <dd className="break-words whitespace-pre-line">{formatAnswer(field, record, records)}</dd>
                 </div>
               ))}
             </dl>
@@ -215,6 +218,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
         </Card>
 
         <div className="flex min-w-0 flex-col gap-4">
+          <LettingsPanel record={record} canManage={canManage} />
           {module.checks && (
             <Card>
               <CardHeader>

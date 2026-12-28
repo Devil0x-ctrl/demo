@@ -18,8 +18,8 @@ const nextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
-        // Private invoice and proposal links stay out of search engines, shared caches and other sites' logs.
-        source: "/:kind(i|p)/:token",
+        // Private links stay out of search engines, shared caches and other sites' logs.
+        source: "/:kind(i|p|home)/:token",
         headers: [
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },

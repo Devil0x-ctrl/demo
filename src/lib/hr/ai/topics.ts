@@ -151,6 +151,7 @@ export const AGENT_TOPICS: Record<AgentId, Topic | null> = {
   payroll: "pay",
   planning: "pay",
   spending: "spending",
+  lettings: "work",
   legal: "legal",
 };
 

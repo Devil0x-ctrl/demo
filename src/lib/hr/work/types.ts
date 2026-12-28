@@ -11,7 +11,9 @@ export interface WorkOption {
 export interface WorkField {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "date" | "time" | "number" | "money" | "select" | "yesno";
+  type?: "text" | "textarea" | "date" | "time" | "number" | "money" | "select" | "yesno" | "record";
+  /** For "record": the kind of record to choose from. Its id is what gets saved. */
+  from?: string;
   options?: WorkOption[];
   required?: boolean;
   help?: string;
@@ -73,6 +75,12 @@ export interface WorkModule {
   /** Too private to send to the AI assistant. */
   keepFromAi?: boolean;
   person?: { label: string; required?: boolean };
+  /** The heading it sits under in the menu, when an industry has many kinds of record. */
+  group?: string;
+  /** Has its own page instead of a place in the menu and on other records. */
+  hidden?: boolean;
+  /** Left off the home page, to keep it short. */
+  offHome?: boolean;
   title: string;
   /** One of them, in lower case: "property". */
   one: string;

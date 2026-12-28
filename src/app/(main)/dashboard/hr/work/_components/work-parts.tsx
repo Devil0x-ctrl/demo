@@ -9,11 +9,13 @@ import { findStatus, text, type WorkCheck, type WorkField, type WorkModule } fro
 
 import { StatusBadge } from "../../_components/page-kit";
 
-export function formatAnswer(field: WorkField, record: WorkRecord): string {
+/** Pass the other records too, so a link to one of them shows its name. */
+export function formatAnswer(field: WorkField, record: WorkRecord, records: WorkRecord[] = []): string {
   const value = record.data[field.name];
   if (value === null || value === undefined || value === "") return "—";
   if (field.type === "money") return formatMoney(Number(value));
   if (field.type === "date") return formatDate(text(value));
+  if (field.type === "record") return records.find((row) => row.id === value)?.title ?? "Deleted";
   if (field.type === "yesno") return value === "yes" ? "Yes" : "No";
   if (field.type === "select") return field.options?.find((option) => option.value === value)?.label ?? text(value);
   return text(value);

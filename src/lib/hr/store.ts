@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DemoProgress } from "../demo/tour";
-import { createDemoData } from "./demo-data";
+import { createDemoData, DEMO_WORKSPACE } from "./demo-data";
 import { DEMO_SURVEY_ANSWERS } from "./demo-people";
 import { addResults, type ImportResult, mergeDonations, NO_RESULT } from "./donations/merge";
 import type { DonationInput } from "./donations/read";
@@ -67,6 +67,8 @@ export type OrganisationChanges = Partial<Omit<Organisation, "id">>;
 const DEMO_KEY = "hr-workspace-demo-v7";
 const DEMO_ORGANISATION_KEY = "hr-workspace-demo-organisation-v2";
 const DEMO_SURVEY_KEY = "hr-workspace-demo-survey-v1";
+/** Messages and photos from the private pages for tenants, landlords and tradespeople. */
+export const DEMO_PORTAL_KEY = "hr-workspace-demo-portal-v1";
 const DEMO_PROGRESS_KEY = "hr-workspace-demo-progress-v1";
 const PAGE_SIZE = 1000;
 /** The most the database takes in one go. */
@@ -233,6 +235,18 @@ function readDemo(): HrData {
       };
       // Older saved samples keep their changes and gain the new industry examples.
       const known = new Set(data.customers?.map((customer) => customer.id));
+      // Kinds of record that are new since this sample was saved are added to it.
+      if (data.industry_records) {
+        const saved = data.industry_records;
+        const kinds = new Set(saved.map((row) => row.module));
+        const ids = new Set(saved.map((row) => row.id));
+        const fresh = industry_records.filter((row) => !kinds.has(row.module));
+        const added = new Set(fresh.map((row) => row.id));
+        data.industry_records = [
+          ...saved,
+          ...fresh.filter((row) => !row.parent_id || ids.has(row.parent_id) || added.has(row.parent_id)),
+        ];
+      }
       const merged = data.industry_records
         ? data.customers
         : [...(data.customers ?? []), ...customers.filter((customer) => !known.has(customer.id))];
@@ -242,6 +256,16 @@ function readDemo(): HrData {
     // Unreadable demo data is replaced with a fresh sample.
   }
   return createDemoData();
+}
+
+/** The company name the visitor is using in the demo. */
+export function readDemoCompany(): string {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DEMO_ORGANISATION_KEY) ?? "{}") as Partial<Organisation>;
+    return saved.name ?? DEMO_WORKSPACE.organisation.name;
+  } catch {
+    return DEMO_WORKSPACE.organisation.name;
+  }
 }
 
 function readSurveyAnswers(): SurveyAnswer[] {
@@ -263,6 +287,7 @@ function writeDemo(data: HrData) {
 export function resetDemo() {
   try {
     localStorage.removeItem(DEMO_KEY);
+    localStorage.removeItem(DEMO_PORTAL_KEY);
     localStorage.removeItem(DEMO_ORGANISATION_KEY);
     localStorage.removeItem(DEMO_SURVEY_KEY);
     localStorage.removeItem(DEMO_PROGRESS_KEY);

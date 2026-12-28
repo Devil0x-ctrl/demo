@@ -15,6 +15,7 @@ export const AGENT_IDS = [
   "planning",
   "spending",
   "legal",
+  "lettings",
 ] as const;
 
 export type AgentId = (typeof AGENT_IDS)[number];
@@ -160,6 +161,20 @@ export const AGENTS: Record<AgentId, Agent> = {
       "Which budgets are nearly used up?",
     ],
     needs: "finance",
+  },
+  lettings: {
+    title: "Lettings helper",
+    intro: "Ask about rent owed, repairs, safety dates and homes to let, or get help with an advert or a reply.",
+    focus:
+      "Help a lettings agency. Use getLettings first for rent, landlords' money, repairs, safety dates and homes to let, and getRecords for anything else. When asked to write an advert, use only recorded facts and say what is missing. When asked about a repair, put safety first: for a gas smell give the National Gas Emergency Service, 0800 111 999, and for fire or injury 999. Never suggest choosing tenants by a protected characteristic, children or benefits. Explain the Renters' Rights Act in general terms for England, and say when to get legal advice before serving a notice.",
+    suggestions: [
+      "Who owes rent, and for how long?",
+      "Which repairs need me today?",
+      "Which safety checks are late or missing?",
+      "Write an advert for our empty home",
+      "Can we raise the rent on one of our tenancies?",
+    ],
+    needs: "viewWork",
   },
   legal: {
     title: "Legal helper",

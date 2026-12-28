@@ -92,7 +92,11 @@ export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
         findStatus(module, record)?.label ?? record.status,
         ...(module.person ? [personName(record)] : []),
         ...(parentModule ? [parentName(record)] : []),
-        ...module.fields.map((field) => record.data[field.name] ?? null),
+        ...module.fields.map((field) =>
+          field.type === "record" && record.data[field.name]
+            ? formatAnswer(field, record, records)
+            : (record.data[field.name] ?? null),
+        ),
       ]),
     ]);
 
@@ -198,7 +202,7 @@ export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
               },
               ...listed.map((field) => ({
                 header: field.label.replace(/ (before VAT )?\(£\)$/, ""),
-                cell: (record: WorkRecord) => formatAnswer(field, record),
+                cell: (record: WorkRecord) => formatAnswer(field, record, records),
               })),
               { header: "Stage", cell: (record) => <WorkStatusBadge module={module} record={record} /> },
               {

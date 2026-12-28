@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getEmployerChecks, getServiceReviews, RULES_CHECKED_ON } from "../employer-check";
 import { addDays, daysBetween, formatDate, toDateKey, todayKey } from "../format";
 import { findIndustry } from "../industries";
+import { lettingsSummary } from "../lettings/summary";
 import {
   approvedLeaveBetween,
   currentPayRate,
@@ -293,6 +294,18 @@ export function createHrAgent(
             salariesAfter: before + increase,
             note: "Excludes employer National Insurance and pension.",
           };
+        },
+      }),
+      getLettings: tool({
+        description:
+          "For a lettings agency: rent owed, money ready for landlords, open repairs with the next step, late or missing safety dates, and homes to let with their facts.",
+        inputSchema: z.object({}),
+        execute: async () => {
+          if (!can.viewWork || !topics.includes("work"))
+            return { error: "This login does not cover the company's work." };
+          if (workspace.organisation.industry !== "lettings")
+            return { error: "This company is not a lettings agency." };
+          return lettingsSummary(data.industry_records, today);
         },
       }),
       getMyDetails: tool({

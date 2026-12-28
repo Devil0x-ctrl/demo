@@ -43,16 +43,16 @@ const ask = (role: DemoRole, hint: string): DemoTask => ({
 });
 
 /** The first thing worth opening in each kind of company, for the people who run its work. */
-const INDUSTRY_TASKS: Record<string, { module: string; title: string; hint: string }> = {
+const INDUSTRY_TASKS: Record<string, { module?: string; path?: string; title: string; hint: string }> = {
   construction: {
     module: "projects",
     title: "Find the project HSE must be told about",
     hint: "The app works it out from the size and length of the job.",
   },
   lettings: {
-    module: "properties",
-    title: "Find the home with a gas check due",
-    hint: "Every home's safety dates are watched for you.",
+    path: "/lettings",
+    title: "See the whole agency on one page",
+    hint: "Rent owed, repairs, safety dates and who is moving in.",
   },
   hr_services: {
     module: "client_accounts",
@@ -94,7 +94,7 @@ const INDUSTRY_TASKS: Record<string, { module: string; title: string; hint: stri
 function industryTask(role: DemoRole, industry: string | null): DemoTask[] {
   const task = industry ? INDUSTRY_TASKS[industry] : undefined;
   if (!task) return [];
-  const path = `/work/${task.module}`;
+  const path = task.path ?? `/work/${task.module}`;
   return [{ title: task.title, hint: task.hint, href: page(path), isDone: saw(role, path) }];
 }
 

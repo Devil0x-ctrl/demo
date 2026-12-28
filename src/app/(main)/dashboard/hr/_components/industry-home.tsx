@@ -39,15 +39,17 @@ export function IndustryHome() {
   const issues = getWorkIssues(data, industry.value);
   const waiting = data.proposals.filter((proposal) => proposal.status === "sent").length;
   const cards = [
-    ...modulesFor(industry.value).map((module) => ({
-      id: module.id,
-      title: module.title,
-      icon: module.icon,
-      href: workUrl(module.id),
-      count: data.industry_records.filter((row) => row.module === module.id && !isClosed(module, row)).length,
-      unit: "open",
-      problems: new Set(issues.filter((issue) => issue.module.id === module.id).map((issue) => issue.record.id)).size,
-    })),
+    ...modulesFor(industry.value)
+      .filter((module) => !module.offHome && !module.hidden)
+      .map((module) => ({
+        id: module.id,
+        title: module.title,
+        icon: module.icon,
+        href: workUrl(module.id),
+        count: data.industry_records.filter((row) => row.module === module.id && !isClosed(module, row)).length,
+        unit: "open",
+        problems: new Set(issues.filter((issue) => issue.module.id === module.id).map((issue) => issue.record.id)).size,
+      })),
     {
       id: "proposals",
       title: "Proposals",
@@ -64,11 +66,14 @@ export function IndustryHome() {
       <CardHeader>
         <CardTitle>{industry.label}</CardTitle>
         <CardDescription>Your day-to-day work</CardDescription>
-        {can.admin && (
-          <CardAction>
-            <ChangeIndustryButton />
-          </CardAction>
-        )}
+        <CardAction className="flex flex-wrap justify-end gap-2">
+          {industry.value === "lettings" && (
+            <Link className={buttonVariants({ size: "sm" })} href="/dashboard/hr/lettings">
+              Open lettings today
+            </Link>
+          )}
+          {can.admin && <ChangeIndustryButton />}
+        </CardAction>
       </CardHeader>
       <CardContent>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">

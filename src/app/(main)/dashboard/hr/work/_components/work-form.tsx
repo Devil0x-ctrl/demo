@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from "react";
 import type { NewRow, WorkRecord, WorkValues } from "@/lib/hr/types";
 import {
   findModule,
+  isClosed,
   kindField,
   moduleAccess,
   recordsIn,
@@ -25,9 +26,22 @@ const YES_NO = [
 
 const isNumeric = (field: WorkField) => field.type === "money" || field.type === "number";
 
-function toFormField(field: WorkField): FieldDefinition {
-  const { name, label, required, help, placeholder, when, options } = field;
+function toFormField(field: WorkField, records: WorkRecord[]): FieldDefinition {
+  const { name, label, required, help, placeholder, when, options, from } = field;
   const base = { name, label, required, help, placeholder, showWhen: when };
+  if (field.type === "record") {
+    const source = from ? findModule(from) : undefined;
+    const rows = records.filter((row) => row.module === from);
+    // Finished ones go last, because they are rarely the right choice.
+    const isDone = (row: WorkRecord) => Boolean(source && isClosed(source, row));
+    return {
+      ...base,
+      type: "select",
+      options: rows
+        .sort((a, b) => Number(isDone(a)) - Number(isDone(b)) || a.title.localeCompare(b.title))
+        .map((row) => ({ value: row.id, label: row.title })),
+    };
+  }
   if (field.type === "yesno") return { ...base, type: "select", options: YES_NO };
   if (field.type === "select") return { ...base, type: "select", options };
   if (isNumeric(field)) {
@@ -59,11 +73,21 @@ interface WorkFormProps {
   record?: WorkRecord;
   /** Fixes the property, project or client a new record belongs to. */
   parentId?: string;
+  /** Answers already known, for a new record. */
+  starting?: WorkValues & { title?: string };
   buttonProps?: ComponentProps<typeof RecordDialog>["buttonProps"];
   onSaved?: (record: WorkRecord) => void;
 }
 
-export function WorkFormButton({ module, label, record, parentId, buttonProps, onSaved }: Readonly<WorkFormProps>) {
+export function WorkFormButton({
+  module,
+  label,
+  record,
+  parentId,
+  starting,
+  buttonProps,
+  onSaved,
+}: Readonly<WorkFormProps>) {
   const { data, can, ownEmployeeId, insert, update } = useHr();
   const { options: people } = usePeople();
   const { manage } = moduleAccess(module, can);
@@ -110,7 +134,9 @@ export function WorkFormButton({ module, label, record, parentId, buttonProps, o
           },
         ]
       : []),
-    ...module.fields.filter((field) => manage || !field.staffOnly).map(toFormField),
+    ...module.fields
+      .filter((field) => manage || !field.staffOnly)
+      .map((field) => toFormField(field, recordsIn(data, module))),
   ];
 
   return (
@@ -129,7 +155,7 @@ export function WorkFormButton({ module, label, record, parentId, buttonProps, o
               customer_id: record.customer_id,
               employee_id: record.employee_id,
             }
-          : undefined
+          : starting
       }
       note={(values) => module.note?.(values) ?? null}
       buttonProps={buttonProps}

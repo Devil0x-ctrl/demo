@@ -32,6 +32,7 @@ const PLACES: Record<string, string> = {
   time: "Time",
   pay: "Money",
   invoices: "Money",
+  rent: "Money",
   planning: "Money",
   ai: "AI",
 };
@@ -43,7 +44,7 @@ export function buildMenus(groups: readonly NavGroup[]): Menu[] {
   for (const group of groups) {
     for (const item of group.items) {
       if (item.subItems) {
-        const place = PLACES[item.id] ?? "Company";
+        const place = item.id.startsWith("group-") ? "Work" : (PLACES[item.id] ?? "Company");
         menus.get(place)?.push({ id: item.id, title: item.title, links: item.subItems });
       } else if (item.url !== HOME) {
         const sections = menus.get(PLACES[item.id] ?? "Work");

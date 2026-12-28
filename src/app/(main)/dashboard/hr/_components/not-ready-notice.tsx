@@ -7,7 +7,7 @@ export function NotReadyNotice({ what }: Readonly<{ what: string }>) {
   return (
     <Alert>
       <Clock3 />
-      <AlertTitle>{what} is not available yet</AlertTitle>
+      <AlertTitle>{what}: not available yet</AlertTitle>
       <AlertDescription>We are still setting it up. Everything else on this page works as normal.</AlertDescription>
     </Alert>
   );

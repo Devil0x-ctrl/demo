@@ -5,10 +5,13 @@ import {
   ChartNoAxesCombined,
   Contact,
   FileText,
+  House,
+  Landmark,
   LayoutDashboard,
   type LucideIcon,
   ReceiptText,
   Scale,
+  ShieldCheck,
   Star,
   UserRoundSearch,
   Users,
@@ -32,6 +35,8 @@ interface NavItemBase {
   needs?: keyof Permissions;
   /** Shown to whoever may open this kind of record. */
   module?: string;
+  /** Only for companies in this industry. */
+  industry?: string;
   /** Other words people might search for. */
   keywords?: string[];
 }
@@ -308,6 +313,14 @@ export const sidebarItems: NavGroup[] = [
             badge: "new",
           },
           {
+            id: "ai-lettings",
+            title: "Lettings helper",
+            url: "/dashboard/hr/ai-workspace/lettings",
+            needs: "viewWork",
+            industry: "lettings",
+            badge: "new",
+          },
+          {
             id: "ai-recruiting",
             title: "Hiring helper",
             url: "/dashboard/hr/ai-workspace/recruiting",
@@ -406,29 +419,75 @@ const MONEY_ITEMS: NavMainItem[] = [
   },
 ];
 
+/** Pages that bring a lettings agency's records together. */
+const LETTINGS_ITEMS: NavMainItem[] = [
+  {
+    id: "lettings",
+    title: "Lettings today",
+    icon: House,
+    url: "/dashboard/hr/lettings",
+    needs: "viewWork",
+    keywords: ["dashboard", "overview", "move in"],
+  },
+  {
+    id: "rent",
+    title: "Rent & landlords",
+    icon: Landmark,
+    url: "/dashboard/hr/lettings/rent",
+    needs: "viewWork",
+    keywords: ["arrears", "client money", "statement", "pay landlords", "bank"],
+  },
+  {
+    id: "safety",
+    title: "Safety dates",
+    icon: ShieldCheck,
+    url: "/dashboard/hr/lettings/safety",
+    needs: "viewWork",
+    keywords: ["certificates", "gas", "EICR", "EPC", "compliance"],
+  },
+];
+
 /** The pages for one industry, such as Properties and Tenancies for a lettings agency. */
-const getWorkGroup = (industry: string | null): NavGroup => ({
-  id: 2,
-  label: findIndustry(industry)?.label ?? "Your work",
-  items: [
-    ...modulesFor(industry).map(
-      (module): NavMainLinkItem => ({
+function getWorkGroup(industry: string | null): NavGroup {
+  const links = modulesFor(industry)
+    .filter((module) => !module.hidden)
+    .map((module) => ({
+      group: module.group,
+      link: {
         id: `work-${module.id}`,
         title: module.title,
         icon: module.icon,
         url: workUrl(module.id),
         needs: "viewWork",
         keywords: [module.one, ...module.kinds.map((kind) => kind.label)],
-      }),
-    ),
-    ...MONEY_ITEMS,
-  ],
-});
+      } satisfies NavMainLinkItem,
+    }));
+  // An industry with many kinds of record keeps them under a few headings.
+  const headings = [...new Set(links.flatMap(({ group }) => group ?? []))];
+  return {
+    id: 2,
+    label: findIndustry(industry)?.label ?? "Your work",
+    items: [
+      ...(industry === "lettings" ? LETTINGS_ITEMS : []),
+      ...headings.map(
+        (heading): NavMainParentItem => ({
+          id: `group-${heading}`,
+          title: heading,
+          icon: links.find(({ group }) => group === heading)?.link.icon,
+          subItems: links.flatMap(({ group, link: { icon: _icon, ...link } }) => (group === heading ? [link] : [])),
+        }),
+      ),
+      ...links.flatMap(({ group, link }) => (group ? [] : [link])),
+      ...MONEY_ITEMS,
+    ],
+  };
+}
 
 /** Keeps only what this person can use, and drops sections left empty. */
 export function getSidebarItems(permissions: Permissions, industry: string | null): NavGroup[] {
   const allowed = (item: NavItemBase) => {
     if (item.needs && !permissions[item.needs]) return false;
+    if (item.industry && item.industry !== industry) return false;
     const module = item.module ? findModule(item.module) : undefined;
     return !module || moduleAccess(module, permissions).view;
   };

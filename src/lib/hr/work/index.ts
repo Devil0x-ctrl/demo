@@ -124,5 +124,6 @@ export const managedModules = (industry: string | null, can: Permissions) =>
   });
 
 export * from "./helpers";
+export { needsLandlord, nextPlanned, REPAIR_DAYS } from "./lettings";
 export type * from "./types";
 export { FINANCE_MODULES, PEOPLE_MODULES };
