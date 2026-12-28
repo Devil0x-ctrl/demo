@@ -10,6 +10,7 @@ import {
   Noto_Sans,
   Noto_Serif,
   Nunito_Sans,
+  Onest,
   Outfit,
   Playfair_Display,
   Public_Sans,
@@ -108,6 +109,12 @@ const playfairDisplay = Playfair_Display({
   variable: "--font-playfair-display",
 });
 
+/** The typeface of the Focus look. It is not one of the choices in the Classic settings. */
+const onest = Onest({
+  subsets: ["latin"],
+  variable: "--font-onest",
+});
+
 export const fontRegistry = {
   geist: {
     label: "Geist",
@@ -191,8 +198,8 @@ export type FontKey = keyof typeof fontRegistry;
 
 export const fontKeys = Object.keys(fontRegistry) as FontKey[];
 
-export const fontVars = Object.values(fontRegistry)
-  .map(({ font }) => font.variable)
+export const fontVars = [...Object.values(fontRegistry).map(({ font }) => font), onest]
+  .map((font) => font.variable)
   .join(" ");
 
 export const fontOptions = fontKeys.map((key) => ({

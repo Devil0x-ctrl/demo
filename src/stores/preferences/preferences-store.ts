@@ -47,6 +47,8 @@ export const createPreferencesStore = (initialValues: Partial<PreferenceValueMap
       let resolvedThemeMode: ResolvedThemeMode = "light";
 
       for (const key of PREFERENCE_KEYS) {
+        // This button belongs to the Classic settings, so it does not switch to the other look.
+        if (key === "app_look") continue;
         const value = PREFERENCE_DEFAULTS[key];
         const resolved = applyPreference(key, value);
 
@@ -54,10 +56,10 @@ export const createPreferencesStore = (initialValues: Partial<PreferenceValueMap
         void persistPreference(key, value);
       }
 
-      set({
-        values: { ...PREFERENCE_DEFAULTS },
+      set((state) => ({
+        values: { ...PREFERENCE_DEFAULTS, app_look: state.values.app_look },
         resolvedThemeMode,
-      });
+      }));
     },
   }));
 };

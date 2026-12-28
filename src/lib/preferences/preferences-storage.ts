@@ -11,13 +11,16 @@ import {
   type PreferenceValueMap,
 } from "./preferences-config";
 
+/** The chosen look is kept for a year, so nobody finds the app looking different one morning. */
+const LOOK_DAYS = 365;
+
 async function persistByMode(mode: PreferencePersistence, key: string, value: string): Promise<void> {
   switch (mode) {
     case "none":
       return;
 
     case "client-cookie":
-      setClientCookie(key, value);
+      setClientCookie(key, value, key === "app_look" ? LOOK_DAYS : undefined);
       return;
 
     case "server-cookie":

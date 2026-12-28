@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { cn } from "cn";
-import { ArrowRight, CircleCheck, CircleDashed, FlaskConical, Lock, MessageCircle } from "lucide-react";
+import { ArrowRight, ChevronDown, CircleCheck, CircleDashed, FlaskConical, Lock, MessageCircle } from "lucide-react";
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +35,7 @@ import {
   visitKey,
 } from "@/lib/demo/tour";
 import { INDUSTRIES } from "@/lib/hr/industries";
+import { useLook } from "@/stores/preferences/look-provider";
 
 import { useAskStore } from "../ask-store";
 import { useHr } from "../hr-provider";
@@ -128,6 +129,9 @@ export function DemoPanel() {
   const pathname = usePathname();
   const openChat = useAskStore((store) => store.ask);
   const [isSwitching, setIsSwitching] = useState(false);
+  // Focus keeps the page itself at the top, so the list waits behind a button there.
+  const isFocus = useLook() === "focus";
+  const [isListOpen, setIsListOpen] = useState(false);
   const role = isDemoRole(workspace.role) ? workspace.role : "owner";
   const persona = findPersona(role);
   const { industry } = workspace.organisation;
@@ -160,6 +164,8 @@ export function DemoPanel() {
     ({ job, next }) => next && next.role !== role && job.steps[job.steps.indexOf(next) - 1]?.role === role,
   )?.next;
   const isHome = pathname === HR_ROOT;
+  const showList = isHome && (!isFocus || isListOpen);
+  const showChoices = !isFocus || isHome || isListOpen;
   // IT takes no part in these jobs, which is worth seeing too.
   const jobs = JOBS.filter((job) => role === "it" || job.steps.some((step) => step.role === role));
   const openJob = jobs.find((job) => nextStep(job, state)?.role === role) ?? jobs.find((job) => nextStep(job, state));
@@ -170,7 +176,7 @@ export function DemoPanel() {
   };
 
   return (
-    <Card size="sm">
+    <Card size="sm" data-panel="demo">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <FlaskConical className="size-4" aria-hidden="true" />
@@ -185,79 +191,96 @@ export function DemoPanel() {
           </Badge>
         </CardAction>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4 text-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <NativeSelect
-            size="sm"
-            aria-label="See the demo as"
-            disabled={isSwitching}
-            value={role}
-            onChange={(event) => {
-              setIsSwitching(true);
-              window.location.assign(demoLink(event.target.value as DemoRole));
-            }}
-          >
-            {PERSONAS.map(({ role: value, label, name }) => (
-              <NativeSelectOption key={value} value={value}>
-                {label}: {name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            size="sm"
-            aria-label="Kind of company"
-            value={industry ?? ""}
-            onChange={(event) => void updateOrganisation({ industry: event.target.value })}
-          >
-            {INDUSTRIES.map(({ value, label }) => (
-              <NativeSelectOption key={value} value={value}>
-                {label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <Button size="sm" variant="ghost" onClick={() => void resetSampleData()}>
-            Start again
-          </Button>
-          <a className={buttonVariants({ size: "sm", variant: "ghost" })} href="/demo/exit">
-            Leave demo
-          </a>
-        </div>
-        {isHome && (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <section aria-label="Things to try" className="flex flex-col gap-3">
-              <h2 className="font-medium">Things to try as {persona.name.split(" ")[0]}</h2>
-              <ul className="flex flex-col gap-3">
-                {tasks.map((task) => (
-                  <Task key={task.title} task={task} isDone={task.isDone(state)} onAsk={onAsk} />
-                ))}
-              </ul>
-              {locked.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-muted-foreground">Try to open a locked page:</span>
-                  {locked.map(({ title, href }) => (
-                    <Link key={href} className={cn(buttonVariants({ size: "sm", variant: "outline" }))} href={href}>
-                      <Lock data-icon="inline-start" />
-                      {title}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </section>
-            <section aria-label="Jobs that move between people" className="flex flex-col gap-1">
-              <h2 className="font-medium">Follow one job from person to person</h2>
-              <p className="text-muted-foreground">
-                Do your step, then switch to the next person and find it waiting there.
-              </p>
-              <Accordion key={openJob?.id} defaultValue={openJob ? [openJob.id] : []}>
-                {jobs.map((job) => (
-                  <Job key={job.id} job={job} role={role} state={state} />
-                ))}
-              </Accordion>
-            </section>
+      {showChoices && (
+        <CardContent className="flex flex-col gap-4 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <NativeSelect
+              size="sm"
+              aria-label="See the demo as"
+              disabled={isSwitching}
+              value={role}
+              onChange={(event) => {
+                setIsSwitching(true);
+                window.location.assign(demoLink(event.target.value as DemoRole));
+              }}
+            >
+              {PERSONAS.map(({ role: value, label, name }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}: {name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              size="sm"
+              aria-label="Kind of company"
+              value={industry ?? ""}
+              onChange={(event) => void updateOrganisation({ industry: event.target.value })}
+            >
+              {INDUSTRIES.map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <Button size="sm" variant="ghost" onClick={() => void resetSampleData()}>
+              Start again
+            </Button>
+            <a className={buttonVariants({ size: "sm", variant: "ghost" })} href="/demo/exit">
+              Leave demo
+            </a>
+            {isFocus && isHome && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="sm:ml-auto"
+                aria-expanded={isListOpen}
+                onClick={() => setIsListOpen(!isListOpen)}
+              >
+                {isListOpen ? "Hide the list" : "Things to try"}
+                <ChevronDown
+                  className={cn("transition-transform", isListOpen && "rotate-180")}
+                  data-icon="inline-end"
+                />
+              </Button>
+            )}
           </div>
-        )}
-      </CardContent>
-      {!isHome && (waiting || nextTask) && (
+          {showList && (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <section aria-label="Things to try" className="flex flex-col gap-3">
+                <h2 className="font-medium">Things to try as {persona.name.split(" ")[0]}</h2>
+                <ul className="flex flex-col gap-3">
+                  {tasks.map((task) => (
+                    <Task key={task.title} task={task} isDone={task.isDone(state)} onAsk={onAsk} />
+                  ))}
+                </ul>
+                {locked.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-muted-foreground">Try to open a locked page:</span>
+                    {locked.map(({ title, href }) => (
+                      <Link key={href} className={cn(buttonVariants({ size: "sm", variant: "outline" }))} href={href}>
+                        <Lock data-icon="inline-start" />
+                        {title}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </section>
+              <section aria-label="Jobs that move between people" className="flex flex-col gap-1">
+                <h2 className="font-medium">Follow one job from person to person</h2>
+                <p className="text-muted-foreground">
+                  Do your step, then switch to the next person and find it waiting there.
+                </p>
+                <Accordion key={openJob?.id} defaultValue={openJob ? [openJob.id] : []}>
+                  {jobs.map((job) => (
+                    <Job key={job.id} job={job} role={role} state={state} />
+                  ))}
+                </Accordion>
+              </section>
+            </div>
+          )}
+        </CardContent>
+      )}
+      {!isHome && (isFocus || waiting || nextTask) && (
         <CardFooter className="flex-wrap gap-2">
           {waiting && (
             <a className={buttonVariants({ size: "sm" })} href={demoLink(waiting.role, waiting.href)}>
@@ -276,6 +299,11 @@ export function DemoPanel() {
                 Next: {nextTask.title}
               </Link>
             ))}
+          {isFocus && (
+            <Button size="sm" variant="ghost" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
+              {isListOpen ? "Done" : "Change person or company"}
+            </Button>
+          )}
         </CardFooter>
       )}
     </Card>

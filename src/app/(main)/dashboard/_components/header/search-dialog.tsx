@@ -52,7 +52,11 @@ function groupBy(items: SearchItem[]) {
   }));
 }
 
-export function SearchDialog({ role, industry: savedIndustry }: Readonly<{ role: OrgRole; industry: string | null }>) {
+export function SearchDialog({
+  role,
+  industry: savedIndustry,
+  isIcon = false,
+}: Readonly<{ role: OrgRole; industry: string | null; isIcon?: boolean }>) {
   const currentIndustry = useIndustryStore((state) => state.industry);
   const searchItems = getSearchItems(role, currentIndustry === undefined ? savedIndustry : currentIndustry);
   const [open, setOpen] = React.useState(false);
@@ -110,17 +114,23 @@ export function SearchDialog({ role, industry: savedIndustry }: Readonly<{ role:
 
   return (
     <>
-      <Button
-        onClick={() => handleOpenChange(true)}
-        variant="link"
-        className="text-muted-foreground px-0! font-normal hover:no-underline"
-      >
-        <Search data-icon="inline-start" />
-        Search
-        <kbd className="bg-muted inline-flex h-5 items-center gap-1 rounded border px-1.5 text-[10px] font-medium select-none">
-          <span className="text-xs">⌘</span>J
-        </kbd>
-      </Button>
+      {isIcon ? (
+        <Button size="icon" variant="ghost" aria-label="Search" onClick={() => handleOpenChange(true)}>
+          <Search />
+        </Button>
+      ) : (
+        <Button
+          onClick={() => handleOpenChange(true)}
+          variant="link"
+          className="text-muted-foreground px-0! font-normal hover:no-underline"
+        >
+          <Search data-icon="inline-start" />
+          Search
+          <kbd className="bg-muted inline-flex h-5 items-center gap-1 rounded border px-1.5 text-[10px] font-medium select-none">
+            <span className="text-xs">⌘</span>J
+          </kbd>
+        </Button>
+      )}
       <CommandDialog open={open} onOpenChange={handleOpenChange}>
         <Command>
           <CommandInput placeholder="Find a page, e.g. holiday or payroll" value={query} onValueChange={setQuery} />

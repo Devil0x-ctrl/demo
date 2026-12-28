@@ -1,0 +1,364 @@
+/*
+  The Focus look: white space, large type, round shapes and one strong colour.
+  Every rule starts with html[data-look="focus"], so the Classic look cannot be affected by this file.
+*/
+
+html[data-look="focus"][data-look="focus"] {
+  --radius: 0.875rem;
+  --background: #ffffff;
+  --foreground: #101214;
+  --card: #ffffff;
+  --card-foreground: #101214;
+  --popover: #ffffff;
+  --popover-foreground: #101214;
+  --primary: #101214;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f1;
+  --secondary-foreground: #101214;
+  --muted: #f1f2f3;
+  --muted-foreground: #5d6166;
+  --accent: #f1f2f3;
+  --accent-foreground: #101214;
+  --destructive: #c4281c;
+  --border: #e1e4e6;
+  --input: #c6cacd;
+  --ring: #6b7177;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #101214;
+  --sidebar-primary: #101214;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f2f3;
+  --sidebar-accent-foreground: #101214;
+  --sidebar-border: #e1e4e6;
+  --sidebar-ring: #6b7177;
+}
+
+html[data-look="focus"][data-look="focus"].dark {
+  --background: #0c0d0f;
+  --foreground: #f4f5f6;
+  --card: #15171a;
+  --card-foreground: #f4f5f6;
+  --popover: #1b1e22;
+  --popover-foreground: #f4f5f6;
+  --primary: #f4f5f6;
+  --primary-foreground: #101214;
+  --secondary: #272b30;
+  --secondary-foreground: #f4f5f6;
+  --muted: #212429;
+  --muted-foreground: #a3a9af;
+  --accent: #272b30;
+  --accent-foreground: #f4f5f6;
+  --destructive: #ff8278;
+  --border: #2b2f35;
+  --input: #454b52;
+  --ring: #8b9299;
+  --sidebar: #15171a;
+  --sidebar-foreground: #f4f5f6;
+  --sidebar-primary: #f4f5f6;
+  --sidebar-primary-foreground: #101214;
+  --sidebar-accent: #272b30;
+  --sidebar-accent-foreground: #f4f5f6;
+  --sidebar-border: #2b2f35;
+  --sidebar-ring: #8b9299;
+}
+
+@layer utilities {
+  html[data-look="focus"][data-font] body {
+    --font-sans: var(--font-onest);
+  }
+
+  /* The side menu becomes the bar along the top. On a phone it still slides in. */
+  html[data-look="focus"] [data-slot="sidebar"]:not([data-mobile]) {
+    display: none;
+  }
+
+  html[data-look="focus"] [data-slot="sidebar-inset"][data-slot="sidebar-inset"] {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    --dashboard-header-height: 4.5rem;
+  }
+
+  html[data-look="focus"][data-content-layout] [data-slot="sidebar-inset"] > * {
+    max-width: 84rem;
+  }
+
+  html[data-look="focus"][data-content-layout] [data-slot="sidebar-inset"] > [data-slot="focus-header"] {
+    max-width: none;
+  }
+
+  html[data-look="focus"] [data-slot="sidebar"][data-mobile] [data-sidebar="menu-button"],
+  html[data-look="focus"] [data-slot="sidebar"][data-mobile] [data-slot="sidebar-menu-sub-button"] {
+    min-height: 2.75rem;
+    border-radius: 0.875rem;
+    font-size: 1rem;
+  }
+
+  /* Headings */
+  html[data-look="focus"] .font-heading {
+    font-family: inherit;
+  }
+
+  html[data-look="focus"] h1.text-3xl {
+    font-size: clamp(2rem, 1.35rem + 2.4vw, 3.25rem);
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  html[data-look="focus"] h1.text-3xl ~ p {
+    margin-top: 0.375rem;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  html[data-look="focus"] [data-slot="card-title"] {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  html[data-look="focus"] [data-slot="card"][data-size="sm"] [data-slot="card-title"] {
+    font-size: 1.0625rem;
+  }
+
+  html[data-look="focus"] [data-slot="card"] p.text-2xl,
+  html[data-look="focus"] [data-slot="card"] span.text-2xl {
+    font-size: 2rem;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+  }
+
+  html[data-look="focus"] [data-slot="dialog-title"],
+  html[data-look="focus"] [data-slot="alert-dialog-title"],
+  html[data-look="focus"] [data-slot="sheet-title"] {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+
+  /* Panels */
+  html[data-look="focus"] [data-slot="card"] {
+    --card-spacing: 1.25rem;
+    border-radius: 1.75rem;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  html[data-look="focus"] [data-slot="card-footer"] {
+    border-radius: 0 0 1.75rem 1.75rem;
+    background: transparent;
+  }
+
+  html[data-look="focus"] [data-panel="demo"] {
+    background: var(--muted);
+    box-shadow: none;
+  }
+
+  html[data-look="focus"] [data-panel="demo"] [data-slot="card-title"] > svg {
+    flex-shrink: 0;
+  }
+
+  html[data-look="focus"] [data-panel="demo"] [data-slot="card-footer"] {
+    border: 0;
+    padding-top: 0;
+  }
+
+  html[data-look="focus"] [data-panel="demo"] [data-slot="card-footer"] > * {
+    height: auto;
+    min-height: 2.25rem;
+    padding-block: 0.375rem;
+    white-space: normal;
+    text-align: left;
+  }
+
+  html[data-look="focus"] [data-panel="demo"]:has([data-slot="card-footer"]) [data-slot="card-description"] {
+    display: none;
+  }
+
+  @media (max-width: 40rem) {
+    html[data-look="focus"] [data-panel="demo"] [data-slot="card-description"] {
+      display: none;
+    }
+  }
+
+  html[data-look="focus"] [data-slot="item"] {
+    border-radius: 1.125rem;
+    padding: 0.875rem 1rem;
+  }
+
+  html[data-look="focus"] [data-slot="dialog-content"],
+  html[data-look="focus"] [data-slot="alert-dialog-content"] {
+    border-radius: 1.75rem;
+    padding: 1.5rem;
+    box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.35);
+  }
+
+  html[data-look="focus"] [data-slot="dialog-footer"],
+  html[data-look="focus"] [data-slot="alert-dialog-footer"] {
+    margin: 0 -1.5rem -1.5rem;
+    padding: 1rem 1.5rem;
+    border-radius: 0 0 1.75rem 1.75rem;
+    background: transparent;
+  }
+
+  html[data-look="focus"] [data-slot="dialog-content"] > [data-slot="dialog-close"] {
+    top: 1rem;
+    right: 1rem;
+  }
+
+  html[data-look="focus"] [data-slot="popover-content"],
+  html[data-look="focus"] [data-slot="dropdown-menu-content"],
+  html[data-look="focus"] [data-slot="select-content"],
+  html[data-look="focus"] [data-slot="combobox-content"] {
+    border-radius: 1.25rem;
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 24px 48px -20px rgb(0 0 0 / 0.28);
+  }
+
+  html[data-look="focus"] [data-slot="dropdown-menu-content"] {
+    padding: 0.5rem;
+  }
+
+  html[data-look="focus"] [data-slot^="dropdown-menu-"][data-slot$="item"],
+  html[data-look="focus"] [data-slot="select-item"] {
+    min-height: 2.5rem;
+    border-radius: 0.75rem;
+    padding-left: 0.75rem;
+  }
+
+  html[data-look="focus"] [data-slot="dropdown-menu-label"] {
+    padding: 0.5rem 0.75rem;
+  }
+
+  /* Buttons. The calendar keeps its own sizes. */
+  html[data-look="focus"] [class~="group/button"]:not([data-slot="calendar"] *) {
+    border-radius: 1.25rem;
+  }
+
+  html[data-look="focus"] [class~="group/button"].h-8:not([data-slot="calendar"] *) {
+    height: 2.625rem;
+    padding-inline: 1.125rem;
+    font-size: 0.9375rem;
+  }
+
+  html[data-look="focus"] [class~="group/button"].h-7:not([data-slot="calendar"] *) {
+    height: 2.25rem;
+    padding-inline: 0.9375rem;
+    font-size: 0.875rem;
+  }
+
+  html[data-look="focus"] [class~="group/button"].h-9:not([data-slot="calendar"] *) {
+    height: 2.875rem;
+    padding-inline: 1.375rem;
+    font-size: 1rem;
+  }
+
+  html[data-look="focus"] [class~="group/button"].h-14 {
+    border-radius: 1.75rem;
+  }
+
+  html[data-look="focus"] [class~="group/button"].h-12 {
+    border-radius: 1.5rem;
+  }
+
+  html[data-look="focus"] [class~="group/button"].size-8:not([data-slot="calendar"] *) {
+    width: 2.625rem;
+    height: 2.625rem;
+  }
+
+  html[data-look="focus"] [class~="group/button"].size-7:not([data-slot="calendar"] *) {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  html[data-look="focus"] [class~="group/button"].h-auto {
+    border-radius: 1.25rem;
+    padding: 1.125rem;
+  }
+
+  /* Boxes people type in or choose from. 16px stops phones zooming in. */
+  html[data-look="focus"] [data-slot="input"],
+  html[data-look="focus"] [data-slot="input-group"].h-8,
+  html[data-look="focus"] [data-slot="select-trigger"]:not([data-size="sm"]),
+  html[data-look="focus"] [data-slot="native-select"]:not([data-size="sm"]) {
+    min-height: 2.875rem;
+    border-radius: 0.875rem;
+    font-size: 1rem;
+  }
+
+  html[data-look="focus"] [data-slot="input"],
+  html[data-look="focus"] [data-slot="native-select"],
+  html[data-look="focus"] [data-slot="select-trigger"] {
+    padding-left: 0.875rem;
+  }
+
+  html[data-look="focus"] [data-slot="native-select"][data-size="sm"] {
+    height: 2.25rem;
+    border-radius: 1.125rem;
+    background-color: var(--background);
+  }
+
+  html[data-look="focus"] [data-slot="textarea"] {
+    border-radius: 0.875rem;
+    padding: 0.75rem 0.875rem;
+    font-size: 1rem;
+  }
+
+  html[data-look="focus"] [data-slot="input-group"] [data-slot="input-group-control"] {
+    font-size: 1rem;
+  }
+
+  html[data-look="focus"] [data-slot="field-label"] {
+    font-size: 0.9375rem;
+  }
+
+  /* Tables */
+  html[data-look="focus"] [data-slot="table"] {
+    font-size: 0.9375rem;
+  }
+
+  html[data-look="focus"] [data-slot="table-head"] {
+    height: 2.75rem;
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+
+  html[data-look="focus"] [data-slot="table-cell"] {
+    padding-block: 0.875rem;
+  }
+
+  html[data-look="focus"] [data-slot="badge"] {
+    height: 1.625rem;
+    padding-inline: 0.625rem;
+    font-size: 0.8125rem;
+  }
+
+  html[data-look="focus"] [data-slot="alert"] {
+    border-radius: 1.25rem;
+    padding: 1rem 1.25rem;
+  }
+
+  html[data-look="focus"] [data-slot="skeleton"] {
+    border-radius: 1.25rem;
+  }
+
+  @media (min-width: 48rem) {
+    html[data-look="focus"] [data-slot="card"]:not([data-size="sm"]) {
+      --card-spacing: 1.75rem;
+    }
+
+    html[data-look="focus"] [data-slot="dialog-content"],
+    html[data-look="focus"] [data-slot="alert-dialog-content"] {
+      padding: 1.75rem;
+    }
+
+    html[data-look="focus"] [data-slot="dialog-footer"],
+    html[data-look="focus"] [data-slot="alert-dialog-footer"] {
+      margin: 0 -1.75rem -1.75rem;
+      padding: 1.125rem 1.75rem;
+    }
+  }
+}

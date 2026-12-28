@@ -19,6 +19,7 @@ import {
   SIDEBAR_COLLAPSIBLE_VALUES,
   SIDEBAR_VARIANT_VALUES,
 } from "./layout";
+import { LOOK_VALUES } from "./look";
 import { THEME_MODE_VALUES, THEME_PRESET_VALUES } from "./theme";
 
 export type PreferencePersistence = "none" | "client-cookie" | "server-cookie" | "localStorage";
@@ -53,6 +54,13 @@ function defineSSRPreference<
 }
 
 export const PREFERENCE_REGISTRY = {
+  app_look: defineSSRPreference({
+    values: LOOK_VALUES,
+    defaultValue: "focus",
+    persistence: "client-cookie",
+    attribute: "data-look",
+  }),
+
   theme_mode: definePreference({
     values: THEME_MODE_VALUES,
     defaultValue: "light",

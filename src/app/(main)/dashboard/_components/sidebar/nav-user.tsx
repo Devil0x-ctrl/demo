@@ -24,6 +24,21 @@ export interface Account {
   readonly isDemo: boolean;
 }
 
+export function LeaveItem({ isDemo }: Readonly<{ isDemo: boolean }>) {
+  return isDemo ? (
+    // A full page load drops the demo records from memory.
+    <DropdownMenuItem render={<a href="/demo/exit">Leave demo</a>}>
+      <LogOut />
+      Leave demo
+    </DropdownMenuItem>
+  ) : (
+    <DropdownMenuItem onClick={() => void signOut()}>
+      <LogOut />
+      Log out
+    </DropdownMenuItem>
+  );
+}
+
 export function NavUser({ user }: { readonly user: Account }) {
   const { isMobile } = useSidebar();
 
@@ -73,18 +88,7 @@ export function NavUser({ user }: { readonly user: Account }) {
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            {user.isDemo ? (
-              // A full page load drops the demo records from memory.
-              <DropdownMenuItem render={<a href="/demo/exit">Leave demo</a>}>
-                <LogOut />
-                Leave demo
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem onClick={() => void signOut()}>
-                <LogOut />
-                Log out
-              </DropdownMenuItem>
-            )}
+            <LeaveItem isDemo={user.isDemo} />
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

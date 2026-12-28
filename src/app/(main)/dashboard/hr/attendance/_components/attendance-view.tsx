@@ -11,6 +11,7 @@ import type { Timesheet } from "@/lib/hr/types";
 import { useHr } from "../../_components/hr-provider";
 import { PageHeader, RecordTable, RowActions, StatGrid, StatusBadge, TwoLine } from "../../_components/page-kit";
 import { type FieldDefinition, type FormValues, RecordDialog } from "../../_components/record-dialog";
+import { useClock } from "../../_components/use-clock";
 import { usePeople } from "../../_components/use-people";
 
 function toTimes(values: FormValues) {
@@ -43,7 +44,7 @@ export function AttendanceView() {
   const { requestOptions, nameOf } = usePeople();
   const today = todayKey();
   const week = startOfWeek(today);
-  const openClock = data.timesheets.find((row) => row.employee_id === ownEmployeeId && row.clock_in && !row.clock_out);
+  const { openClock, clockIn, clockOut } = useClock();
   const submitted = data.timesheets.filter((row) => row.status === "submitted");
   const order = { submitted: 0, rejected: 1, draft: 2, approved: 3 };
   const rows = [...data.timesheets].sort(
@@ -103,40 +104,12 @@ export function AttendanceView() {
             </CardDescription>
             <CardAction>
               {openClock ? (
-                <Button
-                  onClick={() =>
-                    void update(
-                      "timesheets",
-                      openClock.id,
-                      { clock_out: new Date().toISOString(), status: "submitted" },
-                      "Clocked out",
-                    )
-                  }
-                >
+                <Button onClick={() => void clockOut()}>
                   <LogOut data-icon="inline-start" />
                   Clock out
                 </Button>
               ) : (
-                <Button
-                  onClick={() =>
-                    void insert(
-                      "timesheets",
-                      [
-                        {
-                          employee_id: ownEmployeeId,
-                          work_date: today,
-                          clock_in: new Date().toISOString(),
-                          clock_out: null,
-                          break_minutes: 0,
-                          task: null,
-                          status: "draft",
-                          review_note: null,
-                        },
-                      ],
-                      "Clocked in",
-                    )
-                  }
-                >
+                <Button onClick={() => void clockIn()}>
                   <LogIn data-icon="inline-start" />
                   Clock in
                 </Button>
