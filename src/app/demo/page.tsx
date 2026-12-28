@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 import { AppLogo } from "@/components/app-logo";
+import { LegalLinks } from "@/components/legal-links";
 import { buttonVariants } from "@/components/ui/button";
 import { APP_CONFIG } from "@/config/app-config";
 import { findIndustry, INDUSTRIES } from "@/lib/hr/industries";
@@ -38,6 +39,7 @@ export default async function Page({ searchParams }: PageProps<"/demo">) {
         </div>
         <DemoStart business={chosen.value} />
       </main>
+      <LegalLinks />
     </div>
   );
 }

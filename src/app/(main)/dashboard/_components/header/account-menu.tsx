@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Building2 } from "lucide-react";
+import { Building2, ShieldCheck } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,10 @@ export function AccountMenu({ user }: Readonly<{ user: Account }>) {
           <DropdownMenuItem render={<Link prefetch={false} href="/dashboard/hr/settings" />}>
             <Building2 />
             Company settings
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link prefetch={false} target="_blank" href="/privacy" />}>
+            <ShieldCheck />
+            Privacy & terms
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

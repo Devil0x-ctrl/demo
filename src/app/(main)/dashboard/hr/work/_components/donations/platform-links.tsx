@@ -37,8 +37,8 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 import { ApiKeyInput } from "../../../_components/api-key-field";
 import { callApi } from "../../../_components/call-api";
-import { EncryptionNotice } from "../../../_components/encryption-notice";
 import { useHr } from "../../../_components/hr-provider";
+import { NotReadyNotice } from "../../../_components/not-ready-notice";
 import { ConfirmButton } from "../../../_components/record-dialog";
 import { ClaimChoice } from "./import-dialog";
 
@@ -394,17 +394,8 @@ export function PlatformLinks() {
           </AlertDescription>
         </Alert>
       )}
-      {needsUpdate && (
-        <Alert>
-          <Link2 />
-          <AlertTitle>Your database needs one update first</AlertTitle>
-          <AlertDescription>
-            Run the donations update file in Supabase, in the SQL Editor. Until then, donations can only be added by
-            hand.
-          </AlertDescription>
-        </Alert>
-      )}
-      {isLive && can.connect && !canStore && <EncryptionNotice />}
+      {needsUpdate && <NotReadyNotice what="Linking and importing donations" />}
+      {isLive && can.connect && !canStore && <NotReadyNotice what="Linking Stripe and Donorbox" />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {accounts.map((kind) => {
           const saved = find(kind);

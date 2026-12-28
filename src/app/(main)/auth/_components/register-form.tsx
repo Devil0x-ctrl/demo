@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { AgreeNote } from "@/components/legal-links";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
@@ -116,6 +117,7 @@ export function RegisterForm() {
         {isSubmitting && <Spinner data-icon="inline-start" />}
         Create account
       </Button>
+      <AgreeNote />
       <ProviderButtons next="/onboarding" />
     </form>
   );

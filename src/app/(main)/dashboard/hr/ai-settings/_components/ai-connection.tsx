@@ -17,8 +17,8 @@ import { AI_PROVIDERS, type AiProvider } from "@/lib/hr/ai/providers";
 
 import { ApiKeyInput } from "../../_components/api-key-field";
 import { callApi } from "../../_components/call-api";
-import { EncryptionNotice } from "../../_components/encryption-notice";
 import { useHr } from "../../_components/hr-provider";
+import { NotReadyNotice } from "../../_components/not-ready-notice";
 import { ConfirmButton } from "../../_components/record-dialog";
 
 const API = "/api/hr/ai";
@@ -174,7 +174,7 @@ export function AiConnection() {
 
   const builtIn =
     workspace.mode === "live"
-      ? { title: "Built-in AI", text: "Runs on this app's Vercel account until you add your own key." }
+      ? { title: "Built-in AI", text: "Included with the app. It is used until you add your own key." }
       : { title: "Built-in answers", text: "Simple answers without AI. Add your own key below to use real AI here." };
   const active = settings?.connections.find((row) => row.status === "active");
   const waiting = settings?.connections.find((row) => row.status === "waiting");
@@ -259,7 +259,7 @@ export function AiConnection() {
               }}
             />
           ) : (
-            <EncryptionNotice />
+            <NotReadyNotice what="Adding your own AI key" />
           ))}
       </CardContent>
     </Card>

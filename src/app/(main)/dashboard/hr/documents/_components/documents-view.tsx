@@ -120,7 +120,7 @@ export function DocumentsView() {
           description={
             workspace.mode === "live"
               ? "Save the details first, then upload the file from the list."
-              : "File upload starts working once a database is connected."
+              : "File upload works in your own workspace, not in the demo."
           }
           fields={[
             { name: "employee_id", label: "Employee", type: "select", required: true, options },

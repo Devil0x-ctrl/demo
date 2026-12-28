@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Building2, EllipsisVertical, LogOut } from "lucide-react";
+import { Building2, EllipsisVertical, LogOut, ShieldCheck } from "lucide-react";
 
 import { signOut } from "@/app/(main)/onboarding/actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -85,6 +85,10 @@ export function NavUser({ user }: { readonly user: Account }) {
               <DropdownMenuItem render={<Link prefetch={false} href="/dashboard/hr/settings" />}>
                 <Building2 />
                 Company settings
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link prefetch={false} target="_blank" href="/privacy" />}>
+                <ShieldCheck />
+                Privacy & terms
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

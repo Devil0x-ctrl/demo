@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Globe } from "lucide-react";
 
+import { LegalLinks } from "@/components/legal-links";
 import { APP_CONFIG } from "@/config/app-config";
 
 import { RegisterForm } from "../../_components/register-form";
@@ -29,7 +30,10 @@ export default function RegisterV2() {
       </div>
 
       <div className="absolute bottom-5 flex w-full justify-between px-10">
-        <div className="text-sm">{APP_CONFIG.copyright}</div>
+        <div className="flex flex-wrap gap-x-4 text-sm">
+          {APP_CONFIG.copyright}
+          <LegalLinks />
+        </div>
         <div className="flex items-center gap-1 text-sm">
           <Globe className="text-muted-foreground size-4" />
           ENG

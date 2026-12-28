@@ -36,8 +36,8 @@ import { formatDate, todayKey } from "@/lib/hr/format";
 
 import { CalendarLinkButton } from "../../_components/calendar-link";
 import { callApi } from "../../_components/call-api";
-import { EncryptionNotice } from "../../_components/encryption-notice";
 import { useHr } from "../../_components/hr-provider";
+import { NotReadyNotice } from "../../_components/not-ready-notice";
 import { EmptyState, PageHeader } from "../../_components/page-kit";
 import { ConfirmButton } from "../../_components/record-dialog";
 import { useBankHolidays } from "../../_components/use-bank-holidays";
@@ -47,7 +47,7 @@ type State = "on" | "off" | "setup" | "file";
 const STATES: Record<State, string> = {
   on: "Connected",
   off: "Not connected",
-  setup: "Needs setup",
+  setup: "Not in the demo",
   file: "File export",
 };
 
@@ -188,13 +188,13 @@ export function IntegrationsView({ canEmail, signInWith }: Readonly<{ canEmail: 
       {!isLive && (
         <Alert>
           <Building2 />
-          <AlertTitle>Some of these need your database</AlertTitle>
+          <AlertTitle>Some of these need your own account</AlertTitle>
           <AlertDescription>
-            Bank holidays, your own AI and file exports work here now. The rest switch on once Supabase is connected.
+            Bank holidays, your own AI and file exports work in the demo. The rest work in your own workspace.
           </AlertDescription>
         </Alert>
       )}
-      {isLive && !canStore && <EncryptionNotice />}
+      {isLive && !canStore && <NotReadyNotice what="Connecting Slack, Teams and Companies House" />}
       <section aria-label="Services" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Service
           icon={Bot}
@@ -254,28 +254,19 @@ export function IntegrationsView({ canEmail, signInWith }: Readonly<{ canEmail: 
             Check the account code and VAT type in Xero before you approve them. CIS deductions are not in the file.
           </p>
         </Service>
-        <Service
-          icon={Mail}
-          name="Email"
-          description="Send invoices and proposals from the app through Resend."
-          state={canEmail ? "on" : "setup"}
-        >
-          {!canEmail && (
-            <p className="text-muted-foreground">Add RESEND_API_KEY and INVOICE_FROM_EMAIL in Vercel, then redeploy.</p>
-          )}
-        </Service>
-        <Service
-          icon={UserRoundCheck}
-          name="Google & Microsoft sign-in"
-          description="Let people log in with their work account."
-          state={signInWith.length > 0 ? "on" : "setup"}
-        >
-          <p className="text-muted-foreground">
-            {signInWith.length > 0
-              ? `On for ${signInWith.join(" and ")}.`
-              : "Switch the provider on in Supabase, then set NEXT_PUBLIC_SIGN_IN_WITH in Vercel to google, azure or both."}
-          </p>
-        </Service>
+        {canEmail && (
+          <Service icon={Mail} name="Email" description="Send invoices and proposals from the app." state="on" />
+        )}
+        {signInWith.length > 0 && (
+          <Service
+            icon={UserRoundCheck}
+            name="Google & Microsoft sign-in"
+            description="Let people log in with their work account."
+            state="on"
+          >
+            <p className="text-muted-foreground">On for {signInWith.join(" and ")}.</p>
+          </Service>
+        )}
       </section>
     </>
   );

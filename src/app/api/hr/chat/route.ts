@@ -156,7 +156,7 @@ async function openDemoAccess(body: Record<string, unknown>): Promise<Access | R
 function describeFailure(error: unknown, ownKey: boolean): string {
   const message = error instanceof Error ? error.message : "";
   if (/credit|billing|payment|card|quota|insufficient/i.test(message)) {
-    return ownKey ? "Your AI account needs credit or a payment method." : "The built-in AI needs credit on Vercel.";
+    return ownKey ? "Your AI account needs credit or a payment method." : "The built-in AI is not available right now.";
   }
   if (/auth|api key|oidc|unauthori/i.test(message)) {
     return ownKey ? "Your AI company did not accept the saved key." : "No AI is connected yet.";

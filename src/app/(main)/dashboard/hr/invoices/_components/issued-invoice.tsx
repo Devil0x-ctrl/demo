@@ -135,7 +135,7 @@ export function IssuedInvoice({ invoice, canEmail }: Readonly<{ invoice: Invoice
               )}
               {!link && (
                 <p className="text-muted-foreground text-sm">
-                  Save the PDF and attach it. Private links start working once a database is connected.
+                  Save the PDF and attach it. Private links work in your own workspace, not in the demo.
                 </p>
               )}
             </CardContent>

@@ -10,7 +10,8 @@ export const reply = (status: number, message: string) => Response.json({ messag
 /** Checks where a request came from and who sent it. Returns a ready answer when either is wrong. */
 export async function openSession(request: Request) {
   if (!isSameOrigin(request)) return { refused: reply(403, "Request not allowed.") } as const;
-  if (!isSupabaseConfigured()) return { refused: reply(503, "Connect your database first.") } as const;
+  if (!isSupabaseConfigured())
+    return { refused: reply(503, "This works in your own workspace, not in the demo.") } as const;
   const supabase = await createSupabaseServerClient();
   const workspace = await getLiveWorkspace(supabase);
   if (!workspace) return { refused: reply(401, "Log in first.") } as const;

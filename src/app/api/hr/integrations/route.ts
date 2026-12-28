@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const session = await openSession(request);
   if (session.refused) return session.refused;
   if (!getPermissions(session.workspace.role).connect) return reply(403, "Your login does not allow this.");
-  if (!canStoreSecrets()) return reply(503, "Add APP_ENCRYPTION_KEY in Vercel first, so keys can be locked.");
+  if (!canStoreSecrets()) return reply(503, "This is not available yet. We are still setting it up.");
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return reply(400, "Paste the whole address or key.");
 

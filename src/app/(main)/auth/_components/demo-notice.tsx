@@ -7,7 +7,7 @@ export function DemoNotice() {
     <Alert>
       <AlertTitle>Accounts are not switched on yet</AlertTitle>
       <AlertDescription>
-        This deployment has no database connected. <Link href="/dashboard/hr">Open the sample workspace</Link> instead.
+        Sign-up is not open here. <Link href="/dashboard/hr">Open the sample workspace</Link> instead.
       </AlertDescription>
     </Alert>
   );

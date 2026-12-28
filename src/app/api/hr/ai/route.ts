@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   }
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return reply(400, body.error.issues[0]?.message ?? "Check the form.");
-  if (isLive && !canStoreSecrets()) return reply(503, "Add APP_ENCRYPTION_KEY in Vercel first, so keys can be locked.");
+  if (isLive && !canStoreSecrets()) return reply(503, "This is not available yet. We are still setting it up.");
 
   const { key, model } = body.data;
   const provider = body.data.provider as Parameters<typeof checkKey>[0];

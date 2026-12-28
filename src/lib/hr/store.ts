@@ -99,7 +99,7 @@ function friendlyError(error: { code?: string; message: string }): Error {
   if (["22023", "54000"].includes(error.code ?? "")) return new Error(`${error.message}.`);
   // The app is newer than the database: an update file has not been run yet.
   if (error.code === "PGRST202")
-    return new Error("Your database needs its latest update. Run the new SQL file in Supabase.");
+    return new Error("This part of the app is not available yet. We are still setting it up.");
   if (error.code === "23514") return new Error("One of the values is not valid. Check the form and try again.");
   if (error.code === "42501") return new Error("You do not have permission to make this change.");
   if (error.code === "23505") return new Error("A record with these details already exists.");

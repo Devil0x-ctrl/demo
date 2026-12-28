@@ -214,7 +214,7 @@ export function FinalisedProposal({ proposal, canEmail }: Readonly<{ proposal: P
                   </Button>
                 ) : (
                   <p className="text-muted-foreground text-sm">
-                    Save the PDF and attach it. Online answers start working once a database is connected.
+                    Save the PDF and attach it. Online answers work in your own workspace, not in the demo.
                   </p>
                 )}
               </CardContent>
