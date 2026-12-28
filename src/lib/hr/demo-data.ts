@@ -4,6 +4,7 @@ import { createDemoPeople } from "./demo-people";
 import { createDemoWork } from "./demo-work";
 import { addDays, startOfWeek, todayKey, ukTimestamp, weekdayOf } from "./format";
 import { calculateInvoice, formatInvoiceNumber } from "./invoice";
+import { countWorkingDays } from "./metrics";
 import type {
   Customer,
   Employee,
@@ -247,7 +248,6 @@ export function createDemoData(): HrData {
     type: string,
     from: number,
     to: number,
-    days: number,
     status: "pending" | "approved",
     reason: string,
   ) => ({
@@ -256,11 +256,14 @@ export function createDemoData(): HrData {
     leave_type_id: type,
     starts_on: addDays(today, from),
     ends_on: addDays(today, to),
-    requested_days: days,
+    // Weekends are not counted, the same as when someone asks for leave. Leave only at a weekend counts as it is.
+    requested_days: countWorkingDays(addDays(today, from), addDays(today, to)) || to - from + 1,
     reason,
     status,
     review_note: null,
   });
+  /** How many days away the Monday after next is. */
+  const mondayAfterNext = 14 - ((weekdayOf(today) + 6) % 7);
   const goal = (id: number, person: number, title: string, due: number, progress: number) => ({
     id: `demo-goal-${id}`,
     employee_id: employeeId(person),
@@ -376,16 +379,16 @@ export function createDemoData(): HrData {
       { id: "family", name: "Family / dependant", is_paid: false, annual_allowance_days: null },
     ],
     leave_requests: [
-      leave(1, 2, "annual", 3, 4, 2, "pending", "Family plans"),
-      leave(2, 1, "annual", -8, -8, 1, "approved", "Appointment"),
-      leave(3, 6, "annual", -1, 3, 3, "approved", "Holiday"),
-      leave(4, 0, "sick", -44, -43, 2, "approved", "Unwell"),
-      leave(5, 7, "annual", 9, 13, 5, "pending", "Holiday"),
-      leave(6, 3, "annual", -30, -26, 5, "approved", "Holiday"),
-      leave(7, 5, "annual", -128, -119, 8, "approved", "Summer holiday"),
-      leave(8, 0, "annual", -100, -97, 3, "approved", "Long weekend"),
-      leave(9, 4, "sick", -72, -71, 2, "approved", "Unwell"),
-      leave(10, 6, "annual", -66, -63, 2, "approved", "Family visit"),
+      leave(1, 2, "annual", 3, 4, "pending", "Family plans"),
+      leave(2, 1, "annual", -8, -8, "approved", "Appointment"),
+      leave(3, 6, "annual", -1, 3, "approved", "Holiday"),
+      leave(4, 0, "sick", -44, -43, "approved", "Unwell"),
+      leave(5, 7, "annual", mondayAfterNext, mondayAfterNext + 4, "pending", "Holiday"),
+      leave(6, 3, "annual", -30, -26, "approved", "Holiday"),
+      leave(7, 5, "annual", -128, -119, "approved", "Summer holiday"),
+      leave(8, 0, "annual", -100, -97, "approved", "Long weekend"),
+      leave(9, 4, "sick", -72, -71, "approved", "Unwell"),
+      leave(10, 6, "annual", -66, -63, "approved", "Family visit"),
     ],
     pay_rates: payRates,
     pay_runs: [],

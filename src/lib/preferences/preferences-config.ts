@@ -56,7 +56,7 @@ function defineSSRPreference<
 export const PREFERENCE_REGISTRY = {
   app_look: defineSSRPreference({
     values: LOOK_VALUES,
-    defaultValue: "focus",
+    defaultValue: "classic",
     persistence: "client-cookie",
     attribute: "data-look",
   }),
