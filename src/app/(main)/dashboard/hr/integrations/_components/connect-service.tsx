@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { ALERT_IDS, ALERTS } from "@/lib/hr/alerts";
@@ -41,6 +42,15 @@ const GUIDES = {
       "Copy the address it gives you and paste it here.",
     ],
   },
+  resend: {
+    name: "your email",
+    label: "Resend API key",
+    steps: [
+      "Create a free account at resend.com and add your website's domain.",
+      "Copy the DNS records it shows to wherever you bought the domain, and wait for Verified.",
+      "Create an API key with Sending access and paste it here.",
+    ],
+  },
   companies_house: {
     name: "Companies House",
     label: "API key",
@@ -62,6 +72,7 @@ export function ConnectButton({ kind, isConnected, onConnected }: Readonly<Conne
   const id = useId();
   const [open, setOpen] = useState(false);
   const [secret, setSecret] = useState("");
+  const [from, setFrom] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { name, label, steps } = GUIDES[kind];
@@ -70,12 +81,16 @@ export function ConnectButton({ kind, isConnected, onConnected }: Readonly<Conne
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await callApi("/api/hr/integrations", "POST", { kind, secret: secret.trim() });
+    const result = await callApi("/api/hr/integrations", "POST", {
+      kind,
+      secret: secret.trim(),
+      ...(kind === "resend" ? { from: from.trim() } : {}),
+    });
     setBusy(false);
     if (!result.ok) return setError(result.message);
     setSecret("");
     setOpen(false);
-    toast.add({ type: "success", title: `${name} connected` });
+    toast.add({ type: "success", title: kind === "resend" ? "Your email is connected" : `${name} connected` });
     await onConnected();
   };
 
@@ -97,7 +112,9 @@ export function ConnectButton({ kind, isConnected, onConnected }: Readonly<Conne
           <DialogDescription>
             {kind === "companies_house"
               ? "We test the key before saving it."
-              : "We send a test message before saving it."}
+              : kind === "resend"
+                ? "We send you a test email before saving it."
+                : "We send a test message before saving it."}
           </DialogDescription>
         </DialogHeader>
         <form className="flex min-w-0 flex-col gap-4" onSubmit={(event) => void submit(event)}>
@@ -106,6 +123,20 @@ export function ConnectButton({ kind, isConnected, onConnected }: Readonly<Conne
               <li key={step}>{step}</li>
             ))}
           </ol>
+          {kind === "resend" && (
+            <Field>
+              <FieldLabel htmlFor={`${id}-from`}>Send emails from</FieldLabel>
+              <Input
+                id={`${id}-from`}
+                type="email"
+                required
+                maxLength={254}
+                placeholder="accounts@yourcompany.co.uk"
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
+              />
+            </Field>
+          )}
           <Field>
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
             <ApiKeyInput

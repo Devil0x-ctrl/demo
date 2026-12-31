@@ -35,7 +35,8 @@ function buildMailLink(invoice: Invoice, link: string | null) {
 }
 
 export function IssuedInvoice({ invoice, canEmail }: Readonly<{ invoice: Invoice; canEmail: boolean }>) {
-  const { workspace, invoices, reload } = useHr();
+  const { workspace, data, invoices, reload } = useHr();
+  const canSend = canEmail || data.integrations.some((row) => row.kind === "resend");
   const [sending, setSending] = useState(false);
   const balance = invoiceBalance(invoice);
   const isOpen = invoice.status === "issued";
@@ -106,7 +107,7 @@ export function IssuedInvoice({ invoice, canEmail }: Readonly<{ invoice: Invoice
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
-              {isOpen && email && canEmail && workspace.mode === "live" && (
+              {isOpen && email && canSend && workspace.mode === "live" && (
                 <ConfirmButton
                   label={
                     <>

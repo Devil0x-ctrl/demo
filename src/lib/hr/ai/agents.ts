@@ -16,6 +16,7 @@ export const AGENT_IDS = [
   "spending",
   "legal",
   "lettings",
+  "invoicing",
 ] as const;
 
 export type AgentId = (typeof AGENT_IDS)[number];
@@ -175,6 +176,19 @@ export const AGENTS: Record<AgentId, Agent> = {
       "Can we raise the rent on one of our tenancies?",
     ],
     needs: "viewWork",
+  },
+  invoicing: {
+    title: "Invoice agent",
+    intro: "Tell it what to invoice in your own words, or ask it who to remind. You approve everything first.",
+    focus:
+      "Help with invoices. When asked to make an invoice, use proposeInvoice with exactly what the person said. If the customer, the work or a price is missing, ask for it; never guess a price. When asked who owes money or who to remind, use proposeAgentWork with the invoices agent. You are never shown customers or invoices, so say the app will show them. For VAT, CIS and late payment, explain the UK rules in general terms and suggest an accountant for anything unusual.",
+    suggestions: [
+      "Make an invoice",
+      "Who should I remind about an invoice?",
+      "What has to be on a UK invoice?",
+      "What can I do if a customer does not pay?",
+    ],
+    needs: "finance",
   },
   legal: {
     title: "Legal helper",

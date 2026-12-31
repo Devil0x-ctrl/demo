@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 
+import { builtInAccount } from "@/lib/server/email";
+
 import { ProposalPage } from "../_components/proposal-page";
 
 export const metadata: Metadata = { title: "Proposal" };
 
 export default async function Page({ params, searchParams }: PageProps<"/dashboard/hr/proposals/[id]">) {
   const [{ id }, { template, record }] = await Promise.all([params, searchParams]);
-  const canEmail = Boolean(process.env.RESEND_API_KEY?.trim() && process.env.INVOICE_FROM_EMAIL?.trim());
+  const canEmail = builtInAccount() !== null;
   return (
     <ProposalPage
       key={`${id}-${template}-${record}`}

@@ -39,6 +39,7 @@ function buildMailLink(proposal: Proposal, link: string | null) {
 
 export function FinalisedProposal({ proposal, canEmail }: Readonly<{ proposal: Proposal; canEmail: boolean }>) {
   const { workspace, data, can, proposals, reload } = useHr();
+  const canSend = canEmail || data.integrations.some((row) => row.kind === "resend");
   const router = useRouter();
   const [sending, setSending] = useState(false);
   const isOpen = proposal.status === "sent";
@@ -186,7 +187,7 @@ export function FinalisedProposal({ proposal, canEmail }: Readonly<{ proposal: P
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-2">
-                {email && canEmail && can.manageWork && workspace.mode === "live" && (
+                {email && canSend && can.manageWork && workspace.mode === "live" && (
                   <ConfirmButton
                     label={
                       <>

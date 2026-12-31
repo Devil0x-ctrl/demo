@@ -71,6 +71,8 @@ const DEMO_ORGANISATION_KEY = "hr-workspace-demo-organisation-v2";
 const DEMO_SURVEY_KEY = "hr-workspace-demo-survey-v1";
 /** Messages and photos from the private pages for tenants, landlords and tradespeople. */
 export const DEMO_PORTAL_KEY = "hr-workspace-demo-portal-v1";
+/** What the AI agents were told and what they did, in the sample workspace. */
+export const DEMO_AGENTS_KEY = "hr-workspace-demo-agents-v1";
 const DEMO_PROGRESS_KEY = "hr-workspace-demo-progress-v1";
 const PAGE_SIZE = 1000;
 /** The most the database takes in one go. */
@@ -270,6 +272,7 @@ export function resetDemo() {
   try {
     localStorage.removeItem(DEMO_KEY);
     localStorage.removeItem(DEMO_PORTAL_KEY);
+    localStorage.removeItem(DEMO_AGENTS_KEY);
     localStorage.removeItem(DEMO_ORGANISATION_KEY);
     localStorage.removeItem(DEMO_SURVEY_KEY);
     localStorage.removeItem(DEMO_PROGRESS_KEY);

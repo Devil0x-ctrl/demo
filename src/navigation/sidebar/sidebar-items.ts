@@ -306,6 +306,21 @@ export const sidebarItems: NavGroup[] = [
         icon: BrainCircuit,
         subItems: [
           {
+            id: "ai-agents",
+            title: "AI agents",
+            url: "/dashboard/hr/ai-agents",
+            needs: "viewWork",
+            keywords: ["remind", "reminder", "chase", "invoice agent", "automatic", "email"],
+            badge: "new",
+          },
+          {
+            id: "ai-invoicing",
+            title: "Ask about invoices",
+            url: "/dashboard/hr/ai-workspace/invoicing",
+            needs: "finance",
+            badge: "new",
+          },
+          {
             id: "ai-legal",
             title: "Legal helper",
             url: "/dashboard/hr/ai-workspace/legal",

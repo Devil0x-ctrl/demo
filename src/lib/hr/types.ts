@@ -301,7 +301,7 @@ export interface SurveyResults {
 }
 
 export interface Integration extends BaseRow {
-  kind: "slack" | "teams" | "companies_house" | "bank_holidays" | "downloads" | "donorbox" | "stripe";
+  kind: "slack" | "teams" | "companies_house" | "bank_holidays" | "downloads" | "donorbox" | "stripe" | "resend";
   settings: WorkValues;
 }
 

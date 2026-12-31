@@ -156,7 +156,7 @@ export function IntegrationsView({ canEmail, signInWith }: Readonly<{ canEmail: 
   }
 
   const find = (kind: string) => data.integrations.find((row) => row.kind === kind);
-  const keyed = (kind: "slack" | "teams" | "companies_house"): { state: State; footer?: ReactNode } => {
+  const keyed = (kind: "slack" | "teams" | "companies_house" | "resend"): { state: State; footer?: ReactNode } => {
     const saved = find(kind);
     if (!isLive) return { state: "setup" };
     return {
@@ -194,7 +194,7 @@ export function IntegrationsView({ canEmail, signInWith }: Readonly<{ canEmail: 
           </AlertDescription>
         </Alert>
       )}
-      {isLive && !canStore && <NotReadyNotice what="Connecting Slack, Teams and Companies House" />}
+      {isLive && !canStore && <NotReadyNotice what="Connecting Slack, Teams, email and Companies House" />}
       <section aria-label="Services" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Service
           icon={Bot}
@@ -254,9 +254,19 @@ export function IntegrationsView({ canEmail, signInWith }: Readonly<{ canEmail: 
             Check the account code and VAT type in Xero before you approve them. CIS deductions are not in the file.
           </p>
         </Service>
-        {canEmail && (
-          <Service icon={Mail} name="Email" description="Send invoices and proposals from the app." state="on" />
-        )}
+        <Service
+          icon={Mail}
+          name="Email"
+          description="Send invoices, proposals and reminders from your own address. The AI agents use it too."
+          {...keyed("resend")}
+          {...(canEmail && !find("resend") ? { state: "on" as const } : {})}
+        >
+          {find("resend")?.settings.from ? (
+            <p className="text-muted-foreground break-words">Sending from {String(find("resend")?.settings.from)}.</p>
+          ) : (
+            canEmail && <p className="text-muted-foreground">Using the app's own address until you connect yours.</p>
+          )}
+        </Service>
         {signInWith.length > 0 && (
           <Service
             icon={UserRoundCheck}

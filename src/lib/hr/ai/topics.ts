@@ -152,6 +152,7 @@ export const AGENT_TOPICS: Record<AgentId, Topic | null> = {
   planning: "pay",
   spending: "spending",
   lettings: "work",
+  invoicing: "spending",
   legal: "legal",
 };
 

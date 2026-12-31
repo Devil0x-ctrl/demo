@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { isWorkAgent, WORK_AGENTS } from "@/lib/hr/agents/agents";
 import { AGENTS, isAgentId } from "@/lib/hr/ai/agents";
 import { ROLE_LABELS } from "@/lib/hr/permissions";
 import type { OrgRole } from "@/lib/hr/types";
@@ -48,6 +49,12 @@ const OUTCOMES: Record<string, [status: string, label: string]> = {
   started: ["draft", "Not finished"],
 };
 
+const helperName = (helper: string) => {
+  if (isAgentId(helper)) return AGENTS[helper].title;
+  const agent = helper.replace(/^agent-/, "");
+  return isWorkAgent(agent) ? `${WORK_AGENTS[agent].title}, wording` : helper;
+};
+
 const formatTime = (value: string) =>
   new Date(value).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London" });
 
@@ -91,7 +98,7 @@ export function ActivityLogs() {
         searchText={(row) => `${row.person} ${OUTCOMES[row.outcome]?.[1]}`}
         columns={[
           { header: "Person", cell: (row) => <TwoLine primary={row.person} secondary={ROLE_LABELS[row.role]} /> },
-          { header: "Helper", cell: (row) => (isAgentId(row.helper) ? AGENTS[row.helper].title : row.helper) },
+          { header: "Helper", cell: (row) => helperName(row.helper) },
           {
             header: "Result",
             cell: (row) => <StatusBadge status={OUTCOMES[row.outcome][0]} label={OUTCOMES[row.outcome][1]} />,

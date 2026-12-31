@@ -1,4 +1,5 @@
-import { addDays, formatDate, formatMoneyWhole, startOfWeek, todayKey } from "../format";
+import { addDays, formatDate, formatMoney, formatMoneyWhole, startOfWeek, todayKey } from "../format";
+import { invoiceBalance, isOverdue } from "../invoice";
 import {
   approvedLeaveBetween,
   currentPayRate,
@@ -207,6 +208,25 @@ export function quickAnswer(question: string, { data, workspace, can, pages }: C
       "No reviews or check-ins are due.",
       "Open reviews",
       `${HR}/work/reviews`,
+    );
+  }
+  if (can.finance && asks("invoice", "remind", "reminder", "chase", "owe", "owes")) {
+    const customer = data.invoices.filter((row) => isOverdue(row));
+    const drafts = data.invoices.filter((row) => row.status === "draft").length;
+    return answer(
+      customer.length > 0
+        ? `${customer.length} ${customer.length === 1 ? "invoice is" : "invoices are"} overdue. The invoice agent has the reminders ready.`
+        : "No invoices are overdue.",
+      [
+        ...customer
+          .slice(0, LIMIT)
+          .map((row) => `${row.number}, ${row.buyer?.name ?? ""}: ${formatMoney(invoiceBalance(row))}`),
+        ...(drafts > 0 ? [`${drafts} ${drafts === 1 ? "draft needs" : "drafts need"} finishing.`] : []),
+      ],
+      [
+        { label: "Open AI agents", href: `${HR}/ai-agents` },
+        { label: "Open invoices", href: `${HR}/invoices` },
+      ],
     );
   }
   if (can.finance && asks("bill", "supplier", "duplicate")) {

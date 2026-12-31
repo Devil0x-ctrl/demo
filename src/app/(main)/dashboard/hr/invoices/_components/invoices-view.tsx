@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { cn } from "cn";
-import { Building2, Download, Plus, ReceiptText, UserPlus } from "lucide-react";
+import { Bot, Building2, Download, Plus, ReceiptText, UserPlus } from "lucide-react";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { describeInvoiceStatus, invoiceBalance, isOverdue } from "@/lib/hr/invoi
 import type { Invoice } from "@/lib/hr/types";
 import { toXeroRows } from "@/lib/hr/xero";
 
+import { useAgents } from "../../_components/agents/use-agents";
 import { useHr } from "../../_components/hr-provider";
 import {
   EmptyState,
@@ -57,6 +58,9 @@ export function InvoicesView() {
   const { canDownload, download } = useDownload();
   const [filter, setFilter] = useState<Filter>("all");
   const today = todayKey();
+  const { work } = useAgents();
+  const reminders =
+    work.find((row) => row.agent === "invoices")?.jobs.filter((job) => job.type === "email").length ?? 0;
 
   if (!can.finance) {
     return (
@@ -147,6 +151,20 @@ export function InvoicesView() {
         </Alert>
       )}
 
+      {reminders > 0 && (
+        <Alert>
+          <Bot />
+          <AlertTitle>
+            Your invoice agent has {reminders} {reminders === 1 ? "email" : "emails"} ready
+          </AlertTitle>
+          <AlertDescription>Read each one, change it if you like, then send it.</AlertDescription>
+          <AlertAction>
+            <Link className={cn(buttonVariants({ size: "sm", variant: "outline" }))} href="/dashboard/hr/ai-agents">
+              Open
+            </Link>
+          </AlertAction>
+        </Alert>
+      )}
       <StatGrid
         stats={[
           { label: "Owed to you", value: owed(unpaid), note: `${unpaid.length} unpaid` },

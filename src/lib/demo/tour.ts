@@ -113,6 +113,7 @@ export function tasksFor(role: DemoRole, industry: string | null): DemoTask[] {
         see("/reports", "Check the company at a glance", "Headcount, hours, salaries, leave and invoices."),
         see("/workforce-plan", "Compare three hiring plans", "See what each one costs over the next year."),
         see("/access", "See who can open what", "Only owners and administrators can change this."),
+        see("/ai-agents", "Read a reminder your AI agent wrote", "Nothing goes out until you press send."),
         see("/ai-settings", "Decide what AI may answer for each role", "You can take subjects away from any role."),
         ...work,
         ask(role, "You can see pay, so you get the cost."),

@@ -38,8 +38,10 @@ import { formatDate, titleCase } from "@/lib/hr/format";
 import type { OrgRole } from "@/lib/hr/types";
 import { findModule } from "@/lib/hr/work";
 
+import { AgentWorkCard, InvoiceProposal } from "./agents/chat-cards";
 import { AssistantText } from "./assistant-text";
 import { useHr } from "./hr-provider";
+import { Proposal } from "./proposal-card";
 import { QuickAnswerCard } from "./quick-answer-card";
 import { shiftConflict, toShift } from "./shift-form";
 import { usePeople } from "./use-people";
@@ -61,51 +63,6 @@ const TOOL_LABELS: Record<string, string> = {
   getPay: "Checked pay rates",
   calculatePayReview: "Calculated pay review",
 };
-
-interface ProposalProps {
-  title: string;
-  lines: string[];
-  confirmLabel: string;
-  outcome: string | null;
-  onConfirm: () => void;
-  onDismiss: () => void;
-}
-
-function Proposal({ title, lines, confirmLabel, outcome, onConfirm, onDismiss }: ProposalProps) {
-  const [busy, setBusy] = useState(false);
-  return (
-    <Card size="sm" className="max-w-lg">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{outcome ?? "Nothing changes until you approve this."}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ul className="flex flex-col gap-1">
-          {lines.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      </CardContent>
-      {!outcome && (
-        <CardFooter className="gap-2">
-          <Button
-            size="sm"
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              onConfirm();
-            }}
-          >
-            {confirmLabel}
-          </Button>
-          <Button size="sm" variant="outline" disabled={busy} onClick={onDismiss}>
-            No thanks
-          </Button>
-        </CardFooter>
-      )}
-    </Card>
-  );
-}
 
 const OWN_INTRO = "Ask about your own leave, shifts, training and goals, how things work here, or the subjects below.";
 const DISMISSED = "The user said no. Nothing was changed.";
@@ -252,6 +209,34 @@ export function HrChat({ agent, chat, inPanel = false, testRole, opening }: Read
           }}
         />
       );
+    }
+
+    if (
+      part.type === "tool-proposeInvoice" &&
+      (part.state === "input-available" || part.state === "output-available")
+    ) {
+      const { input: proposal, toolCallId } = part;
+      const answer = (output: string) =>
+        void addToolOutput({ tool: "proposeInvoice", toolCallId, output, options: { body } });
+      return (
+        <InvoiceProposal
+          request={proposal}
+          canSave={!testRole}
+          outcome={outcome}
+          onDismiss={() => answer(DISMISSED)}
+          onDone={answer}
+        />
+      );
+    }
+
+    if (
+      part.type === "tool-proposeAgentWork" &&
+      (part.state === "input-available" || part.state === "output-available")
+    ) {
+      const { input: proposal, toolCallId } = part;
+      const answer = (output: string) =>
+        void addToolOutput({ tool: "proposeAgentWork", toolCallId, output, options: { body } });
+      return <AgentWorkCard agent={proposal.agent} outcome={outcome} onDone={answer} />;
     }
 
     if (

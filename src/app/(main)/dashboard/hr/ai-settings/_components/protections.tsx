@@ -21,7 +21,10 @@ const PROTECTIONS = [
     "Some things never go in",
     "Customer contacts, invoices, bank details, private HR questions and staff contact details are never sent.",
   ],
-  ["People decide", "The AI can suggest a change. Someone has to press the button."],
+  [
+    "People decide",
+    "The AI can only suggest. An agent sends nothing by itself unless an owner allows it, and then only its standard words.",
+  ],
   ["Everything is logged", "You see who used AI and what was blocked. Their questions are not kept."],
 ] as const;
 

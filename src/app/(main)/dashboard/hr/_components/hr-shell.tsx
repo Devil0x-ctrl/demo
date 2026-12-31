@@ -8,6 +8,7 @@ import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { AgentRunner } from "./agents/agent-runner";
 import { ChatButton } from "./chat-button";
 import { DemoPanel } from "./demo/demo-panel";
 import { DemoLock } from "./demo/locked-page";
@@ -57,6 +58,7 @@ export function HrShell({ children }: Readonly<{ children: ReactNode }>) {
       ) : (
         children
       )}
+      <AgentRunner />
       <ChatButton />
     </div>
   );

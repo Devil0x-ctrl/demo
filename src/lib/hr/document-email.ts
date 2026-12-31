@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { formatDate, formatMoney } from "@/lib/hr/format";
 import { isSameOrigin } from "@/lib/same-origin";
+import { siteUrl } from "@/lib/server/alerts";
+import { findEmailAccount, sendEmail } from "@/lib/server/email";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -37,17 +39,6 @@ const KINDS = {
 
 const reply = (status: number, message: string) => Response.json({ message }, { status });
 
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-
-/** Keeps text on one line and free of characters that have a meaning in an email header. */
-const headerText = (value: string) => value.replace(/[\r\n"<>\\]+/g, " ").trim();
-
 /**
  * Emails one invoice or proposal. The browser only says which one: the address, amount and link all come
  * from the database, which also checks permission and the daily limit.
@@ -55,9 +46,7 @@ const headerText = (value: string) => value.replace(/[\r\n"<>\\]+/g, " ").trim()
 export async function sendDocumentEmail(request: Request, kind: keyof typeof KINDS, idField: string) {
   const { name, claim: action, argument, path, action: linkText, summary: describe } = KINDS[kind];
   if (!isSameOrigin(request)) return reply(403, "Request not allowed.");
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.INVOICE_FROM_EMAIL?.trim();
-  if (!isSupabaseConfigured() || !apiKey || !from) return reply(503, "Email sending is not set up yet.");
+  if (!isSupabaseConfigured()) return reply(503, "Email sending is not set up yet.");
 
   const body = z.object({ [idField]: z.uuid() }).safeParse(await request.json().catch(() => null));
   if (!body.success) return reply(400, "The request could not be read.");
@@ -67,38 +56,33 @@ export async function sendDocumentEmail(request: Request, kind: keyof typeof KIN
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return reply(401, `Log in to send ${name}s.`);
 
+  const { data: row } = await supabase.from(`${kind}s`).select("organisation_id").eq("id", id).maybeSingle();
+  const account = row ? await findEmailAccount(supabase, String(row.organisation_id)) : null;
+  if (row && !account) return reply(503, "Email sending is not set up yet.");
   const { data, error } = await supabase.rpc(action, { [argument]: id });
   if (error) {
     if (error.code === "22023" || error.code === "54000") return reply(409, `${error.message}.`);
     return reply(error.code === "42501" ? 403 : 500, `This ${name} cannot be sent.`);
   }
   const claim = claimSchema.safeParse(data);
-  if (!claim.success) return reply(500, `This ${name} cannot be sent.`);
+  if (!claim.success || !account) return reply(500, `This ${name} cannot be sent.`);
 
   const { number, token, to, customer, business, reply_to: replyTo, balance, due_date: date } = claim.data;
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || new URL(request.url).origin;
-  const link = new URL(`/${path}/${token}`, siteUrl).toString();
-  const summary = describe(formatMoney(balance), formatDate(date));
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      // A double click within the same minute sends one email, not two.
-      "Idempotency-Key": `${name}-${id}-${Math.floor(Date.now() / 60_000)}`,
-    },
-    body: JSON.stringify({
-      from: `"${headerText(business)}" <${from}>`,
-      to: [to],
-      reply_to: replyTo,
-      subject: headerText(`${kind === "invoice" ? "Invoice" : "Proposal"} ${number} from ${business}`),
-      text: `Hello ${customer},\n\nHere is ${name} ${number} from ${business}. ${summary}\n\n${linkText}: ${link}\n\nReply to this email if you have a question.`,
-      html: `<p>Hello ${escapeHtml(customer)},</p><p>Here is ${name} ${escapeHtml(number)} from ${escapeHtml(business)}. ${escapeHtml(summary)}</p><p><a href="${escapeHtml(link)}">${linkText}</a></p><p>Reply to this email if you have a question.</p>`,
-    }),
-    signal: AbortSignal.timeout(10_000),
-  }).catch(() => null);
-
-  if (!response?.ok) return reply(502, "The email could not be sent. Please try again in a minute.");
+  const link = new URL(`/${path}/${token}`, siteUrl(request)).toString();
+  const isSent = await sendEmail(account, {
+    business,
+    to,
+    replyTo,
+    subject: `${kind === "invoice" ? "Invoice" : "Proposal"} ${number} from ${business}`,
+    paragraphs: [
+      `Hello ${customer},`,
+      `Here is ${name} ${number} from ${business}. ${describe(formatMoney(balance), formatDate(date))}`,
+    ],
+    link: { text: linkText, url: link },
+    closing: "Reply to this email if you have a question.",
+    // A double click within the same minute sends one email, not two.
+    key: `${name}-${id}-${Math.floor(Date.now() / 60_000)}`,
+  });
+  if (!isSent) return reply(502, "The email could not be sent. Please try again in a minute.");
   return Response.json({ sentTo: to });
 }

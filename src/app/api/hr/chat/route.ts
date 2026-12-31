@@ -12,7 +12,6 @@ import { demoUserId } from "@/lib/demo/people";
 import { isAgentId } from "@/lib/hr/ai/agents";
 import { createHrAgent, defaultModel } from "@/lib/hr/ai/create-agent";
 import { createGuard, screenQuestion } from "@/lib/hr/ai/guard";
-import { isAiProvider } from "@/lib/hr/ai/providers";
 import { AI_TABLES, allowedTopics, canUseAgent, limitData } from "@/lib/hr/ai/topics";
 import { createDemoData, DEMO_WORKSPACE } from "@/lib/hr/demo-data";
 import { findIndustry } from "@/lib/hr/industries";
@@ -20,9 +19,9 @@ import { ROLE_LABELS } from "@/lib/hr/permissions";
 import { loadHrData } from "@/lib/hr/store";
 import { emptyHrData, type HrData, type OrgRole, type Workspace } from "@/lib/hr/types";
 import { isSameOrigin } from "@/lib/same-origin";
+import { beginAi, describeFailure, type Finish, LIMIT_MESSAGES } from "@/lib/server/ai-access";
 import { type AiCredentials, createModel } from "@/lib/server/ai-model";
 import { readDemoKey } from "@/lib/server/demo-ai-key";
-import { aiKeyPurpose, openSecret } from "@/lib/server/secret-box";
 import { openSession } from "@/lib/server/session";
 import { isDemo } from "@/lib/server/workspace";
 
@@ -45,20 +44,6 @@ function say(text: string) {
     }),
   });
 }
-
-const LIMIT_MESSAGES: Record<string, string> = {
-  role_off: "Your company has switched the AI off for your role. An owner or administrator can change this.",
-  daily_limit: "You have reached your AI limit for today. It opens again within 24 hours.",
-  company_limit: "Your company has used today's AI allowance. It resets tomorrow.",
-};
-
-const beginSchema = z.object({
-  allowed: z.boolean(),
-  reason: z.string().optional(),
-  activity: z.string().optional(),
-  topics: z.array(z.string()).nullish(),
-  connection: z.object({ provider: z.string(), model: z.string(), ciphertext: z.string() }).nullish(),
-});
 
 const partSchema = z.looseObject({ type: z.string(), text: z.string().optional() });
 const messageSchema = z.looseObject({ role: z.string(), parts: z.array(partSchema) });
@@ -85,7 +70,7 @@ interface Access {
   data: HrData;
   topics: string[] | null;
   credentials: AiCredentials | null;
-  finish: (outcome: "answered" | "blocked" | "failed", reason: string | null, hidden: number) => Promise<void>;
+  finish: Finish;
 }
 
 async function openLiveAccess(request: Request, helper: string): Promise<Access | Response> {
@@ -93,37 +78,14 @@ async function openLiveAccess(request: Request, helper: string): Promise<Access 
   if (session.refused) return refuse(session.refused.status, "Log in to use the assistant.");
   const { supabase, workspace } = session;
   const organisationId = workspace.organisation.id;
-  const { data, error } = await supabase.rpc("begin_ai_request", { target_org: organisationId, target_helper: helper });
-  const begin = beginSchema.safeParse(data);
-  if (error || !begin.success) return refuse(503, "The assistant is unavailable. Try again shortly.");
-  if (!begin.data.allowed)
-    return say(LIMIT_MESSAGES[begin.data.reason ?? ""] ?? "The assistant is not available to you.");
-
-  const { activity, connection, topics } = begin.data;
-  const finish: Access["finish"] = async (outcome, reason, hidden) => {
-    await supabase.rpc("finish_ai_request", {
-      target_activity: activity,
-      new_outcome: outcome,
-      new_reason: reason,
-      hidden,
-    });
-  };
-  let credentials: AiCredentials | null = null;
-  if (connection && isAiProvider(connection.provider)) {
-    const key = openSecret(connection.ciphertext, aiKeyPurpose(organisationId, connection.provider));
-    // The company chose its own AI account, so staff data is never quietly sent to a different one.
-    if (!key) {
-      await finish("failed", "key_locked", 0);
-      return refuse(503, "Your company's AI key could not be unlocked. Ask IT to add it again.");
-    }
-    credentials = { provider: connection.provider, model: connection.model, key };
-  }
+  const access = await beginAi(supabase, organisationId, helper);
+  if (!access.ok) return access.isLimit ? say(access.message) : refuse(503, access.message);
   return {
     workspace,
     data: await loadHrData(supabase, organisationId, AI_TABLES),
-    topics: topics ?? null,
-    credentials,
-    finish,
+    topics: access.topics,
+    credentials: access.credentials,
+    finish: access.finish,
   };
 }
 
@@ -151,17 +113,6 @@ async function openDemoAccess(body: Record<string, unknown>): Promise<Access | R
     credentials,
     finish: async () => undefined,
   };
-}
-
-function describeFailure(error: unknown, ownKey: boolean): string {
-  const message = error instanceof Error ? error.message : "";
-  if (/credit|billing|payment|card|quota|insufficient/i.test(message)) {
-    return ownKey ? "Your AI account needs credit or a payment method." : "The built-in AI is not available right now.";
-  }
-  if (/auth|api key|oidc|unauthori/i.test(message)) {
-    return ownKey ? "Your AI company did not accept the saved key." : "No AI is connected yet.";
-  }
-  return "The AI could not answer.";
 }
 
 export async function POST(request: Request) {
