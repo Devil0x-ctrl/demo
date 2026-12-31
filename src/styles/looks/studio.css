@@ -185,9 +185,9 @@ html[data-look="studio"][data-look="studio"].dark {
       0 12px 24px -8px rgb(15 15 25 / 0.4);
   }
 
-  /* The home page has its own place to ask, so the floating button would only cover things. */
+  /* The home page has its own place to ask, so the floating button waits until there is a conversation. */
   @media (min-width: 75rem) {
-    html[data-look="studio"]:has(.studio-ask) [data-slot="sheet-trigger"].fixed {
+    html[data-look="studio"]:has(.studio-ask) [data-slot="sheet-trigger"].fixed:not([data-asked]) {
       display: none;
     }
   }
@@ -550,7 +550,7 @@ html[data-look="studio"][data-look="studio"].dark {
 
   @media (min-width: 40rem) {
     .studio-figures {
-      grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
     }
   }
 
@@ -634,6 +634,7 @@ html[data-look="studio"][data-look="studio"].dark {
     align-items: stretch;
     gap: clamp(0.25rem, 1vw, 0.625rem);
     min-height: 15rem;
+    max-height: 22rem;
   }
 
   .studio-bars li {

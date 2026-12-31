@@ -64,7 +64,10 @@ function NeedsYou({ attention }: Readonly<{ attention: ReturnType<typeof useHome
         {attention.length === 0 ? (
           <EmptyState title="Nothing waiting" description="You are up to date." icon={CircleCheck} />
         ) : (
-          <ul className="-my-1 divide-y">
+          <ul
+            // The long list scrolls here, so the panel beside it keeps its shape.
+            className={cn("-my-1 divide-y", showAll && "max-h-104 overflow-y-auto pr-1")}
+          >
             {(showAll ? attention : attention.slice(0, FIRST_ITEMS)).map((item) => (
               <li key={item.id}>
                 <Link href={item.href} className="group flex items-center gap-3 rounded-lg py-3 outline-none">

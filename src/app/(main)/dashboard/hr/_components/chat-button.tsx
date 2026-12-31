@@ -30,6 +30,8 @@ export function ChatButton() {
         render={
           <Button
             size="lg"
+            // Lets a look leave the button out until there is a conversation to go back to.
+            data-asked={question ? "" : undefined}
             className="fixed right-4 bottom-4 z-40 rounded-full shadow-lg sm:right-6 sm:bottom-6 print:hidden"
           />
         }
