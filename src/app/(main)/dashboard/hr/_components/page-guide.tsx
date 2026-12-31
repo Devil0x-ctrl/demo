@@ -78,7 +78,7 @@ const GUIDES: Record<string, string[]> = {
     "Publish it so everyone can read it.",
   ],
   invoices: [
-    "Add your business details once.",
+    "Add your business details and logo once.",
     "Choose a customer and what you are charging for.",
     "Issue it, send it, then record the payment.",
   ],

@@ -9,7 +9,7 @@ import { UserPlus } from "lucide-react";
 import { InvoiceDocument } from "@/components/invoice/invoice-document";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -33,6 +33,7 @@ import { PageHeader } from "../../_components/page-kit";
 import { ConfirmButton } from "../../_components/record-dialog";
 import { BillingDetailsButton, CustomerButton } from "./billing-forms";
 import { isLine, LineEditor } from "./line-editor";
+import { LogoButton } from "./logo-button";
 
 const CIS_LABELS: Record<number, string> = {
   0: "None",
@@ -305,10 +306,14 @@ export function InvoiceEditor({ invoice, start }: Readonly<{ invoice?: Invoice; 
           <CardHeader>
             <CardTitle>Preview</CardTitle>
             <CardDescription>What your customer will see.</CardDescription>
+            <CardAction>
+              <LogoButton size="sm" />
+            </CardAction>
           </CardHeader>
           <CardContent>
             <div className="rounded-lg border">
               <InvoiceDocument
+                logo={profile?.logo}
                 invoice={{
                   ...complete,
                   ...calculateInvoice(complete),

@@ -19,6 +19,7 @@ import type { Invoice } from "@/lib/hr/types";
 import { useHr } from "../../_components/hr-provider";
 import { PageHeader, StatusBadge } from "../../_components/page-kit";
 import { ConfirmButton, RecordDialog } from "../../_components/record-dialog";
+import { LogoButton } from "./logo-button";
 
 function buildMailLink(invoice: Invoice, link: string | null) {
   const { seller, buyer } = invoice;
@@ -38,6 +39,7 @@ export function IssuedInvoice({ invoice, canEmail }: Readonly<{ invoice: Invoice
   const { workspace, data, invoices, reload } = useHr();
   const canSend = canEmail || data.integrations.some((row) => row.kind === "resend");
   const [sending, setSending] = useState(false);
+  const logo = data.billing_profiles.at(0)?.logo;
   const balance = invoiceBalance(invoice);
   const isOpen = invoice.status === "issued";
   const email = invoice.buyer?.email;
@@ -87,14 +89,15 @@ export function IssuedInvoice({ invoice, canEmail }: Readonly<{ invoice: Invoice
         <Link className={cn(buttonVariants({ variant: "ghost" }))} href="/dashboard/hr/invoices">
           All invoices
         </Link>
+        <LogoButton />
         <PrintButton fileName={`Invoice ${invoice.number}`}>
-          <InvoiceDocument invoice={invoice} />
+          <InvoiceDocument invoice={invoice} logo={logo} />
         </PrintButton>
       </PageHeader>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 rounded-lg border">
-          <InvoiceDocument invoice={invoice} />
+          <InvoiceDocument invoice={invoice} logo={logo} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <Card>

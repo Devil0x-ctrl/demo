@@ -187,6 +187,8 @@ export interface BillingProfile extends BaseRow {
   next_invoice_number: number;
   next_proposal_number?: number;
   footer_note: string | null;
+  /** A small PNG or JPG. Missing until the database has been updated. */
+  logo?: string | null;
 }
 
 export interface Customer extends BaseRow {
@@ -210,7 +212,7 @@ export interface InvoiceLine {
 
 export type InvoiceSeller = Omit<
   BillingProfile,
-  "id" | "payment_terms_days" | "invoice_prefix" | "next_invoice_number" | "next_proposal_number"
+  "id" | "logo" | "payment_terms_days" | "invoice_prefix" | "next_invoice_number" | "next_proposal_number"
 >;
 export type InvoiceBuyer = Omit<Customer, "id">;
 

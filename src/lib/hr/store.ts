@@ -104,7 +104,7 @@ function friendlyError(error: { code?: string; message: string }): Error {
   // Checks written into the database already explain themselves.
   if (["22023", "54000"].includes(error.code ?? "")) return new Error(`${error.message}.`);
   // The app is newer than the database: an update file has not been run yet.
-  if (error.code === "PGRST202")
+  if (["PGRST202", "PGRST204"].includes(error.code ?? ""))
     return new Error("This part of the app is not available yet. We are still setting it up.");
   if (error.code === "23514") return new Error("One of the values is not valid. Check the form and try again.");
   if (error.code === "42501") return new Error("You do not have permission to make this change.");
@@ -437,6 +437,7 @@ export function createDemoStore(userId: string): HrStore {
         if (problem || !profile || !customer) throw new Error(problem ?? "Choose a customer.");
         const {
           id: _profile,
+          logo: _logo,
           payment_terms_days: _terms,
           invoice_prefix: prefix,
           next_invoice_number: next,

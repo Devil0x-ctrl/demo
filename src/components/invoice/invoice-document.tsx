@@ -1,5 +1,6 @@
 import { formatDate, formatMoney } from "@/lib/hr/format";
 import { invoiceBalance, lineNet } from "@/lib/hr/invoice";
+import { isLogo } from "@/lib/hr/logo";
 import type { PublicInvoice } from "@/lib/hr/types";
 
 function Address({ text }: Readonly<{ text: string }>) {
@@ -19,8 +20,14 @@ function TotalRow({ label, value, strong }: Readonly<{ label: string; value: str
   );
 }
 
+interface InvoiceDocumentProps {
+  invoice: PublicInvoice;
+  /** The company's logo as it is today. */
+  logo?: string | null;
+}
+
 /** The invoice itself, used in the app, on the customer's link and on paper. Always black on white. */
-export function InvoiceDocument({ invoice }: Readonly<{ invoice: PublicInvoice }>) {
+export function InvoiceDocument({ invoice, logo }: Readonly<InvoiceDocumentProps>) {
   const { seller, buyer } = invoice;
   const showVat = invoice.vat_treatment !== "none";
   const showLabour = invoice.cis_rate > 0;
@@ -30,6 +37,14 @@ export function InvoiceDocument({ invoice }: Readonly<{ invoice: PublicInvoice }
     <article className="flex min-w-0 flex-col gap-8 rounded-lg bg-white p-6 text-sm text-black sm:p-10 print:p-0">
       <header className="flex flex-wrap justify-between gap-6">
         <div className="flex flex-col gap-1">
+          {logo && isLogo(logo) && (
+            // biome-ignore lint/performance/noImgElement: a small picture sent inside the page, so it also prints
+            <img
+              src={logo}
+              alt={`${seller?.business_name ?? "Company"} logo`}
+              className="mb-3 max-h-20 max-w-60 self-start object-contain"
+            />
+          )}
           <p className="text-lg font-semibold">{seller?.business_name ?? "Your business name"}</p>
           {seller && <Address text={seller.address} />}
           {seller && <p>{[seller.email, seller.phone].filter(Boolean).join(" · ")}</p>}

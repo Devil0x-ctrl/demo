@@ -35,6 +35,7 @@ import {
 import { ConfirmButton } from "../../_components/record-dialog";
 import { useDownload } from "../../_components/use-download";
 import { BillingDetailsButton, CustomerButton } from "./billing-forms";
+import { LogoButton } from "./logo-button";
 
 const FILTERS = {
   all: "All invoices",
@@ -118,6 +119,7 @@ export function InvoicesView() {
           }
           buttonProps={{ variant: "outline" }}
         />
+        <LogoButton />
         {canDownload && data.invoices.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline" />}>

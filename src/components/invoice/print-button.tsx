@@ -11,10 +11,13 @@ import { Button } from "@/components/ui/button";
 export function PrintButton({ fileName, children }: Readonly<{ fileName: string; children: ReactNode }>) {
   const [printing, setPrinting] = useState(false);
 
-  const print = () => {
+  const print = async () => {
     const title = document.title;
     // The printable copy must be on the page before the print window opens.
     flushSync(() => setPrinting(true));
+    // A picture that is still loading would print as a gap.
+    const pictures = [...document.querySelectorAll<HTMLImageElement>("[data-print-root] img")];
+    if (pictures.length > 0) await Promise.allSettled(pictures.map((picture) => picture.decode()));
     // Browsers suggest the page title as the PDF file name.
     document.title = fileName;
     window.addEventListener(
@@ -30,7 +33,7 @@ export function PrintButton({ fileName, children }: Readonly<{ fileName: string;
 
   return (
     <>
-      <Button variant="outline" disabled={printing} onClick={print}>
+      <Button variant="outline" disabled={printing} onClick={() => void print()}>
         <Printer data-icon="inline-start" />
         Print or save PDF
       </Button>
