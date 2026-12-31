@@ -19,6 +19,7 @@ import { getPermissions } from "@/lib/hr/permissions";
 import type { OrgRole } from "@/lib/hr/types";
 import { getSidebarItems } from "@/navigation/sidebar/sidebar-items";
 import { useIndustryStore } from "@/stores/industry-store";
+import { useLook } from "@/stores/preferences/look-provider";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 
 import { NavMain } from "./nav-main";
@@ -40,7 +41,10 @@ export function AppSidebar({
 
   const currentIndustry = useIndustryStore((state) => state.industry);
   const industry = currentIndustry === undefined ? savedIndustry : currentIndustry;
-  const variant = isSynced ? sidebarVariant : props.variant;
+  // The Studio look always has its menu on a panel of its own.
+  const isStudio = useLook() === "studio";
+  const chosen = isSynced ? sidebarVariant : props.variant;
+  const variant = isStudio ? "floating" : chosen;
   const collapsible = isSynced ? sidebarCollapsible : props.collapsible;
 
   return (

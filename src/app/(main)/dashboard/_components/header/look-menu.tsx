@@ -16,7 +16,7 @@ import { LOOK_OPTIONS, type Look } from "@/lib/preferences/look";
 import { useLook } from "@/stores/preferences/look-provider";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 
-/** Switches between the two designs. Only this person's screen changes, and no records do. */
+/** Switches between the designs. Only this person's screen changes, and no records do. */
 export function LookMenu() {
   const look = useLook();
   const setPreference = usePreferencesStore((state) => state.setPreference);

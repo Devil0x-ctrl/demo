@@ -65,9 +65,22 @@ export function StatGrid({ stats }: Readonly<{ stats: Stat[] }>) {
 const POSITIVE = new Set(["active", "approved", "published", "completed", "paid", "exported", "hired"]);
 const NEGATIVE = new Set(["declined", "rejected", "terminated", "expired"]);
 
+const WAITING = new Set(["pending", "submitted", "issued", "sent", "review", "probation"]);
+
+/** For looks that give each state a colour and a small sign. */
+function toneOf(status: string): "good" | "bad" | "wait" | undefined {
+  if (NEGATIVE.has(status)) return "bad";
+  if (POSITIVE.has(status)) return "good";
+  return WAITING.has(status) ? "wait" : undefined;
+}
+
 export function StatusBadge({ status, label }: Readonly<{ status: string; label?: string }>) {
   const variant = NEGATIVE.has(status) ? "destructive" : POSITIVE.has(status) ? "secondary" : "outline";
-  return <Badge variant={variant}>{label ?? titleCase(status)}</Badge>;
+  return (
+    <Badge variant={variant} data-tone={toneOf(status)}>
+      {label ?? titleCase(status)}
+    </Badge>
+  );
 }
 
 export function EmptyState({

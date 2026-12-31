@@ -7,8 +7,9 @@
 @import "../styles/presets/soft-pop.css";
 @import "../styles/presets/tangerine.css";
 
-/* The Focus look. Classic is everything else in this file and stays as it was. */
+/* The Focus and Studio looks. Classic is everything else in this file and stays as it was. */
 @import "../styles/looks/focus.css";
+@import "../styles/looks/studio.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -129,8 +129,8 @@ export function DemoPanel() {
   const pathname = usePathname();
   const openChat = useAskStore((store) => store.ask);
   const [isSwitching, setIsSwitching] = useState(false);
-  // Focus keeps the page itself at the top, so the list waits behind a button there.
-  const isFocus = useLook() === "focus";
+  // The newer looks keep the page itself at the top, so the list waits behind a button there.
+  const isCompact = useLook() !== "classic";
   const [isListOpen, setIsListOpen] = useState(false);
   const role = isDemoRole(workspace.role) ? workspace.role : "owner";
   const persona = findPersona(role);
@@ -154,8 +154,8 @@ export function DemoPanel() {
     ({ job, next }) => next && next.role !== role && job.steps[job.steps.indexOf(next) - 1]?.role === role,
   )?.next;
   const isHome = pathname === HR_ROOT;
-  const showList = isHome && (!isFocus || isListOpen);
-  const showChoices = !isFocus || isHome || isListOpen;
+  const showList = isHome && (!isCompact || isListOpen);
+  const showChoices = !isCompact || isHome || isListOpen;
   // IT takes no part in these jobs, which is worth seeing too.
   const jobs = JOBS.filter((job) => role === "it" || job.steps.some((step) => step.role === role));
   const openJob = jobs.find((job) => nextStep(job, state)?.role === role) ?? jobs.find((job) => nextStep(job, state));
@@ -218,7 +218,7 @@ export function DemoPanel() {
             <a className={buttonVariants({ size: "sm", variant: "ghost" })} href="/demo/exit">
               Leave demo
             </a>
-            {isFocus && isHome && (
+            {isCompact && isHome && (
               <Button
                 size="sm"
                 variant="outline"
@@ -270,7 +270,7 @@ export function DemoPanel() {
           )}
         </CardContent>
       )}
-      {!isHome && (isFocus || waiting || nextTask) && (
+      {!isHome && (isCompact || waiting || nextTask) && (
         <CardFooter className="flex-wrap gap-2">
           {waiting && (
             <a className={buttonVariants({ size: "sm" })} href={demoLink(waiting.role, waiting.href)}>
@@ -289,7 +289,7 @@ export function DemoPanel() {
                 Next: {nextTask.title}
               </Link>
             ))}
-          {isFocus && (
+          {isCompact && (
             <Button size="sm" variant="ghost" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
               {isListOpen ? "Done" : "Change person or company"}
             </Button>

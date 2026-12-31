@@ -4,8 +4,11 @@ import { useLook } from "@/stores/preferences/look-provider";
 
 import { FocusHome } from "./focus/focus-home";
 import { Overview } from "./overview";
+import { StudioHome } from "./studio/studio-home";
 
-/** The home page of the chosen look. Both work from the same records. */
+/** The home page of the chosen look. All work from the same records. */
 export function Home() {
-  return useLook() === "focus" ? <FocusHome /> : <Overview />;
+  const look = useLook();
+  if (look === "focus") return <FocusHome />;
+  return look === "studio" ? <StudioHome /> : <Overview />;
 }

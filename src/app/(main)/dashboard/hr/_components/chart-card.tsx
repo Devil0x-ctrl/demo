@@ -12,8 +12,11 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { EmptyState } from "./page-kit";
 
-/** Checked for colour blindness and contrast in light and dark. Blue is always the main figure. */
-export const CHART_BLUE = { light: "#257de0", dark: "#338ced" };
+/**
+ * Checked for colour blindness and contrast in light and dark. This is always the main figure.
+ * It is blue unless the chosen look sets a colour of its own.
+ */
+export const CHART_BLUE = { light: "var(--chart-main, #257de0)", dark: "var(--chart-main, #338ced)" };
 export const CHART_ORANGE = { light: "#f47230", dark: "#e76624" };
 
 interface ChartCardProps {
