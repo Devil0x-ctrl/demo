@@ -127,7 +127,7 @@ function MobileRecords<T extends { id: string }>({ rows, columns }: Readonly<{ r
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((row) => (
-        <li key={row.id} className="flex flex-col gap-2 rounded-lg border p-3 break-words">
+        <li key={row.id} data-help="row" className="flex flex-col gap-2 rounded-lg border p-3 break-words">
           {heading.cell(row)}
           {rest.map((column) =>
             column.header === "Actions" ? (
@@ -213,7 +213,7 @@ export function RecordTable<T extends { id: string }>({
             </TableHeader>
             <TableBody>
               {visible.map((row) => (
-                <TableRow key={row.id}>
+                <TableRow key={row.id} data-help="row">
                   {columns.map((column) => (
                     <TableCell
                       key={column.header}

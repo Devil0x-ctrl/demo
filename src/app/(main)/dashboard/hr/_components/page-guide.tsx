@@ -9,6 +9,10 @@ import { CircleHelp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { findModule } from "@/lib/hr/work";
 
+import { useHelperStore } from "./helper/helper-store";
+import { hasPageHelp } from "./helper/page-help";
+import { useHr } from "./hr-provider";
+
 const ROOT = "/dashboard/hr/";
 
 const GUIDES: Record<string, string[]> = {
@@ -151,9 +155,24 @@ function getSteps(pathname: string): string[] | null {
 
 /** Three plain steps for the page someone is on, kept out of the way until they ask. */
 export function PageGuide() {
-  const steps = getSteps(usePathname());
+  const pathname = usePathname();
+  const steps = getSteps(pathname);
+  const { workspace } = useHr();
+  const callHelper = useHelperStore((store) => store.setOpen);
   const [open, setOpen] = useState(false);
   if (!steps) return null;
+
+  // Where the demo has a helper for the page, this button brings it back.
+  if (workspace.mode === "demo" && hasPageHelp(pathname)) {
+    return (
+      <div className="w-full">
+        <Button size="sm" variant="ghost" className="-ml-2" onClick={() => callHelper(true)}>
+          <CircleHelp data-icon="inline-start" />
+          How does this page work?
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex w-full flex-col items-start gap-3">

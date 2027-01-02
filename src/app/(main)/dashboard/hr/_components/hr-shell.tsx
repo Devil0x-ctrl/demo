@@ -12,6 +12,7 @@ import { AgentRunner } from "./agents/agent-runner";
 import { ChatButton } from "./chat-button";
 import { DemoPanel } from "./demo/demo-panel";
 import { DemoLock } from "./demo/locked-page";
+import { PageHelper } from "./helper/page-helper";
 import { useHr } from "./hr-provider";
 
 export function HrShell({ children }: Readonly<{ children: ReactNode }>) {
@@ -54,6 +55,7 @@ export function HrShell({ children }: Readonly<{ children: ReactNode }>) {
         <>
           <DemoPanel />
           <DemoLock>{children}</DemoLock>
+          <PageHelper />
         </>
       ) : (
         children
