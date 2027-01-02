@@ -97,7 +97,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
 
   const moveTo = (status: string, label: string) => {
     if (module.id === "contractors" && status === "working") {
-      if (startGaps(record).length > 0) {
+      if (startGaps(record, industry).length > 0) {
         setIsStarting(true);
         return;
       }
@@ -201,7 +201,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
       {isStarting && (
         <StartGate
           name={record.title}
-          gaps={startGaps(record)}
+          gaps={startGaps(record, industry)}
           onClose={() => setIsStarting(false)}
           onStart={startAnyway}
         />

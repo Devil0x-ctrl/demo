@@ -20,7 +20,7 @@ import { toast } from "@/components/ui/toast";
 import { formatDate, formatMoney, todayKey } from "@/lib/hr/format";
 import { describeInvoiceStatus, invoiceBalance, isOverdue } from "@/lib/hr/invoice";
 import type { Invoice } from "@/lib/hr/types";
-import { toXeroRows } from "@/lib/hr/xero";
+import { toCisRows, toXeroRows } from "@/lib/hr/xero";
 
 import { useAgents } from "../../_components/agents/use-agents";
 import { useHr } from "../../_components/hr-provider";
@@ -58,7 +58,7 @@ const matches = (invoice: Invoice, filter: Filter) => {
 
 export function InvoicesView() {
   const { data, can, remove } = useHr();
-  const { canDownload, download } = useDownload();
+  const { canDownload, download, downloadExcel } = useDownload();
   const [filter, setFilter] = useState<Filter>("all");
   const today = todayKey();
   const { work } = useAgents();
@@ -107,14 +107,18 @@ export function InvoicesView() {
 
   const withCis = data.invoices.filter(
     (invoice) => ["issued", "paid"].includes(invoice.status) && Number(invoice.cis_deduction) > 0,
-  ).length;
+  );
   const exportToXero = () => {
     void download(`xero-invoices-${today}.csv`, toXeroRows(data));
-    if (withCis === 0) return;
+    if (withCis.length === 0) return;
+    const rates = [...new Set(withCis.map((invoice) => Number(invoice.cis_rate)))];
     toast.add({
-      type: "warning",
-      title: "CIS is not in the Xero file",
-      description: `${withCis} ${withCis === 1 ? "invoice has" : "invoices have"} CIS taken off. Xero will show the full amount, so send your accountant the Spreadsheet export too. It lists each deduction.`,
+      type: "info",
+      title: "Switch CIS on in Xero before you import",
+      description:
+        rates.length > 1
+          ? `Labour goes to Xero's own CIS account, 210, and Xero takes the deduction off. Xero uses one rate, but your invoices use ${rates.join("% and ")}%, so check them against the CIS summary.`
+          : `Labour goes to Xero's own CIS account, 210, and Xero takes ${rates[0]}% off. Set the same rate in Xero, then check the totals against the CIS summary.`,
     });
   };
 
@@ -144,9 +148,16 @@ export function InvoicesView() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={exportInvoices}>Spreadsheet</DropdownMenuItem>
-              <DropdownMenuItem onClick={exportToXero}>
-                {withCis > 0 ? "Xero import file (without CIS)" : "Xero import file"}
-              </DropdownMenuItem>
+              <DropdownMenuItem onClick={exportToXero}>Xero import file</DropdownMenuItem>
+              {withCis.length > 0 && (
+                <DropdownMenuItem
+                  onClick={() =>
+                    void downloadExcel(`cis-summary-${today}.xlsx`, [{ name: "CIS taken off", rows: toCisRows(data) }])
+                  }
+                >
+                  CIS summary for your accountant
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}

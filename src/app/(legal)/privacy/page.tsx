@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { Metadata } from "next";
 
 import { APP_CONFIG } from "@/config/app-config";
@@ -40,6 +42,7 @@ const SECTIONS: LegalSection[] = [
           <li>your name, email address and a scrambled form of your password that we cannot read</li>
           <li>the company you belong to and your role in it</li>
           <li>when important records are changed and files are downloaded, and by whom</li>
+          <li>messages you send us through the contact page, with your name and email address</li>
           <li>technical records made when you use the app, such as your IP address, browser and any errors</li>
         </ul>
         <p>For companies that use the app, depending on what they choose to record:</p>
@@ -202,8 +205,8 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          Tell us through our <a href={LEGAL.contactUrl}>contact page</a>. We will confirm that we have your complaint
-          within 30 days, look into it and tell you the result.
+          Tell us through our <Link href={LEGAL.contactUrl}>contact page</Link>. We will confirm that we have your
+          complaint within 30 days, look into it and tell you the result.
         </p>
         <p>
           You can also complain to the{" "}

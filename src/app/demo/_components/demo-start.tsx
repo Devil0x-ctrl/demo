@@ -15,12 +15,12 @@ import {
   Wallet,
 } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { type DemoRole, demoLink, PERSONAS } from "@/lib/demo/people";
-import { INDUSTRIES } from "@/lib/hr/industries";
+import { MAIN_INDUSTRIES, OTHER_INDUSTRIES } from "@/lib/hr/industries";
 
 const ICONS: Record<DemoRole, LucideIcon> = {
   owner: BriefcaseBusiness,
@@ -45,18 +45,44 @@ const TRY: Record<DemoRole, string> = {
 export function DemoStart({ business: chosen }: Readonly<{ business: string }>) {
   const id = useId();
   const [business, setBusiness] = useState(chosen);
+  const isMain = MAIN_INDUSTRIES.some(({ value }) => value === business);
   return (
     <>
-      <Field className="max-w-xs">
-        <FieldLabel htmlFor={id}>What kind of company?</FieldLabel>
-        <NativeSelect id={id} value={business} onChange={(event) => setBusiness(event.target.value)}>
-          {INDUSTRIES.map(({ value, label }) => (
-            <NativeSelectOption key={value} value={value}>
-              {label}
-            </NativeSelectOption>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 text-lg font-semibold">What kind of company?</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {MAIN_INDUSTRIES.map(({ value, label, description, icon: Icon }) => (
+            <Button
+              key={value}
+              variant="outline"
+              aria-pressed={business === value}
+              className="aria-pressed:border-primary aria-pressed:ring-primary h-auto justify-start gap-3 p-4 text-left aria-pressed:ring-1"
+              onClick={() => setBusiness(value)}
+            >
+              <Icon className="size-5" data-icon="inline-start" />
+              <span className="flex flex-col">
+                <span className="text-base font-medium">{label}</span>
+                <span className="text-muted-foreground font-normal">{description}</span>
+              </span>
+            </Button>
           ))}
-        </NativeSelect>
-      </Field>
+        </div>
+        <Field className="max-w-xs">
+          <FieldLabel htmlFor={id}>Or another kind</FieldLabel>
+          <NativeSelect
+            id={id}
+            value={isMain ? "" : business}
+            onChange={(event) => setBusiness(event.target.value || MAIN_INDUSTRIES[0].value)}
+          >
+            <NativeSelectOption value="">Choose</NativeSelectOption>
+            {OTHER_INDUSTRIES.map(({ value, label }) => (
+              <NativeSelectOption key={value} value={value}>
+                {label}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+      </fieldset>
       <section aria-labelledby={`${id}-people`} className="flex flex-col gap-4">
         <h2 id={`${id}-people`} className="text-lg font-semibold">
           Who do you want to be?

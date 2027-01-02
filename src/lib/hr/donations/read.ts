@@ -197,7 +197,7 @@ export type Mapping = Partial<Record<ColumnKey, number>>;
 export const COLUMN_KEYS = Object.keys(COLUMNS) as ColumnKey[];
 
 const MAX_CELL = 1000;
-const clean = (value: Cell | undefined): string =>
+export const clean = (value: Cell | undefined): string =>
   value === null || value === undefined
     ? ""
     : value instanceof Date
@@ -290,9 +290,10 @@ export function findHeadingRow(rows: Cell[][]): number {
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 function toKey(year: number, month: number, day: number): string | null {
-  const full = year < 100 ? 2000 + year : year;
+  // Someone who started in "85" began in 1985.
+  const full = year < 100 ? year + (year < 50 ? 2000 : 1900) : year;
   const date = new Date(Date.UTC(full, month - 1, day));
-  const isReal = date.getUTCMonth() === month - 1 && date.getUTCDate() === day && full >= 1990 && full < 2200;
+  const isReal = date.getUTCMonth() === month - 1 && date.getUTCDate() === day && full >= 1950 && full < 2200;
   return isReal ? date.toISOString().slice(0, 10) : null;
 }
 

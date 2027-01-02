@@ -26,8 +26,10 @@ const YES_NO = [
 
 const isNumeric = (field: WorkField) => field.type === "money" || field.type === "number";
 
-function toFormField(field: WorkField, records: WorkRecord[]): FieldDefinition {
-  const { name, label, required, help, placeholder, when, options, from } = field;
+function toFormField(field: WorkField, records: WorkRecord[], industry: string | null): FieldDefinition {
+  const { name, label, help, placeholder, when, options, from } = field;
+  const isForThem = field.requiredFor !== undefined && field.requiredFor === industry;
+  const required = isForThem ? true : field.required;
   const base = { name, label, required, help, placeholder, showWhen: when };
   if (field.type === "record") {
     const source = from ? findModule(from) : undefined;
@@ -88,7 +90,7 @@ export function WorkFormButton({
   buttonProps,
   onSaved,
 }: Readonly<WorkFormProps>) {
-  const { data, can, ownEmployeeId, insert, update } = useHr();
+  const { workspace, data, can, ownEmployeeId, insert, update } = useHr();
   const { options: people } = usePeople();
   const { manage } = moduleAccess(module, can);
   const parentModule = module.parent ? findModule(module.parent.module) : undefined;
@@ -136,7 +138,7 @@ export function WorkFormButton({
       : []),
     ...module.fields
       .filter((field) => manage || !field.staffOnly)
-      .map((field) => toFormField(field, recordsIn(data, module))),
+      .map((field) => toFormField(field, recordsIn(data, module), workspace.organisation.industry)),
   ];
 
   return (

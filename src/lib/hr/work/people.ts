@@ -310,6 +310,7 @@ export const PEOPLE_MODULES: WorkModule[] = [
         name: "card_needed",
         label: "Do they need a skills card for the job, such as CSCS?",
         type: "yesno",
+        requiredFor: "construction",
       },
       {
         name: "card_expires",

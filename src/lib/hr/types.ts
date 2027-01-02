@@ -26,6 +26,9 @@ export interface Employee extends BaseRow {
   location: string | null;
   employment_status: EmploymentStatus;
   manager_employee_id: string | null;
+  /** Whether the job needs a skills card, such as CSCS. Missing until someone answers. */
+  card_needed?: "yes" | "no" | null;
+  card_expires?: string | null;
 }
 
 export interface Shift extends BaseRow {

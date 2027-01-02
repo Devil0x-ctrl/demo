@@ -1,28 +1,21 @@
-/** Example prices, in whole pounds a month before VAT. Change them here and the whole page follows. */
-export const SIZES = [
-  { upTo: 10, price: 29 },
-  { upTo: 25, price: 59 },
-  { upTo: 60, price: 119 },
-] as const;
-
-export const MOST_PEOPLE = 60;
-export const TRADE_PRICE = 39;
+/** What the app costs, in whole pounds before VAT. Change it here and every page follows. */
+export const MONTHLY_PRICE = 49;
 /** Paying for a year costs ten months. */
-export const MONTHS_PAID_YEARLY = 10;
+export const YEARLY_PRICE = MONTHLY_PRICE * 10;
+export const MOST_PEOPLE = 50;
 export const TRIAL_DAYS = 30;
+/** Longer answers from the built-in AI, for the whole company. The database keeps the count and sets the same limit. */
+export const AI_ANSWERS = 300;
 
-export const TRADES = [
-  { id: "construction", label: "Construction", tools: "Construction tools" },
-  { id: "lettings", label: "Lettings", tools: "Lettings tools" },
-  { id: "general", label: "Another business", tools: null },
-] as const;
+/**
+ * Payment pages made in Stripe or GoCardless, such as https://buy.stripe.com/abc.
+ * Until these are filled in, people ask for an invoice instead.
+ */
+export const PAYMENT_LINKS: { monthly: string | null; yearly: string | null } = { monthly: null, yearly: null };
 
-export type Trade = (typeof TRADES)[number]["id"];
-
-export function priceFor(people: number, trade: Trade) {
-  const size = SIZES.find(({ upTo }) => people <= upTo);
-  if (!size) return null;
-  const tools = TRADES.find(({ id }) => id === trade)?.tools ?? null;
-  const monthly = size.price + (tools ? TRADE_PRICE : 0);
-  return { size, tools, monthly, yearly: monthly * MONTHS_PAID_YEARLY };
+/** Tells the payment company which customer paid. */
+export function paymentUrl(link: string, organisationId: string): string {
+  const url = new URL(link);
+  if (url.hostname.endsWith("stripe.com")) url.searchParams.set("client_reference_id", organisationId);
+  return url.toString();
 }

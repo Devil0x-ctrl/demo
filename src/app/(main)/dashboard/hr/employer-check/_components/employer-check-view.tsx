@@ -18,8 +18,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { LAW_CHECK, LAW_CHECK_DAYS } from "@/config/law-checks";
 import { getEmployerChecks, getServiceReviews, RULES_CHECKED_ON } from "@/lib/hr/employer-check";
-import { formatDate, todayKey } from "@/lib/hr/format";
+import { daysBetween, formatDate, todayKey } from "@/lib/hr/format";
 import { fullName } from "@/lib/hr/metrics";
 
 import { useHr } from "../../_components/hr-provider";
@@ -186,7 +187,10 @@ export function EmployerCheckView() {
         <Scale />
         <AlertTitle>A guide, not legal advice</AlertTitle>
         <AlertDescription>
-          Rules for England, Scotland and Wales, last compared with Acas and GOV.UK on {formatDate(RULES_CHECKED_ON)}.
+          Rules for England, Scotland and Wales, last compared with Acas and GOV.UK on {formatDate(RULES_CHECKED_ON)}
+          {LAW_CHECK.checkedBy && ` by ${LAW_CHECK.checkedBy}`}.
+          {daysBetween(RULES_CHECKED_ON, todayKey()) > LAW_CHECK_DAYS &&
+            " That is over a month ago, so check the official page too."}
           Northern Ireland has different rules. A good result does not prove that you comply.
         </AlertDescription>
       </Alert>

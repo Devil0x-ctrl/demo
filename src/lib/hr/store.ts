@@ -64,9 +64,9 @@ export type ProposalOutcome = "accepted" | "declined" | "withdrawn";
 
 export type OrganisationChanges = Partial<Omit<Organisation, "id">>;
 
-const DEMO_KEY = "hr-workspace-demo-v9";
+const DEMO_KEY = "hr-workspace-demo-v10";
 /** Samples saved before the lettings examples were rebuilt. They are cleared, not converted. */
-const OLD_DEMO_KEY = "hr-workspace-demo-v7";
+const OLD_DEMO_KEY = "hr-workspace-demo-v9";
 const DEMO_ORGANISATION_KEY = "hr-workspace-demo-organisation-v2";
 const DEMO_SURVEY_KEY = "hr-workspace-demo-survey-v1";
 /** Messages and photos from the private pages for tenants, landlords and tradespeople. */

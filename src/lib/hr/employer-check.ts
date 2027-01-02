@@ -1,10 +1,12 @@
+import { LAW_CHECK } from "@/config/law-checks";
+
 import { addDays, daysBetween, todayKey } from "./format";
 import { fullName, isCurrentEmployee, latestRightToWork, timesheetHours } from "./metrics";
 import { sixMonthsComplete } from "./six-months";
 import type { Employee, HrData } from "./types";
 
 /** Update this when the rules below are next compared with Acas and GOV.UK. */
-export const RULES_CHECKED_ON = "2027-01-02";
+export const RULES_CHECKED_ON = LAW_CHECK.checkedOn;
 const REFERENCE_WEEKS = 17;
 const WEEKLY_LIMIT = 48;
 

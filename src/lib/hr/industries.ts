@@ -162,6 +162,11 @@ export const INDUSTRIES: Industry[] = [
   },
 ];
 
+/** The two we know best come first wherever people choose. Every other kind is still offered. */
+const isMain = ({ value }: Industry) => ["construction", "lettings"].includes(value);
+export const MAIN_INDUSTRIES = INDUSTRIES.filter(isMain);
+export const OTHER_INDUSTRIES = INDUSTRIES.filter((industry) => !isMain(industry));
+
 export const findIndustry = (value: string | null) => INDUSTRIES.find((industry) => industry.value === value);
 
 export const suggestedRecords = (value: string | null) => [...COMMON_RECORDS, ...(findIndustry(value)?.records ?? [])];

@@ -392,6 +392,14 @@ export const sidebarItems: NavGroup[] = [
         icon: Building2,
         subItems: [
           { id: "settings", title: "Settings", url: "/dashboard/hr/settings", keywords: ["organisation"] },
+          {
+            id: "plan",
+            title: "Plan & payment",
+            url: "/dashboard/hr/plan",
+            needs: "admin",
+            keywords: ["price", "billing", "subscription", "backup", "AI allowance"],
+          },
+          { id: "help", title: "Help & contact", url: "/dashboard/hr/help", keywords: ["support", "email", "problem"] },
           { id: "access", title: "Access & roles", url: "/dashboard/hr/access", needs: "admin" },
           {
             id: "ai-settings",

@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 
 /** The number of the newest file in supabase/migrations. */
-const LATEST = 17;
+const LATEST = 18;
 
 /** Says whether the database has the latest update. It asks as a stranger, so it never sees a record. */
 export async function GET() {

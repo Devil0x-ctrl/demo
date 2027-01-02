@@ -127,7 +127,7 @@ export function quickAnswer(question: string, { data, workspace, can, pages }: C
     );
   }
   if (can.manageHr && asks("cleared", "clearance", "subcontractor")) {
-    const everyone = getReadiness(data, today);
+    const everyone = getReadiness(data, workspace.organisation.industry, today);
     const people = everyone.filter((row) => !["cleared", "papers"].includes(row.state));
     const papers = everyone.filter((row) => row.state === "papers").length;
     const rest = papers > 0 ? ` ${papers} more have a right-to-work check but are missing other papers.` : "";

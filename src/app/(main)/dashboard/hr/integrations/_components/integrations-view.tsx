@@ -251,8 +251,9 @@ export function IntegrationsView({ canEmail, signInWith }: Readonly<{ canEmail: 
           }
         >
           <p className="text-muted-foreground">
-            Check the account code and VAT type in Xero before you approve them. CIS deductions are not in the file, so
-            send your accountant the Spreadsheet export as well.
+            Check the account code and VAT type in Xero before you approve them. If you have CIS taken off, switch CIS
+            on in Xero first. Labour then goes to Xero's own CIS account, and Xero works out the deduction. The CIS
+            summary on the invoices page lists each one to check against.
           </p>
         </Service>
         <Service

@@ -5,6 +5,8 @@
 export const LEGAL: {
   brand: string;
   contactUrl: string;
+  /** How soon people can expect a reply. Only promise what you can keep. */
+  replyWithin: string;
   legalName: string | null;
   address: string | null;
   email: string | null;
@@ -12,7 +14,8 @@ export const LEGAL: {
   updated: string;
 } = {
   brand: "NinjaByte",
-  contactUrl: "https://ninjabyte.co/contact",
+  contactUrl: "/contact",
+  replyWithin: "two working days",
   legalName: null,
   address: null,
   email: null,

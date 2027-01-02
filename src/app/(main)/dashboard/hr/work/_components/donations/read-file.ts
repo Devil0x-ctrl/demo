@@ -13,8 +13,8 @@ function decode(bytes: ArrayBuffer): string {
 }
 
 /** Reads the file inside the browser. The file itself is never uploaded. */
-export async function readSpreadsheet(file: File): Promise<Cell[][]> {
-  if (file.size > MAX_BYTES) throw new Error("This file is over 10 MB. Choose a shorter period and try again.");
+export async function readSpreadsheet(file: File, what = "donations"): Promise<Cell[][]> {
+  if (file.size > MAX_BYTES) throw new Error("This file is over 10 MB. Save a smaller one and try again.");
   const name = file.name.toLowerCase();
   if (name.endsWith(".xls")) throw new Error("This is an old Excel file. Save it as .xlsx or .csv and try again.");
   let rows: Cell[][];
@@ -28,8 +28,8 @@ export async function readSpreadsheet(file: File): Promise<Cell[][]> {
       throw new Error("This Excel file could not be opened. Save it as .csv and try again.");
     }
   } else rows = parseCsv(decode(await file.arrayBuffer()));
-  if (rows.length < 2) throw new Error("There are no donations in this file.");
-  if (rows.length > MAX_ROWS) throw new Error("This file has over 20,000 rows. Choose a shorter period and try again.");
+  if (rows.length < 2) throw new Error(`There are no ${what} in this file.`);
+  if (rows.length > MAX_ROWS) throw new Error("This file has over 20,000 rows. Save a shorter one and try again.");
   return rows;
 }
 

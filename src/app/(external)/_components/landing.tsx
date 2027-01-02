@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AppLogo } from "@/components/app-logo";
 import { APP_CONFIG } from "@/config/app-config";
 import { LEGAL } from "@/config/legal";
+import { MONTHLY_PRICE, MOST_PEOPLE, TRIAL_DAYS } from "@/config/pricing";
 import { demoLink } from "@/lib/demo/people";
 
 import styles from "./landing.module.css";
@@ -79,7 +80,6 @@ const PEOPLE = [
 const TRADES = [
   { value: "construction", name: "Construction", sees: "Projects, variations, site safety, CIS on invoices" },
   { value: "lettings", name: "Lettings agencies", sees: "Tenancies, repairs, rent and safety certificates" },
-  { value: "charity", name: "Charities", sees: "Donations, Gift Aid, volunteers and grants" },
 ] as const;
 
 const QUESTIONS = [
@@ -127,9 +127,9 @@ export function Landing() {
             <a href="#product" className={styles.hideOnPhone}>
               The app
             </a>
-            <a href="#questions" className={styles.hideOnPhone}>
-              Questions
-            </a>
+            <Link prefetch={false} href="/pricing" className={styles.hideOnPhone}>
+              Price
+            </Link>
             <Link prefetch={false} href="/auth/v2/login">
               Log in
             </Link>
@@ -138,11 +138,12 @@ export function Landing() {
 
         <main>
           <section className={styles.opening}>
-            <h1>HR for small UK employers who have no HR team</h1>
+            <h1>Know everyone on your site is cleared to work</h1>
             <div>
               <p>
-                Staff records, leave, rotas and payroll prep in one app. It checks them against UK employment law and
-                tells you what to do next.
+                For UK building firms with no HR team. Right to work, contracts, CSCS cards and training for staff and
+                subcontractors in one list, and the app tells you who should not start yet. Hours, leave and CIS
+                invoices are in the same place.
               </p>
               <div className={styles.actions}>
                 <Link prefetch={false} href={DEMO} className={styles.button}>
@@ -221,8 +222,29 @@ export function Landing() {
                       </Link>
                     </li>
                   ))}
+                  <li>
+                    <Link prefetch={false} href="/demo">
+                      <strong>Something else</strong>
+                      <span>Charities, HR firms, care, schools, shops and offices</span>
+                    </Link>
+                  </li>
                 </ul>
               </div>
+            </div>
+          </section>
+
+          <section id="price" className={styles.section}>
+            <h2>
+              £{MONTHLY_PRICE} a month for up to {MOST_PEOPLE} staff
+            </h2>
+            <p className={styles.lead}>
+              One price for the whole company, with every tool and the AI assistant included. Try it free for{" "}
+              {TRIAL_DAYS} days, without a card.
+            </p>
+            <div className={styles.actions}>
+              <Link prefetch={false} href="/pricing" className={styles.button}>
+                See what you get
+              </Link>
             </div>
           </section>
 
@@ -250,7 +272,9 @@ export function Landing() {
             <Link prefetch={false} href="/terms">
               Terms
             </Link>
-            <a href={LEGAL.contactUrl}>Contact us</a>
+            <Link prefetch={false} href={LEGAL.contactUrl}>
+              Contact us
+            </Link>
           </nav>
         </footer>
       </div>

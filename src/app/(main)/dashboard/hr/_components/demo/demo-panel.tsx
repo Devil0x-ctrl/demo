@@ -20,7 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
 import { type DemoRole, demoLink, findPersona, isDemoRole, PERSONAS } from "@/lib/demo/people";
 import {
   type DemoJob,
@@ -34,7 +34,7 @@ import {
   tasksFor,
   visitKey,
 } from "@/lib/demo/tour";
-import { INDUSTRIES } from "@/lib/hr/industries";
+import { MAIN_INDUSTRIES, OTHER_INDUSTRIES } from "@/lib/hr/industries";
 
 import { useAskStore } from "../ask-store";
 import { useHr } from "../hr-provider";
@@ -204,11 +204,18 @@ export function DemoPanel() {
               value={industry ?? ""}
               onChange={(event) => void updateOrganisation({ industry: event.target.value })}
             >
-              {INDUSTRIES.map(({ value, label }) => (
+              {MAIN_INDUSTRIES.map(({ value, label }) => (
                 <NativeSelectOption key={value} value={value}>
                   {label}
                 </NativeSelectOption>
               ))}
+              <NativeSelectOptGroup label="Other kinds of business">
+                {OTHER_INDUSTRIES.map(({ value, label }) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelectOptGroup>
             </NativeSelect>
             <Button size="sm" variant="ghost" onClick={() => void resetSampleData()}>
               Start again

@@ -15,8 +15,14 @@ import { usePageHelp } from "./helper/use-page-help";
 const ROOT = "/dashboard/hr/";
 
 const GUIDES: Record<string, string[]> = {
+  plan: [
+    "See what you pay and when your trial ends.",
+    "Check how many AI answers are left this month.",
+    "Download everything to keep your own copy.",
+  ],
+  help: ["Choose what your message is about.", "Write what you need.", "We reply by email."],
   employees: [
-    "Add each person with their job and start date.",
+    "Add each person, or choose Import staff to bring in a whole list.",
     "Edit someone to change their role or manager.",
     "Their leave, pay and documents all link to this list.",
   ],

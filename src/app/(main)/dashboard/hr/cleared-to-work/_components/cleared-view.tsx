@@ -38,7 +38,7 @@ export function ClearedView() {
   }
 
   const today = todayKey();
-  const rows = getReadiness(data, today);
+  const rows = getReadiness(data, workspace.organisation.industry, today);
   const count = (...states: ReadyState[]) => rows.filter((row) => states.includes(row.state)).length;
 
   const downloadProof = () =>
@@ -173,8 +173,9 @@ export function ClearedView() {
         <AlertTitle>What “Cleared” means</AlertTitle>
         <AlertDescription>
           The right-to-work check is recorded and in date, there is a contract on record, and no recorded document,
-          training or certificate has run out. For subcontractors, say on their record if they need a skills card, such
-          as CSCS. The app cannot see a card or course that nobody has recorded, and a site may have its own rules.
+          training or certificate has run out. Building firms must also say if each person needs a skills card, such as
+          CSCS, and when it runs out. The app cannot see a card or course that nobody has recorded, and a site may have
+          its own rules.
         </AlertDescription>
       </Alert>
       <Alert>

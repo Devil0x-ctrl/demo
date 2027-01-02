@@ -496,7 +496,7 @@ const employerCheck: HelpWriter = ({ data, today }) => {
 
 const clearedToWork: HelpWriter = ({ data, can, industry, today }) => {
   if (!can.manageHr) return null;
-  const rows = getReadiness(data, today);
+  const rows = getReadiness(data, industry, today);
   const papers = rows.filter((row) => row.state === "papers").length;
   const blocked = rows.filter((row) => row.state === "stop");
   const first = blocked[0] ?? rows.find((row) => row.state === "review");
@@ -754,6 +754,28 @@ const organisation: HelpWriter = () => ({
   ],
 });
 
+const plan: HelpWriter = ({ can }) =>
+  can.admin
+    ? {
+        title: "What does it cost?",
+        what: "One price for the whole company, with every tool included. Only owners and administrators see this page.",
+        steps: [
+          step({ card: "a month, up to" }, "Your price, and how long is left of the free trial."),
+          step({ card: "AI answers this month" }, "How much of the shared AI allowance your company has used."),
+          step({ card: "Keep your own copy" }, "Download every list in one Excel file and store it somewhere safe."),
+        ],
+      }
+    : null;
+
+const help: HelpWriter = () => ({
+  title: "Need a hand?",
+  what: "Write to the people who make this app. They reply by email.",
+  steps: [
+    step({ card: "Send us a message" }, "Choose what it is about, then write what you need."),
+    step({ card: "Quicker answers" }, "Places that may answer you straight away."),
+  ],
+});
+
 const access: HelpWriter = () => ({
   title: "Who can see what?",
   what: "Invite people and choose a role for each. The role decides what they can open, and the database checks it every time.",
@@ -826,6 +848,8 @@ const safety: HelpWriter = ({ data, industry, today }) => {
 export const COMPANY_PAGES: Record<string, HelpWriter> = {
   "": home,
   access,
+  plan,
+  help,
   "ai-agents": agents,
   "ai-settings": aiSettings,
   attendance,

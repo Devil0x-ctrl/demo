@@ -12,6 +12,8 @@ type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 export const LIMIT_MESSAGES: Record<string, string> = {
   role_off: "Your company has switched the AI off for your role. An owner or administrator can change this.",
   daily_limit: "You have reached your AI limit for today. It opens again within 24 hours.",
+  monthly_limit:
+    "Your company has used this month's AI allowance. It starts again on the 1st. Simple questions about your records still work, and an owner can ask us for more.",
   company_limit: "Your company has used today's AI allowance. It resets tomorrow.",
 };
 

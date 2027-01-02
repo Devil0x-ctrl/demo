@@ -1,12 +1,4 @@
 /* Shares the front page's colours and type. */
-.notice {
-  padding: 0.625rem 1rem;
-  background: var(--marker);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  text-align: center;
-}
-
 .opening {
   padding-block: clamp(1.5rem, 4vw, 3rem) clamp(1.75rem, 4vw, 3rem);
 }
@@ -53,8 +45,7 @@
   gap: 0.5rem;
 }
 
-.choices legend,
-.people label {
+.choices legend {
   margin-bottom: 0.5rem;
   font-weight: 500;
 }
@@ -94,32 +85,6 @@
 .choices input:focus-visible + span {
   outline: 3px solid #ffffff;
   outline-offset: 3px;
-}
-
-.people {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: 0 1rem;
-}
-
-.people output {
-  font-size: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.people input {
-  grid-column: 1 / -1;
-  width: 100%;
-  height: 2.75rem;
-  cursor: pointer;
-  accent-color: var(--marker);
-}
-
-.finder input[type="range"]:focus-visible {
-  outline-color: var(--marker);
 }
 
 /* Set out like an invoice, because that is what the app makes. */

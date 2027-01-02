@@ -13,10 +13,11 @@ import { ConfirmButton, type FieldDefinition, type FormValues, RecordDialog } fr
 import { useDownload } from "../../_components/use-download";
 import { useIdeas } from "../../_components/use-ideas";
 import { usePeople } from "../../_components/use-people";
+import { StaffImportButton } from "./staff-import";
 
 const STATUSES: EmploymentStatus[] = ["active", "probation", "notice_period", "leave_of_absence"];
 
-function toEmployee(values: FormValues): Omit<NewRow<"employees">, "linked_user_id"> {
+function toEmployee(values: FormValues, asksForCard: boolean): Omit<NewRow<"employees">, "linked_user_id"> {
   return {
     first_name: values.first_name,
     last_name: values.last_name,
@@ -30,11 +31,17 @@ function toEmployee(values: FormValues): Omit<NewRow<"employees">, "linked_user_
     end_date: values.end_date || null,
     employment_status: values.employment_status as EmploymentStatus,
     manager_employee_id: values.manager_employee_id || null,
+    ...(asksForCard && {
+      card_needed: (values.card_needed || null) as Employee["card_needed"],
+      card_expires: values.card_needed === "yes" ? values.card_expires || null : null,
+    }),
   };
 }
 
 export function EmployeesView() {
-  const { data, can, insert, update } = useHr();
+  const { workspace, data, can, insert, update } = useHr();
+  // Every building firm is asked, so nobody reaches a site without an answer.
+  const asksForCard = workspace.organisation.industry === "construction";
   const ideas = useIdeas();
   const { options, nameOf } = usePeople();
   const { canDownload, download } = useDownload();
@@ -71,6 +78,28 @@ export function EmployeesView() {
       type: "select",
       options: options.filter((option) => option.value !== employee?.id),
     },
+    ...(asksForCard
+      ? [
+          {
+            name: "card_needed",
+            label: "Do they need a skills card, such as CSCS?",
+            type: "select" as const,
+            required: true,
+            options: [
+              { value: "yes", label: "Yes" },
+              { value: "no", label: "No" },
+            ],
+            help: "Most building sites ask for one. Office staff usually do not need it.",
+          },
+          {
+            name: "card_expires",
+            label: "Skills card runs out",
+            type: "date" as const,
+            showWhen: (values: FormValues) => values.card_needed === "yes",
+            help: "Leave empty if you have not seen the card. They will show as not fully cleared.",
+          },
+        ]
+      : []),
   ];
 
   const validate = (values: FormValues) => {
@@ -118,6 +147,7 @@ export function EmployeesView() {
             Export
           </Button>
         )}
+        {can.manageHr && <StaffImportButton />}
         {can.manageHr && (
           <RecordDialog
             label={
@@ -135,7 +165,13 @@ export function EmployeesView() {
             }}
             validate={validate}
             onSubmit={async (values) =>
-              Boolean(await insert("employees", [{ ...toEmployee(values), linked_user_id: null }], "Employee added"))
+              Boolean(
+                await insert(
+                  "employees",
+                  [{ ...toEmployee(values, asksForCard), linked_user_id: null }],
+                  "Employee added",
+                ),
+              )
             }
           />
         )}
@@ -193,7 +229,7 @@ export function EmployeesView() {
                     validate={validate}
                     buttonProps={{ size: "sm", variant: "ghost" }}
                     onSubmit={async (values) =>
-                      Boolean(await update("employees", row.id, toEmployee(values), "Employee updated"))
+                      Boolean(await update("employees", row.id, toEmployee(values, asksForCard), "Employee updated"))
                     }
                   />
                   {isCurrentEmployee(row) && (

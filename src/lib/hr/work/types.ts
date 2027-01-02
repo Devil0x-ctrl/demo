@@ -16,6 +16,8 @@ export interface WorkField {
   from?: string;
   options?: WorkOption[];
   required?: boolean;
+  /** The kind of business that must always answer. */
+  requiredFor?: string;
   help?: string;
   placeholder?: string;
   min?: number;

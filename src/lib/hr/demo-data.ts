@@ -137,6 +137,8 @@ export function createDemoData(): HrData {
           : "Head office",
     employment_status: daysEmployed < 180 ? "probation" : "active",
     manager_employee_id: employeeId(managers[department] === index ? 13 : managers[department]),
+    card_needed: department === "Construction" ? ("yes" as const) : ("no" as const),
+    card_expires: department === "Construction" ? addDays(today, 240 + index * 70) : null,
   }));
   employees.push({
     ...employees[1],
@@ -394,7 +396,10 @@ export function createDemoData(): HrData {
     pay_runs: [],
     pay_run_items: [],
     employee_documents: [
-      ["Employment contract", "Contract", 0, null],
+      // Everyone has a contract except the newest starter, so there is one thing left to fix.
+      ...employees
+        .filter((person) => person.id !== employeeId(11) && person.employment_status !== "terminated")
+        .map((person) => ["Employment contract", "Contract", Number(person.id.split("-").at(-1)) - 1, null]),
       ["Right to work check", "Compliance", 1, 42],
       ["Signed handbook acknowledgement", "Policy", 3, null],
       ["Site safety card", "Compliance", 5, 25],

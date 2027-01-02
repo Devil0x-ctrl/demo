@@ -26,7 +26,7 @@ export function ContactDetails() {
             <a href={`mailto:${email}`}>{email}</a> or
           </>
         )}{" "}
-        through our <a href={contactUrl}>contact page</a>.
+        through our <Link href={contactUrl}>contact page</Link>.
       </p>
       {address && <p>Write to us at {address}.</p>}
       {icoNumber && <p>Our Information Commissioner's Office registration number is {icoNumber}.</p>}
