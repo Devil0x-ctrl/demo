@@ -96,18 +96,18 @@ export function InvoiceEditor({ invoice, start }: Readonly<{ invoice?: Invoice; 
   const issueProblem = saveProblem ?? findInvoiceProblem(complete, profile, customer);
 
   const change = (changes: Partial<InvoiceDraft>) => setDraft((previous) => ({ ...previous, ...changes }));
-  const save = async () => {
+  const save = async (message?: string | null) => {
     setShowProblems(true);
     if (saveProblem) return null;
     setBusy(true);
-    const saved = await invoices.save(invoice?.id ?? null, complete);
+    const saved = await invoices.save(invoice?.id ?? null, complete, message);
     setBusy(false);
     if (saved && !invoice) router.replace(`/dashboard/hr/invoices/${saved.id}`);
     return saved;
   };
 
   const issue = async () => {
-    const saved = await save();
+    const saved = await save(null);
     if (!saved) return;
     setBusy(true);
     await invoices.issue(saved.id);

@@ -1,26 +1,19 @@
 import { addDays, daysBetween, todayKey } from "./format";
 import { fullName, isCurrentEmployee, latestRightToWork, timesheetHours } from "./metrics";
+import { sixMonthsComplete } from "./six-months";
 import type { Employee, HrData } from "./types";
 
-/** From this date an employee can claim unfair dismissal after six months instead of two years. */
-export const SIX_MONTH_RULE_FROM = "2027-01-01";
 /** Update this when the rules below are next compared with Acas and GOV.UK. */
-export const RULES_CHECKED_ON = "2026-12-26";
+export const RULES_CHECKED_ON = "2027-01-02";
 const REFERENCE_WEEKS = 17;
 const WEEKLY_LIMIT = 48;
-
-export function addMonths(dateKey: string, months: number): string {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  const lastDay = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10);
-}
 
 /** People still on probation who are close to, or past, six months' service. */
 export function getServiceReviews(data: HrData, today = todayKey()) {
   return data.employees
     .filter((person) => person.employment_status === "probation" && isCurrentEmployee(person, today))
     .map((person) => {
-      const sixMonths = addMonths(person.start_date, 6);
+      const sixMonths = sixMonthsComplete(person.start_date);
       return { person, sixMonths, daysLeft: daysBetween(today, sixMonths) };
     })
     .filter(({ daysLeft }) => daysLeft <= 90)
@@ -82,7 +75,7 @@ export function getEmployerChecks(data: HrData, today = todayKey()): EmployerChe
     {
       id: "service",
       title: "Six-month reviews",
-      why: "From 1 January 2027, employees can claim unfair dismissal after six months instead of two years. Finish fair, written probation reviews before then.",
+      why: "Since 1 January 2027, employees can claim unfair dismissal after six months instead of two years. Finish a fair, written probation review before each person gets there.",
       passed: reviews.length === 0,
       result:
         reviews.length === 0

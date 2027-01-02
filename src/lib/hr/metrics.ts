@@ -33,6 +33,19 @@ export function isOnLeave(data: HrData, employeeId: string, date: string): boole
   return approvedLeaveBetween(data, date, date).some((request) => request.employee_id === employeeId);
 }
 
+/** The part of someone's leave that falls between two dates. Leave across New Year belongs to both years. */
+export function leaveDaysBetween(request: LeaveRequest, from: string, to: string): number {
+  if (!overlaps(request, from, to)) return 0;
+  const first = request.starts_on > from ? request.starts_on : from;
+  const last = request.ends_on < to ? request.ends_on : to;
+  const all = countWorkingDays(request.starts_on, request.ends_on);
+  // Leave can be only at a weekend, for people who work then. It is shared by calendar days instead.
+  const share = all
+    ? countWorkingDays(first, last) / all
+    : (daysBetween(first, last) + 1) / (daysBetween(request.starts_on, request.ends_on) + 1);
+  return Math.round(Number(request.requested_days) * share * 2) / 2;
+}
+
 /** Days used, awaiting approval and remaining in the calendar year. */
 export function leaveBalance(data: HrData, employeeId: string, leaveTypeId: string, year = todayKey().slice(0, 4)) {
   const allowance = data.leave_types.find((type) => type.id === leaveTypeId)?.annual_allowance_days ?? null;
@@ -40,12 +53,9 @@ export function leaveBalance(data: HrData, employeeId: string, leaveTypeId: stri
     data.leave_requests
       .filter(
         (request) =>
-          request.employee_id === employeeId &&
-          request.leave_type_id === leaveTypeId &&
-          request.status === status &&
-          request.starts_on.startsWith(year),
+          request.employee_id === employeeId && request.leave_type_id === leaveTypeId && request.status === status,
       )
-      .reduce((sum, request) => sum + Number(request.requested_days), 0);
+      .reduce((sum, request) => sum + leaveDaysBetween(request, `${year}-01-01`, `${year}-12-31`), 0);
   const used = total("approved");
   const pending = total("pending");
   return { allowance, used, pending, remaining: allowance === null ? null : Number(allowance) - used };
@@ -78,36 +88,115 @@ export const PERIODS_PER_YEAR: Record<PayFrequency, number> = {
   monthly: 12,
 };
 
-const roundPence = (value: number) => Math.round(value * 100) / 100;
+/** The tiny extra stops a half penny being lost to the way computers store decimals. */
+const roundPence = (value: number) => Math.round(value * 100 + 1e-6) / 100;
+
+const plain = (value: number, one: string, many = `${one}s`) => `${value} ${value === 1 ? one : many}`;
 
 /**
  * Gross pay for one period, before tax, National Insurance, pension and any other deduction.
- * Salaries are pro-rated by working days for people who start or leave part-way through.
+ * Each working day and each timesheet uses the rate that applied on that day, so a rise part-way through is only
+ * paid from its own date. Salaries are shared by working days for people who start or leave part-way through.
  */
 export function calculateGrossPay(data: HrData, employee: Employee, start: string, end: string) {
+  const firstDay = employee.start_date > start ? employee.start_date : start;
   const lastDay = employee.end_date && employee.end_date < end ? employee.end_date : end;
-  const rate = currentPayRate(data, employee.id, lastDay);
-  if (!rate) return { gross: 0, note: "No pay rate recorded" };
+  const rates = data.pay_rates.filter(
+    (rate) =>
+      rate.employee_id === employee.id &&
+      rate.effective_from <= lastDay &&
+      (!rate.effective_to || rate.effective_to >= firstDay),
+  );
+  if (rates.length === 0) return { gross: 0, note: "No pay rate recorded" };
+  const rateOn = (day: string) => currentPayRate({ ...data, pay_rates: rates }, employee.id, day);
 
-  if (rate.annual_salary !== null) {
-    const full = Number(rate.annual_salary) / PERIODS_PER_YEAR[rate.pay_frequency];
-    const firstDay = employee.start_date > start ? employee.start_date : start;
-    const worked = countWorkingDays(firstDay, lastDay);
-    const total = countWorkingDays(start, end);
-    if (worked >= total) return { gross: roundPence(full), note: "Salary" };
-    return { gross: roundPence(total ? (full * worked) / total : 0), note: `Salary, ${worked} of ${total} days` };
+  const total = countWorkingDays(start, end);
+  let salary = 0;
+  let salariedDays = 0;
+  const salaries = new Set<string>();
+  for (let day = firstDay; day <= lastDay; day = addDays(day, 1)) {
+    if (countWorkingDays(day, day) === 0) continue;
+    const rate = rateOn(day);
+    if (!rate || rate.annual_salary === null) continue;
+    salary += Number(rate.annual_salary) / PERIODS_PER_YEAR[rate.pay_frequency] / total;
+    salariedDays += 1;
+    salaries.add(rate.id);
   }
 
-  const hours = data.timesheets
-    .filter(
-      (timesheet) =>
-        timesheet.employee_id === employee.id &&
-        timesheet.status === "approved" &&
-        timesheet.work_date >= start &&
-        timesheet.work_date <= end,
-    )
-    .reduce((sum, timesheet) => sum + timesheetHours(timesheet), 0);
-  return { gross: roundPence(hours * Number(rate.hourly_rate ?? 0)), note: `${hours.toFixed(2)} approved hours` };
+  let minutes = 0;
+  let wages = 0;
+  for (const timesheet of data.timesheets) {
+    const { work_date: day } = timesheet;
+    if (timesheet.employee_id !== employee.id || timesheet.status !== "approved" || day < start || day > end) continue;
+    const rate = rateOn(day);
+    if (!rate || rate.annual_salary !== null) continue;
+    const worked = Math.round(timesheetHours(timesheet) * 60);
+    minutes += worked;
+    wages += (worked * Number(rate.hourly_rate ?? 0)) / 60;
+  }
+
+  const notes: string[] = [];
+  if (salariedDays > 0) notes.push(salariedDays >= total ? "Salary" : `Salary, ${salariedDays} of ${total} days`);
+  if (salaries.size > 1) notes.push("pay changed part-way through");
+  if (minutes > 0 || salariedDays === 0) notes.push(`${(minutes / 60).toFixed(2)} approved hours`);
+
+  // Whether and how to adjust for leave depends on the contract, so it is pointed out and never guessed.
+  const leaveDays = (isPaid: boolean) =>
+    data.leave_requests
+      .filter(
+        (request) =>
+          request.employee_id === employee.id &&
+          request.status === "approved" &&
+          data.leave_types.find((type) => type.id === request.leave_type_id)?.is_paid === isPaid,
+      )
+      .reduce((sum, request) => sum + leaveDaysBetween(request, firstDay, lastDay), 0);
+  const unpaid = salariedDays > 0 ? leaveDays(false) : 0;
+  const paid = salariedDays === 0 ? leaveDays(true) : 0;
+  if (unpaid > 0) notes.push(`CHECK: ${plain(unpaid, "day")} of unpaid leave not taken off`);
+  if (paid > 0) notes.push(`CHECK: ${plain(paid, "day")} of paid leave not added`);
+  return { gross: roundPence(salary + wages), note: notes.join(", ") };
+}
+
+export interface PayRunGaps {
+  /** Employed in the period, but left out because nobody recorded what they are paid. */
+  noRate: string[];
+  /** Hours in the period that are not approved, so they are not paid. */
+  waiting: number;
+  /** People whose pay needs a look because of leave. */
+  toCheck: string[];
+  /** Hours approved after the run was made. */
+  changed: string[];
+}
+
+/** What could make a draft pay run wrong. Shown before anyone approves it. */
+export function findPayRunGaps(data: HrData, run: HrData["pay_runs"][number]): PayRunGaps {
+  const { period_start: start, period_end: end } = run;
+  const items = data.pay_run_items.filter((item) => item.pay_run_id === run.id);
+  const personOf = new Map(data.employees.map((person) => [person.id, person]));
+  const employed = data.employees.filter(
+    (person) =>
+      person.start_date <= end &&
+      (!person.end_date || person.end_date >= start) &&
+      (person.employment_status !== "terminated" || Boolean(person.end_date)),
+  );
+  const names = (ids: string[]) => ids.map((id) => fullName(personOf.get(id)));
+  return {
+    noRate: employed.filter((person) => !data.pay_rates.some((rate) => rate.employee_id === person.id)).map(fullName),
+    waiting: data.timesheets.filter(
+      (row) => row.status === "submitted" && row.work_date >= start && row.work_date <= end,
+    ).length,
+    toCheck: names(items.filter((item) => item.notes?.includes("CHECK:")).map((item) => item.employee_id)),
+    changed: names(
+      items
+        .filter((item) => {
+          const person = personOf.get(item.employee_id);
+          // Amounts someone typed in by hand have their own reason, and are left alone.
+          if (!person || !/Salary|approved hours/.test(item.notes ?? "")) return false;
+          return calculateGrossPay(data, person, start, end).gross !== Number(item.gross_pay);
+        })
+        .map((item) => item.employee_id),
+    ),
+  };
 }
 
 export interface AttentionItem {
@@ -202,18 +291,7 @@ export function weeklyHours(data: HrData, weeks = 8) {
 export function monthlyLeave(data: HrData, months = 6) {
   const approved = data.leave_requests.filter((request) => request.status === "approved");
   return recentMonths(months).map(({ first, last }) => {
-    const days = approved
-      .filter((request) => overlaps(request, first, last))
-      .reduce((sum, request) => {
-        const from = request.starts_on > first ? request.starts_on : first;
-        const to = request.ends_on < last ? request.ends_on : last;
-        const all = countWorkingDays(request.starts_on, request.ends_on);
-        // Leave can be only at a weekend, for people who work then. It is shared by calendar days instead.
-        const share = all
-          ? countWorkingDays(from, to) / all
-          : (daysBetween(from, to) + 1) / (daysBetween(request.starts_on, request.ends_on) + 1);
-        return sum + Number(request.requested_days) * share;
-      }, 0);
+    const days = approved.reduce((sum, request) => sum + leaveDaysBetween(request, first, last), 0);
     return { month: monthLabel(first), days: Math.round(days * 10) / 10 };
   });
 }

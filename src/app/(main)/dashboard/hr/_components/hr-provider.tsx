@@ -83,7 +83,8 @@ interface DonationActions {
 }
 
 interface InvoiceActions {
-  save: (id: string | null, draft: InvoiceDraft) => Promise<Invoice | null>;
+  /** Without a message when it is only the first half of issuing. */
+  save: (id: string | null, draft: InvoiceDraft, message?: string | null) => Promise<Invoice | null>;
   issue: (id: string) => Promise<Invoice | null>;
   recordPayment: (id: string, amount: number) => Promise<Invoice | null>;
   cancel: (id: string) => Promise<Invoice | null>;
@@ -162,14 +163,14 @@ export function HrProvider({
     void loadFrom(store);
   }, [loadFrom, store, isDemo]);
 
-  const changeInvoice = useCallback(async (action: () => Promise<Invoice>, message: string) => {
+  const changeInvoice = useCallback(async (action: () => Promise<Invoice>, message: string | null) => {
     try {
       const invoice = await action();
       setData((previous) => ({
         ...previous,
         invoices: [invoice, ...previous.invoices.filter((row) => row.id !== invoice.id)],
       }));
-      toast.add({ type: "success", title: message });
+      if (message) toast.add({ type: "success", title: message });
       return invoice;
     } catch (invoiceError) {
       reportFailure(invoiceError);
@@ -281,7 +282,7 @@ export function HrProvider({
         }
       },
       invoices: {
-        save: (id, draft) => changeInvoice(() => store.saveInvoiceDraft(id, draft), "Draft saved"),
+        save: (id, draft, message = "Draft saved") => changeInvoice(() => store.saveInvoiceDraft(id, draft), message),
         issue: (id) => changeInvoice(() => store.issueInvoice(id), "Invoice issued"),
         recordPayment: (id, amount) => changeInvoice(() => store.recordInvoicePayment(id, amount), "Payment recorded"),
         cancel: (id) => changeInvoice(() => store.voidInvoice(id), "Invoice cancelled"),

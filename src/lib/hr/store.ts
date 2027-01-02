@@ -64,7 +64,7 @@ export type ProposalOutcome = "accepted" | "declined" | "withdrawn";
 
 export type OrganisationChanges = Partial<Omit<Organisation, "id">>;
 
-const DEMO_KEY = "hr-workspace-demo-v8";
+const DEMO_KEY = "hr-workspace-demo-v9";
 /** Samples saved before the lettings examples were rebuilt. They are cleared, not converted. */
 const OLD_DEMO_KEY = "hr-workspace-demo-v7";
 const DEMO_ORGANISATION_KEY = "hr-workspace-demo-organisation-v2";
@@ -75,6 +75,8 @@ export const DEMO_PORTAL_KEY = "hr-workspace-demo-portal-v1";
 export const DEMO_AGENTS_KEY = "hr-workspace-demo-agents-v1";
 const DEMO_PROGRESS_KEY = "hr-workspace-demo-progress-v1";
 const PAGE_SIZE = 1000;
+const PART_DAYS = 100;
+const LONG_LIST_PARTS = 4;
 /** The most the database takes in one go. */
 const IMPORT_SIZE = 500;
 
@@ -85,17 +87,31 @@ export async function loadHrData(
   tables: readonly HrTable[] = HR_TABLES,
 ): Promise<HrData> {
   const since = addDays(todayKey(), -400);
-  const loadTable = async (table: HrTable) => {
-    const rows: unknown[] = [];
-    for (let from = 0; ; from += PAGE_SIZE) {
+  const loadRows = async (table: HrTable, dates?: { column: string; from: string; before?: string }) => {
+    const rows: { id: string }[] = [];
+    for (;;) {
       let query = supabase.from(table).select("*").eq("organisation_id", organisationId);
-      if (table === "shifts") query = query.gte("starts_at", since);
-      if (table === "timesheets") query = query.gte("work_date", since);
-      const { data, error } = await query.order("id").range(from, from + PAGE_SIZE - 1);
+      if (dates) query = query.gte(dates.column, dates.from);
+      if (dates?.before) query = query.lt(dates.column, dates.before);
+      // Carrying on from the last row keeps page 50 as quick as page 1, and never skips or repeats one.
+      const last = rows.at(-1);
+      if (last) query = query.gt("id", last.id);
+      const { data, error } = await query.order("id").limit(PAGE_SIZE);
       if (error) throw new Error(`Could not load ${table.replaceAll("_", " ")}: ${error.message}`);
       rows.push(...data);
-      if (data.length < PAGE_SIZE) return [table, rows] as const;
+      if (data.length < PAGE_SIZE) return rows;
     }
+  };
+  const loadTable = async (table: HrTable) => {
+    const column = { shifts: "starts_at", timesheets: "work_date" }[table as string];
+    if (!column) return [table, await loadRows(table)] as const;
+    // The two long lists are read in parts side by side. The last part has no end, so nothing ahead is missed.
+    const parts = Array.from({ length: LONG_LIST_PARTS }, (_, index) => ({
+      column,
+      from: addDays(since, index * PART_DAYS),
+      before: index === LONG_LIST_PARTS - 1 ? undefined : addDays(since, (index + 1) * PART_DAYS),
+    }));
+    return [table, (await Promise.all(parts.map((part) => loadRows(table, part)))).flat()] as const;
   };
   return { ...emptyHrData(), ...Object.fromEntries(await Promise.all(tables.map(loadTable))) };
 }

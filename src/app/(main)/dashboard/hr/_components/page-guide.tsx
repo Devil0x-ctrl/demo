@@ -61,6 +61,11 @@ const GUIDES: Record<string, string[]> = {
     "Fix the red items first.",
     "Open the official guide if you are unsure.",
   ],
+  "cleared-to-work": [
+    "Look at the people marked Not cleared first.",
+    "Choose Sort out to record the check.",
+    "Download the proof if anyone asks for it.",
+  ],
   "company-records": [
     "Add your insurance and memberships.",
     "Start with the ones suggested for your industry.",

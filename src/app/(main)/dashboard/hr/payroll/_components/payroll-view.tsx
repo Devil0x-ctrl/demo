@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 
-import { Download, LockKeyhole, Wallet } from "lucide-react";
+import { Download, LockKeyhole, TriangleAlert, Wallet } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatMoney, titleCase, todayKey } from "@/lib/hr/format";
-import { calculateGrossPay, currentPayRate, isCurrentEmployee } from "@/lib/hr/metrics";
+import { calculateGrossPay, currentPayRate, findPayRunGaps, isCurrentEmployee } from "@/lib/hr/metrics";
 import type { PayFrequency, PayRun } from "@/lib/hr/types";
 
 import { useHr } from "../../_components/hr-provider";
@@ -15,6 +15,9 @@ import { EmptyState, PageHeader, RecordTable, RowActions, StatGrid, StatusBadge 
 import { ConfirmButton, type FormValues, RecordDialog } from "../../_components/record-dialog";
 import { useDownload } from "../../_components/use-download";
 import { usePeople } from "../../_components/use-people";
+
+const listNames = (names: string[]) =>
+  names.length > 5 ? `${names.slice(0, 5).join(", ")} and ${names.length - 5} more` : names.join(", ");
 
 const FREQUENCIES: PayFrequency[] = ["monthly", "four_weekly", "fortnightly", "weekly"];
 
@@ -34,6 +37,17 @@ export function PayrollView() {
   const runs = [...data.pay_runs].sort((a, b) => b.period_start.localeCompare(a.period_start));
   const selected = runs.find((run) => run.id === selectedId) ?? runs[0];
   const items = data.pay_run_items.filter((item) => item.pay_run_id === selected?.id);
+  const describeGaps = (run: PayRun) => {
+    const gaps = findPayRunGaps(data, run);
+    return [
+      gaps.noRate.length > 0 && `Left out, no pay rate: ${listNames(gaps.noRate)}.`,
+      gaps.waiting > 0 &&
+        `${gaps.waiting} ${gaps.waiting === 1 ? "timesheet is" : "timesheets are"} not approved, so those hours are not paid.`,
+      gaps.changed.length > 0 && `Hours or pay changed since this was made: ${listNames(gaps.changed)}.`,
+      gaps.toCheck.length > 0 && `Leave to check by hand: ${listNames(gaps.toCheck)}.`,
+    ].filter((line) => line !== false);
+  };
+  const gaps = selected?.status === "draft" ? describeGaps(selected) : [];
   const itemsTotal = (run: PayRun) =>
     data.pay_run_items
       .filter((item) => item.pay_run_id === run.id)
@@ -186,7 +200,10 @@ export function PayrollView() {
                     <ConfirmButton
                       label="Approve"
                       title="Approve this pay run?"
-                      description={`Gross total ${formatMoney(itemsTotal(row))}. The amounts are locked once approved.`}
+                      description={[
+                        ...describeGaps(row),
+                        `Gross total ${formatMoney(itemsTotal(row))}. The amounts are locked once approved.`,
+                      ].join(" ")}
                       confirmLabel="Approve pay run"
                       buttonProps={{ variant: "default" }}
                       onConfirm={() => update("pay_runs", row.id, { status: "approved" }, "Pay run approved")}
@@ -211,6 +228,21 @@ export function PayrollView() {
           },
         ]}
       />
+
+      {gaps.length > 0 && (
+        <Alert>
+          <TriangleAlert />
+          <AlertTitle>Check this pay run before you approve it</AlertTitle>
+          <AlertDescription>
+            <ul className="flex list-disc flex-col gap-1 pl-4">
+              {gaps.map((gap) => (
+                <li key={gap}>{gap}</li>
+              ))}
+            </ul>
+            <p className="pt-2">To include changes, delete this draft and make the pay run again.</p>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {selected && (
         <RecordTable

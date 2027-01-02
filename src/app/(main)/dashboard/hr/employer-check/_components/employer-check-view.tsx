@@ -18,7 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { getEmployerChecks, getServiceReviews, RULES_CHECKED_ON, SIX_MONTH_RULE_FROM } from "@/lib/hr/employer-check";
+import { getEmployerChecks, getServiceReviews, RULES_CHECKED_ON } from "@/lib/hr/employer-check";
 import { formatDate, todayKey } from "@/lib/hr/format";
 import { fullName } from "@/lib/hr/metrics";
 
@@ -140,7 +140,7 @@ export function EmployerCheckView() {
 
       <RecordTable
         title="Six-month reviews"
-        description={`Anyone on probation who reaches six months in the next 90 days, or already has. The new rule starts on ${formatDate(SIX_MONTH_RULE_FROM)}.`}
+        description={`Anyone on probation who reaches six months in the next 90 days, or already has. Leave at least a week for legal notice, because it counts as time worked.`}
         rows={reviews.map((review) => ({ ...review, id: review.person.id }))}
         emptyTitle="No reviews due"
         emptyDescription="People on probation appear here about three months before they reach six months' service."

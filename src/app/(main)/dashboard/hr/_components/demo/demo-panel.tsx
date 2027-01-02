@@ -35,7 +35,6 @@ import {
   visitKey,
 } from "@/lib/demo/tour";
 import { INDUSTRIES } from "@/lib/hr/industries";
-import { useLook } from "@/stores/preferences/look-provider";
 
 import { useAskStore } from "../ask-store";
 import { useHr } from "../hr-provider";
@@ -129,8 +128,7 @@ export function DemoPanel() {
   const pathname = usePathname();
   const openChat = useAskStore((store) => store.ask);
   const [isSwitching, setIsSwitching] = useState(false);
-  // The newer looks keep the page itself at the top, so the list waits behind a button there.
-  const isCompact = useLook() !== "classic";
+  // The app itself is what people came to see, so the list waits behind a button.
   const [isListOpen, setIsListOpen] = useState(false);
   const role = isDemoRole(workspace.role) ? workspace.role : "owner";
   const persona = findPersona(role);
@@ -154,8 +152,8 @@ export function DemoPanel() {
     ({ job, next }) => next && next.role !== role && job.steps[job.steps.indexOf(next) - 1]?.role === role,
   )?.next;
   const isHome = pathname === HR_ROOT;
-  const showList = isHome && (!isCompact || isListOpen);
-  const showChoices = !isCompact || isHome || isListOpen;
+  const showList = isHome && isListOpen;
+  const showChoices = isHome || isListOpen;
   // IT takes no part in these jobs, which is worth seeing too.
   const jobs = JOBS.filter((job) => role === "it" || job.steps.some((step) => step.role === role));
   const openJob = jobs.find((job) => nextStep(job, state)?.role === role) ?? jobs.find((job) => nextStep(job, state));
@@ -218,7 +216,7 @@ export function DemoPanel() {
             <a className={buttonVariants({ size: "sm", variant: "ghost" })} href="/demo/exit">
               Leave demo
             </a>
-            {isCompact && isHome && (
+            {isHome && (
               <Button
                 size="sm"
                 variant="outline"
@@ -270,7 +268,7 @@ export function DemoPanel() {
           )}
         </CardContent>
       )}
-      {!isHome && (isCompact || waiting || nextTask) && (
+      {!isHome && (
         <CardFooter className="flex-wrap gap-2">
           {waiting && (
             <a className={buttonVariants({ size: "sm" })} href={demoLink(waiting.role, waiting.href)}>
@@ -289,11 +287,9 @@ export function DemoPanel() {
                 Next: {nextTask.title}
               </Link>
             ))}
-          {isCompact && (
-            <Button size="sm" variant="ghost" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
-              {isListOpen ? "Done" : "Change person or company"}
-            </Button>
-          )}
+          <Button size="sm" variant="ghost" aria-expanded={isListOpen} onClick={() => setIsListOpen(!isListOpen)}>
+            {isListOpen ? "Done" : "Change person or company"}
+          </Button>
         </CardFooter>
       )}
     </Card>

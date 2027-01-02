@@ -31,8 +31,11 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/dashboard", destination: "/dashboard/hr", permanent: false },
-      { source: "/dashboard/default", destination: "/dashboard/hr", permanent: false },
       { source: "/dashboard/invoice", destination: "/dashboard/hr/invoices", permanent: false },
+      // Sample pages that came with the design template. They are not part of this product.
+      { source: "/dashboard/:sample((?!hr$|hr/).*)", destination: "/dashboard/hr", permanent: false },
+      { source: "/:sample(mail|chat)", destination: "/dashboard/hr", permanent: false },
+      { source: "/auth/v1/:page", destination: "/auth/v2/:page", permanent: false },
     ];
   },
 };

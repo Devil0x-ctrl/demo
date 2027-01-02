@@ -11,12 +11,15 @@ export interface CalendarEvent {
 const escapeText = (text: string) =>
   text.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
 
+const encoder = new TextEncoder();
+const byteLength = (text: string) => encoder.encode(text).length;
+
 /** Calendar files allow 75 bytes on a line. Longer ones carry on after a space. */
 function fold(line: string): string {
   const pieces: string[] = [];
   let piece = "";
   for (const character of line) {
-    if (Buffer.byteLength(piece + character) > (pieces.length === 0 ? 75 : 74)) {
+    if (byteLength(piece + character) > (pieces.length === 0 ? 75 : 74)) {
       pieces.push(piece);
       piece = "";
     }

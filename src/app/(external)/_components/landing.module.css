@@ -1,0 +1,526 @@
+/* The front page. Its own colours, so it looks the same whichever look someone uses inside the app. */
+.page {
+  --paper: #ffffff;
+  --ink: #16211d;
+  --quiet: #55625c;
+  --line: #dbe2de;
+  --pine: #0d3b30;
+  --pine-lift: #1a5345;
+  --mint: #cfe6dc;
+  --marker: #ffd43d;
+  --right: #ff8a65;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+  font-family: var(--font-onest), sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.page a {
+  color: inherit;
+}
+
+.page :is(a, button, input, summary):focus-visible {
+  outline: 3px solid #2f6fed;
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(76rem, 100%);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
+/* ---------- Top ---------- */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding-block: 1.25rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.brand svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.top nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.top nav a:not(.button) {
+  text-decoration: none;
+}
+
+.top nav a:not(.button):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.button {
+  display: inline-flex;
+  min-height: 2.875rem;
+  align-items: center;
+  padding: 0.5rem 1.25rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.page .button {
+  color: var(--paper);
+}
+
+.button:hover {
+  background: var(--pine);
+}
+
+.page .plain {
+  background: transparent;
+  color: var(--ink);
+}
+
+.plain:hover {
+  background: #eef3f0;
+}
+
+/* ---------- Opening ---------- */
+.opening {
+  display: grid;
+  gap: 1.5rem 4rem;
+  padding-block: clamp(2rem, 5vw, 4.5rem) clamp(2rem, 4vw, 3.5rem);
+}
+
+.opening h1 {
+  max-width: 15ch;
+  font-size: clamp(2.5rem, 1.6rem + 4vw, 5rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.opening p {
+  max-width: 44ch;
+  font-size: 1.1875rem;
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 60rem) {
+  .opening {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: end;
+  }
+}
+
+/* ---------- The planner ---------- */
+.planner {
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border-radius: 0.75rem;
+  background: var(--pine);
+  color: #ffffff;
+}
+
+.ask {
+  display: grid;
+  gap: 1.25rem 3rem;
+  align-items: end;
+}
+
+.ask h2 {
+  max-width: 24ch;
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-weight: 500;
+}
+
+.field input {
+  width: 100%;
+  height: 3.25rem;
+  padding-inline: 0.875rem;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 1.125rem;
+}
+
+.page .field input:focus-visible,
+.planner button:focus-visible,
+.planner a:focus-visible {
+  outline-color: var(--marker);
+}
+
+.field p {
+  margin-top: 0.375rem;
+  color: var(--mint);
+  font-size: 0.9375rem;
+}
+
+.wall {
+  display: grid;
+  gap: 3px;
+  margin-top: 2rem;
+}
+
+.month {
+  display: grid;
+  grid-template-columns: 2.75rem repeat(31, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.monthName {
+  align-self: center;
+  color: var(--mint);
+  font-size: 0.9375rem;
+}
+
+.day {
+  display: grid;
+  height: clamp(1.25rem, 2.4vw, 1.875rem);
+  place-items: center;
+  border-radius: 2px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 200ms;
+}
+
+.day[data-weekend] {
+  opacity: 0.72;
+}
+
+.day[data-kind="before"] {
+  background: var(--pine-lift);
+}
+
+.day[data-kind="decide"] {
+  background: var(--marker);
+}
+
+.day[data-kind="right"] {
+  background: var(--right);
+}
+
+.day[data-mark] {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.day[data-today] {
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.dates {
+  display: grid;
+  gap: 1.25rem 2.5rem;
+  margin-top: 1.75rem;
+}
+
+.dates div {
+  padding-left: 0.875rem;
+  border-left: 5px solid #ffffff;
+}
+
+.dates div[data-kind="decide"] {
+  border-color: var(--marker);
+}
+
+.dates div[data-kind="right"] {
+  border-color: var(--right);
+}
+
+.dates dt {
+  color: var(--mint);
+}
+
+.dates dd {
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.75rem;
+  font-size: 1.125rem;
+}
+
+.verdict button {
+  display: inline-flex;
+  min-height: 2.875rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 1.125rem;
+  border-radius: 0.5rem;
+  background: var(--marker);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.verdict button:hover {
+  background: #ffe27a;
+}
+
+.verdict svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.small {
+  max-width: 75ch;
+  margin-top: 1.5rem;
+  color: var(--mint);
+  font-size: 0.9375rem;
+}
+
+/* Keeps the page from jumping while today's date loads. */
+.waiting {
+  height: 27rem;
+}
+
+@media (min-width: 52rem) {
+  .ask {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  .dates {
+    grid-template-columns: auto auto 1fr;
+  }
+}
+
+@media (max-width: 40rem) {
+  /* Thin days on a phone. The dates are written out below. */
+  .month {
+    grid-template-columns: 2.25rem repeat(31, minmax(0, 1fr));
+    gap: 1px;
+  }
+
+  .day {
+    height: 1.75rem;
+    border-radius: 1px;
+    font-size: 0;
+  }
+
+  .day[data-mark],
+  .day[data-today] {
+    box-shadow: none;
+  }
+}
+
+/* ---------- Sections ---------- */
+.section {
+  padding-block: clamp(3.5rem, 8vw, 6.5rem) 0;
+}
+
+.section h2 {
+  max-width: 22ch;
+  font-size: clamp(1.875rem, 1.4rem + 1.8vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 60ch;
+  margin-top: 0.875rem;
+  color: var(--quiet);
+  font-size: 1.125rem;
+}
+
+.changes {
+  margin-top: 2rem;
+  border-top: 2px solid var(--ink);
+}
+
+.changes li {
+  display: grid;
+  gap: 0.25rem 2.5rem;
+  padding-block: 1.125rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.changes time {
+  font-weight: 600;
+}
+
+.changes span {
+  color: var(--quiet);
+}
+
+@media (min-width: 52rem) {
+  .changes li {
+    grid-template-columns: 9.5rem minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.shots {
+  display: grid;
+  gap: 3rem;
+  margin-top: 2.5rem;
+}
+
+.shots figure {
+  display: grid;
+  gap: 1rem 3rem;
+}
+
+.shots img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.shots h3,
+.people h3 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.shots figcaption p {
+  max-width: 42ch;
+  margin-top: 0.5rem;
+  color: var(--quiet);
+}
+
+@media (min-width: 60rem) {
+  .shots figure {
+    grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.people {
+  display: grid;
+  gap: 2rem 3rem;
+  margin-top: 2rem;
+}
+
+.people ul {
+  margin-top: 0.75rem;
+}
+
+.people li a {
+  display: block;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.people li a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.people strong {
+  display: block;
+  font-weight: 500;
+}
+
+.people span {
+  color: var(--quiet);
+}
+
+@media (min-width: 52rem) {
+  .people {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.questions {
+  max-width: 48rem;
+  margin-top: 2rem;
+  border-top: 2px solid var(--ink);
+}
+
+.questions details {
+  border-bottom: 1px solid var(--line);
+}
+
+.questions summary {
+  cursor: pointer;
+  padding-block: 1.125rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.questions p {
+  max-width: 62ch;
+  padding-bottom: 1.25rem;
+  color: var(--quiet);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-top: clamp(4rem, 9vw, 7rem);
+  padding-block: 2rem;
+  border-top: 2px solid var(--ink);
+}
+
+.end nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.end p {
+  color: var(--quiet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day {
+    transition: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  .hideOnPhone {
+    display: none;
+  }
+}

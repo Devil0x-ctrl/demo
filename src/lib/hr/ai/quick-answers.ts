@@ -1,3 +1,4 @@
+import { getClearance } from "../clearance";
 import { addDays, formatDate, formatMoney, formatMoneyWhole, startOfWeek, todayKey } from "../format";
 import { invoiceBalance, isOverdue } from "../invoice";
 import {
@@ -6,10 +7,12 @@ import {
   fullName,
   isCurrentEmployee,
   latestRightToWork,
+  leaveBalance,
   timesheetHours,
 } from "../metrics";
 import type { Permissions } from "../permissions";
 import { PLANS, raisedPay, workforcePlan } from "../planning";
+import { serviceDates } from "../six-months";
 import type { HrData, Workspace } from "../types";
 import { findIssues, managedModules, num, text, type WorkIssue } from "../work";
 
@@ -79,6 +82,60 @@ export function quickAnswer(question: string, { data, workspace, can, pages }: C
   const fromIssues = (issues: WorkIssue[], found: string, none: string, label: string, href: string) =>
     answer(issues.length > 0 ? `${found}: ${issues.length}.` : none, listIssues(issues, nameOf), [{ label, href }]);
 
+  const lower = question.toLowerCase();
+  // A name has to be in the question as a whole word, or "Ali" would be found inside "holiday".
+  const named = current.find((person) =>
+    [person.first_name, person.last_name].some((name) => words.includes(stem(name.toLowerCase()))),
+  );
+
+  if (
+    asks("sack", "dismiss", "dismissal", "firing", "sacking") ||
+    /\bfire (him|her|them|some|an employee)/.test(lower)
+  ) {
+    const dates = named && can.manageHr ? serviceDates(named.start_date) : null;
+    return answer(
+      "Do not decide on the spot. A fair reason and a fair process matter more than how long someone has worked for you.",
+      [
+        "Since 1 January 2027, employees can claim unfair dismissal after six months.",
+        ...(dates && named
+          ? [
+              dates.rightFrom <= today
+                ? `${fullName(named)} already has that right.`
+                : `${fullName(named)} gets that right on ${formatDate(dates.rightFrom)}.`,
+            ]
+          : []),
+        "Say what the problem is, give them a chance to reply and improve, and write each step down.",
+        "Some dismissals are unfair from day one, such as for pregnancy or whistleblowing.",
+        "Speak to Acas or a solicitor first. This is a guide, not legal advice.",
+      ],
+      [
+        { label: "Acas: dismissals", href: "https://www.acas.org.uk/dismissals" },
+        ...(can.manageHr ? [{ label: "Open employer check", href: `${HR}/employer-check` }] : []),
+      ],
+    );
+  }
+  if (can.manageHr && asks("cleared", "clearance", "subcontractor")) {
+    const people = getClearance(data, today).filter((row) => row.state !== "cleared");
+    return answer(
+      people.length > 0
+        ? `${people.length} ${people.length === 1 ? "person needs" : "people need"} something sorted out before they are fully cleared to work.`
+        : "Everyone on record is cleared to work.",
+      people.slice(0, LIMIT).map((row) => `${row.name} (${row.type}): ${row.reasons.join(". ")}.`),
+      [{ label: "Open cleared to work", href: `${HR}/cleared-to-work` }],
+    );
+  }
+  if (asks("holiday", "leave", "allowance") && asks("left", "remaining", "many", "balance", "much", "allowance")) {
+    const person = named ?? data.employees.find((row) => row.linked_user_id === workspace.user.id);
+    const type = data.leave_types.find((row) => row.annual_allowance_days !== null);
+    if (person && type) {
+      const { allowance, used, pending, remaining } = leaveBalance(data, person.id, type.id);
+      return answer(
+        `${fullName(person)} has ${remaining} days of ${type.name.toLowerCase()} left in ${today.slice(0, 4)}.`,
+        [`Allowance: ${allowance} days`, `Used or booked: ${used} days`, `Waiting for approval: ${pending} days`],
+        [{ label: "Open leave", href: `${HR}/leave` }],
+      );
+    }
+  }
   if (asks("off", "holiday", "leave", "away", "absent") && !asks("book", "request")) {
     const weekStart = startOfWeek(today);
     const nextWeek = /next week/i.test(question);

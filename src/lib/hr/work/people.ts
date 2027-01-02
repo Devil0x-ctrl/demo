@@ -20,6 +20,7 @@ import {
   UserRoundSearch,
 } from "lucide-react";
 
+import { CHECK_ROUTES, contractorClearance, RIGHT_TO_WORK_GUIDE } from "../clearance";
 import { daysBetween, formatDate, formatMoney } from "../format";
 import type { WorkValues } from "../types";
 import { dateCheck, is, num, options, repeatCheck, roundPounds, text } from "./helpers";
@@ -305,7 +306,29 @@ export const PEOPLE_MODULES: WorkModule[] = [
         ),
       },
       { name: "contract_signed", label: "Contract signed?", type: "yesno" },
-      { name: "work_check", label: "Right to work checked?", type: "yesno" },
+      { name: "work_check", label: "Right to work checked?", type: "yesno", help: "Do this before they start." },
+      {
+        name: "check_route",
+        label: "How was it checked?",
+        type: "select",
+        when: is("work_check", "yes"),
+        required: true,
+        options: Object.entries(CHECK_ROUTES).map(([value, label]) => ({ value, label })),
+      },
+      { name: "checked_on", label: "Date checked", type: "date", when: is("work_check", "yes"), required: true },
+      {
+        name: "permission_ends",
+        label: "Permission to work ends",
+        type: "date",
+        when: is("work_check", "yes"),
+        help: "Leave empty if there is no limit. Do not enter passport or share code numbers.",
+      },
+      {
+        name: "identity_matched",
+        label: "Has someone confirmed the person on site is the person checked?",
+        type: "yesno",
+        when: is("work_check", "yes"),
+      },
     ],
     statuses: [
       { value: "requested", label: "Requested" },
@@ -326,12 +349,15 @@ export const PEOPLE_MODULES: WorkModule[] = [
       }
       if (text(values.contract_signed) !== "yes")
         checks.push({ level, title: "No signed contract", detail: "Get it signed before work starts." });
-      if (text(values.work_check) !== "yes")
+      const clearance = contractorClearance(values, today);
+      if (clearance.state !== "cleared") {
         checks.push({
-          level: "soon",
-          title: "Right to work not recorded",
-          detail: "Check whether you need to do this for them.",
+          level: clearance.state === "stop" ? "urgent" : "soon",
+          title: clearance.state === "stop" ? "Not cleared to work" : "Right to work to check",
+          detail: `${clearance.reasons.join(". ")}.`,
+          source: RIGHT_TO_WORK_GUIDE,
         });
+      }
       if (num(values.days) > 0 && num(values.days_used) > num(values.days)) {
         checks.push({
           level: "urgent",
@@ -348,7 +374,7 @@ export const PEOPLE_MODULES: WorkModule[] = [
     total: { label: "Agreed cost", value: (values) => num(values.day_rate) * num(values.days) },
     steps: [
       "Add the person and how they work.",
-      "Record tax status and contract.",
+      "Record the right-to-work check before they start.",
       "You are warned before they finish.",
     ],
   },

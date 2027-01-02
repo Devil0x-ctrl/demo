@@ -1,5 +1,5 @@
 import { addDays, formatDate, formatMoney, formatTime, startOfWeek, toDateKey, weekdayOf } from "./format";
-import { leaveBalance, overlaps, shiftHours, timesheetHours } from "./metrics";
+import { leaveBalance, leaveDaysBetween, overlaps, shiftHours, timesheetHours } from "./metrics";
 import type { Permissions } from "./permissions";
 import type { Employee, Expense, HrData, LeaveRequest, Timesheet } from "./types";
 
@@ -79,7 +79,8 @@ function leaveDecision(data: HrData, can: Permissions, request: LeaveRequest, pe
     return shift.employee_id === person.id && shift.status !== "cancelled" && date >= from && date <= to;
   }).length;
   const { remaining } = leaveBalance(data, person.id, request.leave_type_id, from.slice(0, 4));
-  const after = remaining === null ? null : remaining - asked;
+  const year = from.slice(0, 4);
+  const after = remaining === null ? null : remaining - leaveDaysBetween(request, `${year}-01-01`, `${year}-12-31`);
   const days = weeksAround(from, to);
 
   const facts = [

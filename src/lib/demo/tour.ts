@@ -127,6 +127,12 @@ export function tasksFor(role: DemoRole, industry: string | null): DemoTask[] {
           isDone: (state) => state.all.candidates.some((row) => row.id === "demo-candidate-4" && row.stage === "hired"),
         },
         {
+          title: "Clear Marek to start on site",
+          hint: "He starts in a few days and nobody has checked his right to work.",
+          href: page("/cleared-to-work"),
+          isDone: changed("people_records", "demo-contractor-2"),
+        },
+        {
           title: "Update Noah's right to work",
           hint: "His permission runs out in a few weeks.",
           href: page("/visa-status"),

@@ -205,7 +205,7 @@ export function EmployeesView() {
                         </>
                       }
                       title={`End ${fullName(row)}'s employment?`}
-                      description="Today becomes their last day. Their records are kept, and you can edit the date later."
+                      description="Today becomes their last day, and their login stops working tomorrow. Their records are kept, and you can edit the date later."
                       confirmLabel="End employment"
                       onConfirm={() =>
                         update(

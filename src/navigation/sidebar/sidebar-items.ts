@@ -276,6 +276,14 @@ export const sidebarItems: NavGroup[] = [
             needs: "manageHr",
           },
           {
+            id: "cleared-to-work",
+            title: "Cleared to work",
+            url: "/dashboard/hr/cleared-to-work",
+            keywords: ["subcontractor", "site", "right to work", "proof", "Home Office"],
+            badge: "new",
+            needs: "manageHr",
+          },
+          {
             id: "company-records",
             title: "Licences & insurance",
             url: "/dashboard/hr/company-records",

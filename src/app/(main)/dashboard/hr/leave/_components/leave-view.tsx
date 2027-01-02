@@ -62,7 +62,24 @@ export function LeaveView() {
               if (!values.starts_on || !values.ends_on || values.ends_on < values.starts_on) return null;
               const days = countWorkingDays(values.starts_on, values.ends_on, closed);
               const skipped = holidaysBetween(bank.holidays, values.starts_on, values.ends_on);
-              return `${days} working day${days === 1 ? "" : "s"}${skipped.length > 0 ? `. Not counted: ${skipped.map((holiday) => holiday.title).join(", ")}` : ""}.`;
+              const parts = [`${days} working day${days === 1 ? "" : "s"}`];
+              if (skipped.length > 0) parts.push(`Not counted: ${skipped.map((holiday) => holiday.title).join(", ")}`);
+              const { remaining, pending } = leaveBalance(
+                data,
+                values.employee_id,
+                values.leave_type_id,
+                values.starts_on.slice(0, 4),
+              );
+              if (remaining !== null) {
+                const left = remaining - pending;
+                const over = days - left;
+                parts.push(
+                  over > 0
+                    ? `That is ${over} more than the ${Math.max(0, left)} left this year. You can still ask`
+                    : `${left - days} left after this`,
+                );
+              }
+              return `${parts.join(". ")}.`;
             }}
             fields={[
               { name: "employee_id", label: "Employee", type: "select", required: true, options: requestOptions },
