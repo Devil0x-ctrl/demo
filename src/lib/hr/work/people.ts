@@ -306,6 +306,18 @@ export const PEOPLE_MODULES: WorkModule[] = [
         ),
       },
       { name: "contract_signed", label: "Contract signed?", type: "yesno" },
+      {
+        name: "card_needed",
+        label: "Do they need a skills card for the job, such as CSCS?",
+        type: "yesno",
+      },
+      {
+        name: "card_expires",
+        label: "Skills card runs out",
+        type: "date",
+        when: is("card_needed", "yes"),
+        required: true,
+      },
       { name: "work_check", label: "Right to work checked?", type: "yesno", help: "Do this before they start." },
       {
         name: "check_route",
@@ -349,6 +361,15 @@ export const PEOPLE_MODULES: WorkModule[] = [
       }
       if (text(values.contract_signed) !== "yes")
         checks.push({ level, title: "No signed contract", detail: "Get it signed before work starts." });
+      if (text(values.card_needed) === "yes" && values.card_expires)
+        checks.push(dateCheck("Skills card", text(values.card_expires), today));
+      if (values.start_reason) {
+        checks.push({
+          level: "info",
+          title: `Started before they were cleared, agreed by ${text(values.start_reason_by)}`,
+          detail: `${formatDate(text(values.start_reason_on))}: ${text(values.start_reason)}`,
+        });
+      }
       const clearance = contractorClearance(values, today);
       if (clearance.state !== "cleared") {
         checks.push({

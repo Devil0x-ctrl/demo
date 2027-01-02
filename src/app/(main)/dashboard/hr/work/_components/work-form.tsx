@@ -172,7 +172,11 @@ export function WorkFormButton({
             .filter((field) => field.staffOnly && !manage)
             .map((field) => [field.name, record?.data[field.name] ?? null]),
         );
-        const answers = { ...toRecordData(module, values), ...kept };
+        // The reason someone started early is part of the record. The form does not ask for it, so it is carried over.
+        const notes = Object.fromEntries(
+          Object.entries(record?.data ?? {}).filter(([name]) => name.startsWith("start_reason")),
+        );
+        const answers = { ...notes, ...toRecordData(module, values), ...kept };
         const statuses = statusesFor(module, answers);
         const details = {
           title: values.title,

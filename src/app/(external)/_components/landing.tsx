@@ -60,7 +60,7 @@ const SHOTS: { image: StaticImageData; alt: string; title: string; text: string 
     image: clearedShot,
     alt: "A list of employees and subcontractors, each marked as cleared or not cleared to work",
     title: "Know who can start on Monday",
-    text: "Employees and subcontractors in one list. Anyone without a right-to-work check is at the top, and the proof for everybody else downloads in one file.",
+    text: "Employees and subcontractors in one list. Anyone without a right-to-work check is at the top, then anyone missing a contract, training or a card. If you let someone start early, it asks why and keeps the answer.",
   },
   {
     image: invoiceShot,

@@ -66,7 +66,7 @@ const GUIDES: Record<string, string[]> = {
   ],
   "cleared-to-work": [
     "Look at the people marked Not cleared first.",
-    "Choose Sort out to record the check.",
+    "Choose Sort out to record the check, or the papers that are missing.",
     "Download the proof if anyone asks for it.",
   ],
   "company-records": [

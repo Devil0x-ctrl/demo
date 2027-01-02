@@ -129,6 +129,8 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
       start_date: day(4),
       end_date: day(46),
       contract_signed: "yes",
+      card_needed: "yes",
+      card_expires: day(300),
       work_check: "no",
     }),
     person("contractor-3", "contractors", "Aaron Pike", "working", {
@@ -154,6 +156,8 @@ export function createDemoPeople(today: string, employeeId: (index: number) => s
       start_date: day(-18),
       end_date: day(38),
       contract_signed: "yes",
+      card_needed: "yes",
+      card_expires: day(520),
       work_check: "yes",
       check_route: "online",
       checked_on: day(-20),

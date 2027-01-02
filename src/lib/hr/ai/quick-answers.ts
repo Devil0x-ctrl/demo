@@ -1,4 +1,3 @@
-import { getClearance } from "../clearance";
 import { addDays, formatDate, formatMoney, formatMoneyWhole, startOfWeek, todayKey } from "../format";
 import { invoiceBalance, isOverdue } from "../invoice";
 import {
@@ -12,6 +11,7 @@ import {
 } from "../metrics";
 import type { Permissions } from "../permissions";
 import { PLANS, raisedPay, workforcePlan } from "../planning";
+import { getReadiness } from "../readiness";
 import { serviceDates } from "../six-months";
 import type { HrData, Workspace } from "../types";
 import { findIssues, managedModules, num, text, type WorkIssue, workUrl } from "../work";
@@ -127,11 +127,14 @@ export function quickAnswer(question: string, { data, workspace, can, pages }: C
     );
   }
   if (can.manageHr && asks("cleared", "clearance", "subcontractor")) {
-    const people = getClearance(data, today).filter((row) => row.state !== "cleared");
+    const everyone = getReadiness(data, today);
+    const people = everyone.filter((row) => !["cleared", "papers"].includes(row.state));
+    const papers = everyone.filter((row) => row.state === "papers").length;
+    const rest = papers > 0 ? ` ${papers} more have a right-to-work check but are missing other papers.` : "";
     return answer(
       people.length > 0
-        ? `${people.length} ${people.length === 1 ? "person needs" : "people need"} something sorted out before they are fully cleared to work.`
-        : "Everyone on record is cleared to work.",
+        ? `${people.length} ${people.length === 1 ? "person needs" : "people need"} their right to work sorted out.${rest}`
+        : `Everyone on record has a right-to-work check.${rest}`,
       people.slice(0, LIMIT).map((row) => `${row.name} (${row.type}): ${row.reasons.join(". ")}.`),
       [{ label: "Open cleared to work", href: `${HR}/cleared-to-work` }],
     );

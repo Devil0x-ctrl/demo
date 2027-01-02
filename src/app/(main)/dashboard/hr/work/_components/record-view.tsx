@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -9,9 +11,10 @@ import { ArrowRight, CircleCheck, FileText, Pencil, Plus, ReceiptText } from "lu
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
-import { formatMoney } from "@/lib/hr/format";
+import { formatMoney, todayKey } from "@/lib/hr/format";
 import { describeProposalStatus } from "@/lib/hr/proposal";
 import { suggestTemplate } from "@/lib/hr/proposal-templates";
+import { startGaps } from "@/lib/hr/readiness";
 import {
   ALL_MODULES,
   checksFor,
@@ -30,6 +33,7 @@ import { EmptyState, PageHeader, StatusBadge } from "../../_components/page-kit"
 import { ConfirmButton } from "../../_components/record-dialog";
 import { usePeople } from "../../_components/use-people";
 import { LettingsPanel, LettingsWide } from "./lettings/lettings-panel";
+import { StartGate } from "./start-gate";
 import { WorkFormButton } from "./work-form";
 import { CheckItem, formatAnswer, WorkStatusBadge } from "./work-parts";
 
@@ -39,6 +43,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
   const { data, can, workspace, ownEmployeeId, update, remove } = useHr();
   const { nameOf } = usePeople();
   const router = useRouter();
+  const [isStarting, setIsStarting] = useState(false);
   const module = findModule(moduleId);
   const access = module && moduleAccess(module, can);
   const records = module ? recordsIn(data, module) : [];
@@ -90,8 +95,24 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
   const answers = asked.filter((field) => (record.data[field.name] ?? "") !== "");
   const unanswered = asked.length - answers.length;
 
-  const moveTo = (status: string, label: string) =>
-    update(tableOf(module), record.id, { status }, `Moved to ${label.toLowerCase()}`);
+  const moveTo = (status: string, label: string) => {
+    if (module.id === "contractors" && status === "working") {
+      if (startGaps(record).length > 0) {
+        setIsStarting(true);
+        return;
+      }
+      // They are cleared now, so a reason from an earlier start no longer applies.
+      const { start_reason: _reason, start_reason_by: _by, start_reason_on: _on, ...clean } = record.data;
+      void update("people_records", record.id, { status, data: clean }, `Moved to ${label.toLowerCase()}`);
+      return;
+    }
+    void update(tableOf(module), record.id, { status }, `Moved to ${label.toLowerCase()}`);
+  };
+  const startAnyway = async (reason: string) => {
+    const note = { start_reason: reason, start_reason_by: workspace.user.name, start_reason_on: todayKey() };
+    const details = { status: "working", data: { ...record.data, ...note } };
+    return Boolean(await update("people_records", record.id, details, "Started, and your reason is saved"));
+  };
 
   return (
     <>
@@ -151,7 +172,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
           </CardDescription>
           {canStep && (
             <CardAction>
-              <Button onClick={() => void moveTo(next.value, next.label)}>
+              <Button onClick={() => moveTo(next.value, next.label)}>
                 Next: {next.label}
                 <ArrowRight data-icon="inline-end" />
               </Button>
@@ -167,7 +188,7 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
                 variant={status.value === record.status ? "secondary" : "ghost"}
                 aria-pressed={status.value === record.status}
                 disabled={!canManage && !(canEdit && module.id === "development")}
-                onClick={() => status.value !== record.status && void moveTo(status.value, status.label)}
+                onClick={() => status.value !== record.status && moveTo(status.value, status.label)}
               >
                 {index < position && status.tone !== "bad" && <CircleCheck data-icon="inline-start" />}
                 {status.label}
@@ -176,6 +197,15 @@ export function RecordView({ moduleId, id }: Readonly<{ moduleId: string; id: st
           </div>
         </CardContent>
       </Card>
+
+      {isStarting && (
+        <StartGate
+          name={record.title}
+          gaps={startGaps(record)}
+          onClose={() => setIsStarting(false)}
+          onStart={startAnyway}
+        />
+      )}
 
       <LettingsWide record={record} />
 

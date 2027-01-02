@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { toast } from "@/components/ui/toast";
 import { formatDate, formatMoney, todayKey } from "@/lib/hr/format";
 import { describeInvoiceStatus, invoiceBalance, isOverdue } from "@/lib/hr/invoice";
 import type { Invoice } from "@/lib/hr/types";
@@ -104,6 +105,19 @@ export function InvoicesView() {
         ]),
     ]);
 
+  const withCis = data.invoices.filter(
+    (invoice) => ["issued", "paid"].includes(invoice.status) && Number(invoice.cis_deduction) > 0,
+  ).length;
+  const exportToXero = () => {
+    void download(`xero-invoices-${today}.csv`, toXeroRows(data));
+    if (withCis === 0) return;
+    toast.add({
+      type: "warning",
+      title: "CIS is not in the Xero file",
+      description: `${withCis} ${withCis === 1 ? "invoice has" : "invoices have"} CIS taken off. Xero will show the full amount, so send your accountant the Spreadsheet export too. It lists each deduction.`,
+    });
+  };
+
   return (
     <>
       <PageHeader
@@ -130,8 +144,8 @@ export function InvoicesView() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={exportInvoices}>Spreadsheet</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void download(`xero-invoices-${today}.csv`, toXeroRows(data))}>
-                Xero import file
+              <DropdownMenuItem onClick={exportToXero}>
+                {withCis > 0 ? "Xero import file (without CIS)" : "Xero import file"}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

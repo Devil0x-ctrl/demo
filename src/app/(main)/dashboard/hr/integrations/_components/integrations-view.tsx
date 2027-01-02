@@ -251,7 +251,8 @@ export function IntegrationsView({ canEmail, signInWith }: Readonly<{ canEmail: 
           }
         >
           <p className="text-muted-foreground">
-            Check the account code and VAT type in Xero before you approve them. CIS deductions are not in the file.
+            Check the account code and VAT type in Xero before you approve them. CIS deductions are not in the file, so
+            send your accountant the Spreadsheet export as well.
           </p>
         </Service>
         <Service

@@ -1,4 +1,3 @@
-import { getClearance } from "@/lib/hr/clearance";
 import { getEmployerChecks } from "@/lib/hr/employer-check";
 import { daysBetween, formatDate, formatMoney, formatMoneyWhole, startOfWeek } from "@/lib/hr/format";
 import { findIndustry } from "@/lib/hr/industries";
@@ -15,6 +14,7 @@ import {
   leaveBalance,
 } from "@/lib/hr/metrics";
 import { workforcePlan } from "@/lib/hr/planning";
+import { getReadiness } from "@/lib/hr/readiness";
 import { getWorkIssues, num, text, workUrl } from "@/lib/hr/work";
 
 import type { Part } from "./find-part";
@@ -496,12 +496,16 @@ const employerCheck: HelpWriter = ({ data, today }) => {
 
 const clearedToWork: HelpWriter = ({ data, can, industry, today }) => {
   if (!can.manageHr) return null;
-  const rows = getClearance(data, today);
+  const rows = getReadiness(data, today);
+  const papers = rows.filter((row) => row.state === "papers").length;
   const blocked = rows.filter((row) => row.state === "stop");
   const first = blocked[0] ?? rows.find((row) => row.state === "review");
-  let now = `All ${rows.length} people are cleared. Nothing to do today.`;
+  let now =
+    papers > 0
+      ? `Everyone has a right-to-work check, but ${many(papers, "person is", "people are")} missing other papers.`
+      : `All ${rows.length} people are cleared. Nothing to do today.`;
   if (blocked.length > 0) {
-    now = `${first?.name} ${startsWhen(blocked[0].starts, today)}, but is not cleared. ${blocked[0].reasons[0]}.`;
+    now = `${first?.name} ${startsWhen(blocked[0].starts, today)}, but is not cleared. ${blocked[0].reasons.find((reason) => reason !== "Already working")}.`;
     if (blocked.length > 1)
       now += ` ${blocked.length - 1} more ${blocked.length === 2 ? "is" : "are"} in the same position.`;
   } else if (first) {
@@ -509,12 +513,12 @@ const clearedToWork: HelpWriter = ({ data, can, industry, today }) => {
   }
   return {
     title: "Who is allowed to start work?",
-    what: `UK law expects a right-to-work check before people start. This page keeps track of it for your staff, and for outside help such as ${sectorWords(industry).outsideHelp}.`,
+    what: `UK law expects a right-to-work check before people start. This page tracks that, plus contracts, training and cards, for staff and outside help such as ${sectorWords(industry).outsideHelp}.`,
     now,
     steps: [
       step(
         "summary",
-        "The quick summary. People under Not cleared should not start yet. Cleared means the check is done.",
+        "The quick summary. People under Not cleared should not start yet. Cleared means nothing recorded is missing or out of date.",
       ),
       step(
         "row",

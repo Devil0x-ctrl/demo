@@ -5,22 +5,24 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { cn } from "cn";
-import { Download, ShieldCheck, UserPlus } from "lucide-react";
+import { Download, ListChecks, ShieldCheck, UserPlus } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { type ClearanceState, getClearance, RIGHT_TO_WORK_GUIDE, SUBCONTRACTOR_RULE_FROM } from "@/lib/hr/clearance";
+import { RIGHT_TO_WORK_GUIDE, SUBCONTRACTOR_RULE_FROM } from "@/lib/hr/clearance";
 import { formatDate, todayKey } from "@/lib/hr/format";
+import { getReadiness, type ReadyState } from "@/lib/hr/readiness";
 
 import { useHr } from "../../_components/hr-provider";
 import { EmptyState, PageHeader, RecordTable, StatGrid, StatusBadge, TwoLine } from "../../_components/page-kit";
 import { useDownload } from "../../_components/use-download";
 
-const STATES: Record<ClearanceState, { label: string; badge: string }> = {
+const STATES: Record<ReadyState, { label: string; badge: string }> = {
   stop: { label: "Not cleared", badge: "expired" },
-  review: { label: "Check the record", badge: "review" },
-  ending: { label: "Ends soon", badge: "review" },
+  review: { label: "Check right to work", badge: "review" },
+  ending: { label: "Right to work ends soon", badge: "review" },
+  papers: { label: "Papers missing", badge: "review" },
   cleared: { label: "Cleared", badge: "active" },
 };
 const LONG = { day: "numeric", month: "long", year: "numeric" } as const;
@@ -29,18 +31,18 @@ const LONG = { day: "numeric", month: "long", year: "numeric" } as const;
 export function ClearedView() {
   const { workspace, data, can } = useHr();
   const { canDownload, downloadExcel } = useDownload();
-  const [filter, setFilter] = useState<ClearanceState | "all">("all");
+  const [filter, setFilter] = useState<ReadyState | "all">("all");
 
   if (!can.manageHr) {
     return <EmptyState title="Right-to-work records are private" description="Only HR can see them." />;
   }
 
   const today = todayKey();
-  const rows = getClearance(data, today);
-  const count = (state: ClearanceState) => rows.filter((row) => row.state === state).length;
+  const rows = getReadiness(data, today);
+  const count = (...states: ReadyState[]) => rows.filter((row) => states.includes(row.state)).length;
 
   const downloadProof = () =>
-    void downloadExcel(`right-to-work-proof-${today}.xlsx`, [
+    void downloadExcel(`cleared-to-work-${today}.xlsx`, [
       {
         name: "Proof",
         rows: [
@@ -54,6 +56,7 @@ export function ClearedView() {
             "How, or permission",
             "Permission ends",
             "To do",
+            "Started before they were cleared",
           ],
           ...rows.map((row) => [
             row.name,
@@ -65,6 +68,7 @@ export function ClearedView() {
             row.route,
             row.ends,
             row.reasons.join(". "),
+            row.startedAnyway,
           ]),
         ],
       },
@@ -75,7 +79,7 @@ export function ClearedView() {
           [
             workspace.organisation.legal_name ?? workspace.organisation.name,
             today,
-            "A list of the checks recorded in the app. Keep the original evidence of each check as well.",
+            "A list of the checks recorded in the app. Cleared means: right to work checked, a contract on record, and no recorded training, document or card that is out of date. Keep the original evidence of each check as well.",
           ],
         ],
       },
@@ -86,7 +90,7 @@ export function ClearedView() {
       <PageHeader
         section="Compliance / Cleared to work"
         title="Cleared to work"
-        description="Who can start work, who cannot yet, and the proof for each person. Employees and subcontractors together."
+        description="Who can start work, who cannot yet, and the proof for each person. It looks at right to work, contracts, training and cards."
       >
         {canDownload && rows.length > 0 && (
           <Button variant="outline" onClick={downloadProof}>
@@ -103,9 +107,13 @@ export function ClearedView() {
       <StatGrid
         stats={[
           { label: "Not cleared", value: count("stop"), note: "Should not start yet" },
-          { label: "Check the record", value: count("review"), note: "Something is missing" },
-          { label: "Ends soon", value: count("ending"), note: "Within 60 days" },
-          { label: "Cleared", value: count("cleared"), note: `Of ${rows.length} people` },
+          {
+            label: "Check right to work",
+            value: count("review", "ending"),
+            note: "Incomplete, or ends within 60 days",
+          },
+          { label: "Papers missing", value: count("papers"), note: "Right to work is fine" },
+          { label: "Cleared", value: count("cleared"), note: `Nothing missing, of ${rows.length} people` },
         ]}
       />
 
@@ -119,7 +127,7 @@ export function ClearedView() {
           <NativeSelect
             aria-label="Filter people"
             value={filter}
-            onChange={(event) => setFilter(event.target.value as ClearanceState | "all")}
+            onChange={(event) => setFilter(event.target.value as ReadyState | "all")}
           >
             <NativeSelectOption value="all">Everyone</NativeSelectOption>
             {Object.entries(STATES).map(([value, { label }]) => (
@@ -139,7 +147,7 @@ export function ClearedView() {
             header: "Why",
             cell: (row) => (
               <span className="text-muted-foreground block max-w-72 whitespace-normal">
-                {row.reasons.join(". ") || "Check recorded and in date"}
+                {[...row.reasons, row.startedAnyway].filter(Boolean).join(". ") || "Everything recorded is in place"}
               </span>
             ),
           },
@@ -160,6 +168,15 @@ export function ClearedView() {
         ]}
       />
 
+      <Alert>
+        <ListChecks />
+        <AlertTitle>What “Cleared” means</AlertTitle>
+        <AlertDescription>
+          The right-to-work check is recorded and in date, there is a contract on record, and no recorded document,
+          training or certificate has run out. For subcontractors, say on their record if they need a skills card, such
+          as CSCS. The app cannot see a card or course that nobody has recorded, and a site may have its own rules.
+        </AlertDescription>
+      </Alert>
       <Alert>
         <ShieldCheck />
         <AlertTitle>Subcontractors now count too</AlertTitle>
