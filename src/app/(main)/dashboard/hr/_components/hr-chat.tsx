@@ -285,7 +285,10 @@ export function HrChat({ agent, chat, inPanel = false, testRole, opening }: Read
   };
 
   return (
-    <Card className={cn(inPanel && "min-h-0 flex-1 rounded-none border-0 pt-0 shadow-none ring-0")}>
+    <Card
+      data-help={inPanel ? undefined : "chat"}
+      className={cn(inPanel && "min-h-0 flex-1 rounded-none border-0 pt-0 shadow-none ring-0")}
+    >
       <CardHeader>
         {!inPanel && (
           <CardTitle className="flex items-center gap-2">

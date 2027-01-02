@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { HrChat } from "../_components/hr-chat";
+import { PageGuide } from "../_components/page-guide";
 
 export const metadata: Metadata = { title: "AI workspace" };
 
@@ -109,6 +110,7 @@ export default function Page() {
         <p className="mt-1 text-sm text-muted-foreground">
           Specialist tools for people decisions, compensation strategy and workforce insight.
         </p>
+        <PageGuide />
       </header>
 
       <HrChat agent="assistant" />

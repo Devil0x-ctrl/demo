@@ -14,7 +14,7 @@ import type { Permissions } from "../permissions";
 import { PLANS, raisedPay, workforcePlan } from "../planning";
 import { serviceDates } from "../six-months";
 import type { HrData, Workspace } from "../types";
-import { findIssues, managedModules, num, text, type WorkIssue } from "../work";
+import { findIssues, managedModules, num, text, type WorkIssue, workUrl } from "../work";
 
 export interface QuickLink {
   title: string;
@@ -83,6 +83,18 @@ export function quickAnswer(question: string, { data, workspace, can, pages }: C
     answer(issues.length > 0 ? `${found}: ${issues.length}.` : none, listIssues(issues, nameOf), [{ label, href }]);
 
   const lower = question.toLowerCase();
+  // The page helper asks about one kind of record by its name.
+  const about = /^what needs attention in (.+?)\?*$/.exec(lower.trim())?.[1];
+  const [subject] = about ? modules.filter((module) => module.title.toLowerCase() === about) : [];
+  if (subject) {
+    return fromIssues(
+      findIssues(data, [subject], today),
+      `Things to sort out in ${subject.title}`,
+      `Nothing needs attention in ${subject.title}.`,
+      `Open ${subject.title}`,
+      workUrl(subject.id),
+    );
+  }
   // A name has to be in the question as a whole word, or "Ali" would be found inside "holiday".
   const named = current.find((person) =>
     [person.first_name, person.last_name].some((name) => words.includes(stem(name.toLowerCase()))),

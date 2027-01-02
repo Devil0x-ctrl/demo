@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+import { PageGuide } from "../../../_components/page-guide";
+
 const risks = [
   "Potential discrimination or protected-characteristic concern",
   "Grievance, whistleblowing or safeguarding",
@@ -104,6 +106,7 @@ export function HrbpView() {
         <Badge variant="outline" className="mt-2">
           Not legal advice
         </Badge>
+        <PageGuide />
       </header>
       <Card>
         <CardHeader>

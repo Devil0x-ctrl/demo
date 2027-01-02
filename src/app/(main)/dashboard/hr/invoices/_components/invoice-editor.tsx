@@ -32,6 +32,7 @@ import { useHr } from "../../_components/hr-provider";
 import { PageHeader } from "../../_components/page-kit";
 import { ConfirmButton } from "../../_components/record-dialog";
 import { BillingDetailsButton, CustomerButton } from "./billing-forms";
+import { DesignButton } from "./design-button";
 import { isLine, LineEditor } from "./line-editor";
 import { LogoButton } from "./logo-button";
 
@@ -306,14 +307,17 @@ export function InvoiceEditor({ invoice, start }: Readonly<{ invoice?: Invoice; 
           <CardHeader>
             <CardTitle>Preview</CardTitle>
             <CardDescription>What your customer will see.</CardDescription>
-            <CardAction>
+            <CardAction className="flex flex-wrap justify-end gap-2">
               <LogoButton size="sm" />
+              <DesignButton size="sm" />
             </CardAction>
           </CardHeader>
           <CardContent>
             <div className="rounded-lg border">
               <InvoiceDocument
                 logo={profile?.logo}
+                design={profile?.invoice_design}
+                colour={profile?.invoice_colour}
                 invoice={{
                   ...complete,
                   ...calculateInvoice(complete),

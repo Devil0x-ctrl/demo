@@ -89,7 +89,7 @@ export function ClearedView() {
         description="Who can start work, who cannot yet, and the proof for each person. Employees and subcontractors together."
       >
         {canDownload && rows.length > 0 && (
-          <Button variant="outline" data-help="proof" onClick={downloadProof}>
+          <Button variant="outline" onClick={downloadProof}>
             <Download data-icon="inline-start" />
             Download proof
           </Button>

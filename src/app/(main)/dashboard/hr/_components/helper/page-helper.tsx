@@ -3,17 +3,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import { ArrowLeft, ArrowRight, MessageCircle, Sparkles, X } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 
 import { useAskStore } from "../ask-store";
-import { useHr } from "../hr-provider";
+import { findPart } from "./find-part";
 import { readMemory, saveMemory, useHelperStore } from "./helper-store";
-import { getPageHelp } from "./page-help";
 import { Spotlight } from "./spotlight";
+import { usePageHelp } from "./use-page-help";
 
 const DELAY = 900;
 const isBusy = () => document.querySelector('[role="dialog"]:not([data-help]), [role="alertdialog"]') !== null;
@@ -24,36 +23,37 @@ const isBusy = () => document.querySelector('[role="dialog"]:not([data-help]), [
  */
 export function PageHelper() {
   const id = useId();
-  const pathname = usePathname();
-  const { workspace, data, can } = useHr();
   const { isOpen, setOpen } = useHelperStore();
   const ask = useAskStore((store) => store.ask);
+  const openChat = useAskStore((store) => store.setOpen);
   const isAsking = useAskStore((store) => store.isOpen);
   const [step, setStep] = useState<number | null>(null);
   const card = useRef<HTMLElement>(null);
-  const help = getPageHelp(pathname, { data, can, industry: workspace.organisation.industry });
-  const canHelp = help !== null;
+  const page = usePageHelp();
+  const name = page?.key ?? null;
 
   useEffect(() => {
-    if (!canHelp) return;
+    if (!name) return;
     // A shared link can ask for the helper, even if this visitor has met it before.
     const isAskedFor = new URLSearchParams(window.location.search).has("help");
     const memory = readMemory();
-    if (!isAskedFor && (memory.isOff || memory.seen.includes(pathname))) return;
+    if (!isAskedFor && (memory.isOff || memory.seen.includes(name))) return;
     const timer = window.setTimeout(() => {
       if (isBusy()) return;
       setOpen(true);
-      saveMemory({ ...memory, seen: [...new Set([...memory.seen, pathname])] });
+      saveMemory({ ...memory, seen: [...new Set([...memory.seen, name])] });
     }, DELAY);
     return () => window.clearTimeout(timer);
-  }, [canHelp, pathname, setOpen]);
+  }, [name, setOpen]);
 
   // Leaving the page puts the helper away.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs for each page
   useEffect(
     () => () => {
       setOpen(false);
+      setStep(null);
     },
-    [setOpen],
+    [name, setOpen],
   );
 
   useEffect(() => {
@@ -67,10 +67,11 @@ export function PageHelper() {
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen, setOpen]);
 
-  if (!help || !isOpen || isAsking) return null;
+  if (!page || !isOpen || isAsking) return null;
+  const { help } = page;
 
   // Only parts that are on the page right now can be shown.
-  const steps = help.steps.filter(({ target }) => document.querySelector(`main ${target}`));
+  const steps = help.steps.filter(({ on }) => findPart(on));
   const current = step === null ? null : steps[step];
   const isLast = step === steps.length - 1;
   const close = () => {
@@ -85,7 +86,7 @@ export function PageHelper() {
 
   return (
     <>
-      {current && <Spotlight target={current.target} />}
+      {current && <Spotlight key={step} on={current.on} />}
       <section
         ref={card}
         role="dialog"
@@ -149,22 +150,27 @@ export function PageHelper() {
                 {help.what}
               </p>
             </div>
-            <p className="bg-muted rounded-xl p-3">
-              <span className="font-medium">Right now: </span>
-              {help.now}
-            </p>
+            {help.now && (
+              <p className="bg-muted rounded-xl p-3">
+                <span className="font-medium">Right now: </span>
+                {help.now}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               {steps.length > 0 && <Button onClick={() => go(0)}>Show me around</Button>}
-              <Button
-                variant="outline"
-                onClick={() => {
-                  close();
-                  ask(help.question);
-                }}
-              >
-                <MessageCircle data-icon="inline-start" />
-                Ask a question
-              </Button>
+              {help.question !== null && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    close();
+                    if (help.question) ask(help.question);
+                    else openChat(true);
+                  }}
+                >
+                  <MessageCircle data-icon="inline-start" />
+                  Ask a question
+                </Button>
+              )}
             </div>
             <button
               type="button"

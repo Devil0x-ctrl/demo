@@ -4,16 +4,18 @@ import { useEffect, useState } from "react";
 
 import { createPortal } from "react-dom";
 
+import { findPart, type Part } from "./find-part";
+
 const GAP = 6;
 /** Keeps the lit part clear of the bar at the top of the page. */
 const TOP = 88;
 
 /** Dims the page except for one part of it, and follows that part when the page moves. */
-export function Spotlight({ target }: Readonly<{ target: string }>) {
+export function Spotlight({ on }: Readonly<{ on: Part | Part[] }>) {
   const [box, setBox] = useState<DOMRect | null>(null);
 
   useEffect(() => {
-    const element = document.querySelector(`main ${target}`);
+    const element = findPart(on);
     if (!element) return;
     const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({
@@ -28,7 +30,7 @@ export function Spotlight({ target }: Readonly<{ target: string }>) {
       window.removeEventListener("scroll", measure);
       window.removeEventListener("resize", measure);
     };
-  }, [target]);
+  }, [on]);
 
   if (!box) return null;
   return createPortal(

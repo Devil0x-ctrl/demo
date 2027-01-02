@@ -189,6 +189,9 @@ export interface BillingProfile extends BaseRow {
   footer_note: string | null;
   /** A small PNG or JPG. Missing until the database has been updated. */
   logo?: string | null;
+  /** How invoices look. Missing until the database has been updated. */
+  invoice_design?: string | null;
+  invoice_colour?: string | null;
 }
 
 export interface Customer extends BaseRow {
@@ -212,7 +215,14 @@ export interface InvoiceLine {
 
 export type InvoiceSeller = Omit<
   BillingProfile,
-  "id" | "logo" | "payment_terms_days" | "invoice_prefix" | "next_invoice_number" | "next_proposal_number"
+  | "id"
+  | "logo"
+  | "invoice_design"
+  | "invoice_colour"
+  | "payment_terms_days"
+  | "invoice_prefix"
+  | "next_invoice_number"
+  | "next_proposal_number"
 >;
 export type InvoiceBuyer = Omit<Customer, "id">;
 

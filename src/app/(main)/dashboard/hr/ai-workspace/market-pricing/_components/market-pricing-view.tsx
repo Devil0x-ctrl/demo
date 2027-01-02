@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+import { PageGuide } from "../../../_components/page-guide";
+
 type Row = {
   id: number;
   role: string;
@@ -137,6 +139,7 @@ export function MarketPricingView() {
         <Badge variant="outline" className="mt-2">
           No third-party salary feed connected
         </Badge>
+        <PageGuide />
       </header>
       <Card>
         <CardHeader>

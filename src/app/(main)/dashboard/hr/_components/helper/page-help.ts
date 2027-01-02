@@ -1,97 +1,141 @@
-import { getClearance } from "@/lib/hr/clearance";
-import { daysBetween, todayKey } from "@/lib/hr/format";
-import type { Permissions } from "@/lib/hr/permissions";
-import type { HrData } from "@/lib/hr/types";
+import { AGENTS, type AgentId, isAgentId } from "@/lib/hr/ai/agents";
+import { formatDate, formatMoney } from "@/lib/hr/format";
+import { invoiceBalance, isOverdue } from "@/lib/hr/invoice";
 
-export interface HelpStep {
-  /** The part of the page to light up. A step is left out when its part is not on the page. */
-  target: string;
-  text: string;
-}
+import { COMPANY_PAGES } from "./company-pages";
+import type { HelpStep, PageHelp, Situation } from "./types";
+import { recordHelp, workPageHelp } from "./work-pages";
 
-export interface PageHelp {
-  title: string;
-  /** What it is for, in a sentence or two. */
-  what: string;
-  /** What is true on this page at this moment, worked out from the records. */
-  now: string;
-  steps: HelpStep[];
-  question: string;
-  /** The one useful thing to do next. */
-  action: { label: string; href: string } | null;
-}
+const ROOT = "/dashboard/hr";
 
-interface Situation {
-  data: HrData;
-  can: Permissions;
-  industry: string | null;
-}
-
-const OUTSIDE_HELP: Record<string, string> = {
-  construction: "groundworkers and scaffolders",
-  lettings: "cleaners and handymen",
-  charity: "freelance trainers and event crew",
-  healthcare: "agency nurses and carers",
-  education: "supply teachers and tutors",
+/** What the specialist pages have besides the chat. */
+const AGENT_STEPS: Partial<Record<AgentId, HelpStep[]>> = {
+  analytics: [
+    { on: "summary", text: "The main figures, worked out from your records." },
+    { on: { card: "Headcount" }, text: "Charts you can point at, or show as a table." },
+  ],
+  compensation: [
+    { on: { card: "Scenario" }, text: "Type a rise and a budget. Nothing is changed in your records." },
+    { on: "summary", text: "What the idea would cost in a year." },
+  ],
+  hrbp: [
+    { on: { card: "Case context" }, text: "Say what has happened, using initials and not names." },
+    { on: { card: "Structured manager action plan" }, text: "It sets out fair steps to follow, one by one." },
+  ],
+  "market-pricing": [
+    { on: { card: "Compare a role" }, text: "See if your pay is low, about right or high for a job." },
+    { on: { card: "Add a benchmark record" }, text: "Add pay figures you trust, and where they came from." },
+  ],
 };
 
-function startsWhen(starts: string | null, today: string): string {
-  if (!starts) return "has no start date";
-  const days = daysBetween(today, starts);
-  if (days < 0) return "has already started";
-  if (days === 0) return "starts today";
-  return days === 1 ? "starts tomorrow" : `starts in ${days} days`;
-}
-
-function clearedToWork({ data, can, industry }: Situation): PageHelp | null {
-  if (!can.manageHr) return null;
-  const today = todayKey();
-  const rows = getClearance(data, today);
-  const blocked = rows.filter((row) => row.state === "stop");
-  const unclear = rows.filter((row) => row.state === "review");
-  const first = blocked[0] ?? unclear[0];
-
-  let now = `All ${rows.length} people are cleared. Nothing to do today.`;
-  if (blocked.length > 0) {
-    now = `${first.name} ${startsWhen(first.starts, today)}, but is not cleared. ${first.reasons[0]}.`;
-    if (blocked.length > 1)
-      now += ` ${blocked.length - 1} more ${blocked.length === 2 ? "is" : "are"} in the same position.`;
-  } else if (first) {
-    now = `Nobody is stopped from working, but ${first.name}'s record has something missing.`;
-  }
-  const others = OUTSIDE_HELP[industry ?? ""] ?? "freelancers and agency workers";
-
+function agentHelp(agent: AgentId): PageHelp {
+  const { title, intro, suggestions } = AGENTS[agent];
+  const [example] = suggestions;
   return {
-    title: "Who is allowed to start work?",
-    what: `UK law expects a right-to-work check before people start. This page keeps track of it for your staff, and for outside help such as ${others}.`,
-    now,
+    title: `Meet the ${title}`,
+    what: intro,
     steps: [
+      ...(AGENT_STEPS[agent] ?? []),
       {
-        target: 'section[aria-label="Summary"]',
-        text: "The quick summary. People under Not cleared should not start yet. Cleared means the check is done.",
-      },
-      {
-        target: '[data-help="row"]',
-        text: first
-          ? `The person who needs you most is always at the top. Here it is ${first.name}. Press Sort out to record the check.`
-          : "Each person has a line here. Anyone who needs you moves to the top.",
-      },
-      {
-        target: '[data-help="proof"]',
-        text: "If the Home Office ever asks, this puts everyone's checks into one Excel file.",
+        on: "chat",
+        text: `Press a question or type your own, such as “${example.endsWith("?") ? example : `${example}.`}” It only knows what your own login may see.`,
       },
     ],
-    question: "Which subcontractors are not cleared?",
-    action: first ? { label: `Sort out ${first.name.split(" ")[0]}`, href: first.href } : null,
+    question: null,
   };
 }
 
-/** One entry for each page that has a helper. Only one page has it while it is being tried out. */
-const PAGES: Record<string, (situation: Situation) => PageHelp | null> = {
-  "cleared-to-work": clearedToWork,
-};
+function invoiceHelp(id: string, { data, can }: Situation): PageHelp | null {
+  if (!can.finance) return null;
+  const invoice = data.invoices.find((row) => row.id === id);
+  if (!invoice && id !== "new") return null;
+  if (!invoice || invoice.status === "draft") {
+    return {
+      title: "How do I write an invoice?",
+      what: "Fill in the left side and watch the finished invoice on the right. The sums and the VAT are done for you.",
+      steps: [
+        { on: { card: "Details" }, text: "Choose the customer. The due date is filled in from your usual terms." },
+        { on: { card: "What are you charging for?" }, text: "One line for each thing, with the price before VAT." },
+        { on: { card: "Preview" }, text: "Exactly what your customer will get. Press Design to change how it looks." },
+        {
+          on: { button: "Issue invoice" },
+          text: "This gives it a number, and after that it cannot be changed. Save draft if you are not ready.",
+        },
+      ],
+    };
+  }
+  const balance = formatMoney(invoiceBalance(invoice));
+  let now = `${balance} is due by ${formatDate(invoice.due_date)}.`;
+  if (invoice.status === "paid") now = "This one is paid.";
+  else if (invoice.status === "void") now = "This one was cancelled.";
+  else if (isOverdue(invoice)) now = `${balance} is late. It was due on ${formatDate(invoice.due_date)}.`;
+  return {
+    title: "What can I do with this invoice?",
+    what: "It is finished and locked. Send it, print it, and write down the money when it arrives.",
+    now,
+    steps: [
+      { on: { card: "Send it" }, text: "Email it. In your own company, customers also get a private link to open it." },
+      { on: { card: "Payment" }, text: "Record what they paid, even if it is only part of it." },
+      { on: { button: "Design" }, text: "Change how all your invoices look. The figures never change." },
+      { on: { button: "Print or save PDF" }, text: "Get a clean copy to print or attach." },
+    ],
+  };
+}
 
-export const hasPageHelp = (pathname: string) => Object.hasOwn(PAGES, pathname.replace("/dashboard/hr/", ""));
+function proposalHelp(id: string, { data, can }: Situation): PageHelp | null {
+  if (!can.viewWork) return null;
+  const proposal = data.proposals.find((row) => row.id === id);
+  if (!proposal && id !== "new") return null;
+  if (!proposal || proposal.status === "draft") {
+    return {
+      title: "How do I write a proposal?",
+      what: "Pick the kind of work and most of the words are written for you. Change anything you like.",
+      steps: [
+        { on: { card: "1. Who is it for?" }, text: "Choose the customer and how long the offer lasts." },
+        {
+          on: { card: "2. What will you do?" },
+          text: "What is included, and what is not. This avoids arguments later.",
+        },
+        { on: { card: "3. What will it cost?" }, text: "Add prices, or let the app work them out." },
+        { on: { card: "Preview" }, text: "What your customer will see." },
+      ],
+    };
+  }
+  return {
+    title: "Did they say yes?",
+    what: "The finished offer. Send it, see the answer, then turn a yes into an invoice.",
+    now: {
+      sent: "It is waiting for an answer.",
+      accepted: `They said yes. ${proposal.invoiced_percent}% has been invoiced so far.`,
+      declined: "They said no this time.",
+      withdrawn: "You took this one back.",
+    }[proposal.status],
+    steps: [
+      { on: { card: "Answer" }, text: "Their answer. If they told you by phone, you can record it here." },
+      { on: { card: "Get paid" }, text: "Invoice all of it, or only a part, such as a deposit." },
+      { on: { card: "Send it" }, text: "Email it, or copy the link." },
+    ],
+  };
+}
 
-export const getPageHelp = (pathname: string, situation: Situation): PageHelp | null =>
-  hasPageHelp(pathname) ? PAGES[pathname.replace("/dashboard/hr/", "")](situation) : null;
+/**
+ * The helper for a page, and the name it is remembered by. All records share one name, so opening
+ * twenty of them does not explain the same thing twenty times.
+ */
+export function getPageHelp(pathname: string, situation: Situation): { key: string; help: PageHelp } | null {
+  if (pathname !== ROOT && !pathname.startsWith(`${ROOT}/`)) return null;
+  const path = pathname.slice(ROOT.length + 1).replace(/\/$/, "");
+  const [section, id, rest] = path.split("/");
+  const named = (key: string, help: PageHelp | null) => help && { key, help };
+
+  if (Object.hasOwn(COMPANY_PAGES, path)) return named(path || "home", COMPANY_PAGES[path](situation));
+  if (section === "work" && id && rest) return named("record", recordHelp(id, rest, situation));
+  if (section === "work" && id) return named(path, workPageHelp(id, situation));
+  if (section === "invoices" && id && !rest) return named("invoice", invoiceHelp(id, situation));
+  if (section === "proposals" && id && !rest) return named("proposal", proposalHelp(id, situation));
+  if (section === "ai-workspace") {
+    const agent = id ?? "assistant";
+    return isAgentId(agent) && !rest ? named(`agent-${agent}`, agentHelp(agent)) : null;
+  }
+  return null;
+}

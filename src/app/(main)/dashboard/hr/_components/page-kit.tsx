@@ -28,7 +28,11 @@ export function PageHeader({
         <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
         <p className="text-muted-foreground max-w-2xl text-sm">{description}</p>
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      {children && (
+        <div data-help="actions" className="flex flex-wrap gap-2">
+          {children}
+        </div>
+      )}
       <PageGuide />
     </header>
   );
@@ -127,7 +131,12 @@ function MobileRecords<T extends { id: string }>({ rows, columns }: Readonly<{ r
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((row) => (
-        <li key={row.id} data-help="row" className="flex flex-col gap-2 rounded-lg border p-3 break-words">
+        <li
+          key={row.id}
+          data-help="row"
+          data-record={row.id}
+          className="flex flex-col gap-2 rounded-lg border p-3 break-words"
+        >
           {heading.cell(row)}
           {rest.map((column) =>
             column.header === "Actions" ? (
@@ -213,7 +222,7 @@ export function RecordTable<T extends { id: string }>({
             </TableHeader>
             <TableBody>
               {visible.map((row) => (
-                <TableRow key={row.id} data-help="row">
+                <TableRow key={row.id} data-help="row" data-record={row.id}>
                   {columns.map((column) => (
                     <TableCell
                       key={column.header}

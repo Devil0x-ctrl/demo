@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { findIndustry, INDUSTRIES } from "@/lib/hr/industries";
 
 import { useHr } from "../../_components/hr-provider";
+import { PageGuide } from "../../_components/page-guide";
 
 const organisationSizes = [
   {
@@ -75,6 +76,7 @@ export function OrganisationView() {
           </div>
           <Badge variant="outline">Setup · 2 sections</Badge>
         </div>
+        <PageGuide />
       </header>
 
       <Card>

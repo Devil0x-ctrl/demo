@@ -156,7 +156,7 @@ export function ModuleView({ moduleId }: Readonly<{ moduleId: string }>) {
             ]}
           />
           <RecordTable
-            title={`Your ${module.title.toLowerCase()}`}
+            title={`Your ${module.title.startsWith("HR") ? module.title : module.title.toLowerCase()}`}
             rows={shown}
             emptyTitle={rows.length === 0 ? `No ${module.title.toLowerCase()} yet` : "Nothing here"}
             emptyDescription={

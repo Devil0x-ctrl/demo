@@ -10,8 +10,7 @@ import { Button } from "@/components/ui/button";
 import { findModule } from "@/lib/hr/work";
 
 import { useHelperStore } from "./helper/helper-store";
-import { hasPageHelp } from "./helper/page-help";
-import { useHr } from "./hr-provider";
+import { usePageHelp } from "./helper/use-page-help";
 
 const ROOT = "/dashboard/hr/";
 
@@ -157,13 +156,12 @@ function getSteps(pathname: string): string[] | null {
 export function PageGuide() {
   const pathname = usePathname();
   const steps = getSteps(pathname);
-  const { workspace } = useHr();
+  const help = usePageHelp();
   const callHelper = useHelperStore((store) => store.setOpen);
   const [open, setOpen] = useState(false);
-  if (!steps) return null;
 
   // Where the demo has a helper for the page, this button brings it back.
-  if (workspace.mode === "demo" && hasPageHelp(pathname)) {
+  if (help) {
     return (
       <div className="w-full">
         <Button size="sm" variant="ghost" className="-ml-2" onClick={() => callHelper(true)}>
@@ -174,6 +172,7 @@ export function PageGuide() {
     );
   }
 
+  if (!steps) return null;
   return (
     <div className="flex w-full flex-col items-start gap-3">
       <Button size="sm" variant="ghost" className="-ml-2" aria-expanded={open} onClick={() => setOpen(!open)}>

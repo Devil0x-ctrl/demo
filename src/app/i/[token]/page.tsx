@@ -24,7 +24,7 @@ export default async function PublicInvoicePage({ params }: PageProps<"/i/[token
   const { data, error } = await supabase.rpc("get_public_invoice", { token });
   if (error) throw new Error("This invoice could not be loaded.");
   if (!data) notFound();
-  const invoice = data as PublicInvoice & { logo?: string | null };
+  const invoice = data as PublicInvoice & { logo?: string | null; design?: string | null; colour?: string | null };
 
   return (
     <main className="bg-muted min-h-dvh p-4 sm:p-8">
@@ -32,10 +32,10 @@ export default async function PublicInvoicePage({ params }: PageProps<"/i/[token
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-lg font-semibold">Invoice from {invoice.seller?.business_name}</h1>
           <PrintButton fileName={`Invoice ${invoice.number}`}>
-            <InvoiceDocument invoice={invoice} logo={invoice.logo} />
+            <InvoiceDocument invoice={invoice} logo={invoice.logo} design={invoice.design} colour={invoice.colour} />
           </PrintButton>
         </div>
-        <InvoiceDocument invoice={invoice} logo={invoice.logo} />
+        <InvoiceDocument invoice={invoice} logo={invoice.logo} design={invoice.design} colour={invoice.colour} />
         <p className="text-muted-foreground text-sm">
           Not expecting this? Check the bank details with the business by phone, using a number you already trust,
           before you pay.

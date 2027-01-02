@@ -454,6 +454,8 @@ export function createDemoStore(userId: string): HrStore {
         const {
           id: _profile,
           logo: _logo,
+          invoice_design: _design,
+          invoice_colour: _colour,
           payment_terms_days: _terms,
           invoice_prefix: prefix,
           next_invoice_number: next,
