@@ -1,0 +1,239 @@
+/* Shares the front page's colours and type. */
+.notice {
+  padding: 0.625rem 1rem;
+  background: var(--marker);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.opening {
+  padding-block: clamp(1.5rem, 4vw, 3rem) clamp(1.75rem, 4vw, 3rem);
+}
+
+.opening h1 {
+  font-size: clamp(2.25rem, 1.6rem + 3vw, 4.25rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.opening p {
+  max-width: 52ch;
+  margin-top: 1rem;
+  font-size: 1.1875rem;
+  text-wrap: pretty;
+}
+
+.finder {
+  display: grid;
+  gap: 2rem 3rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border-radius: 0.75rem;
+  background: var(--pine);
+  color: #ffffff;
+}
+
+.controls {
+  display: grid;
+  gap: 1.75rem;
+  align-content: start;
+}
+
+.controls h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.choices legend,
+.people label {
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+.choices label {
+  position: relative;
+  cursor: pointer;
+}
+
+.choices input {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.choices span {
+  display: flex;
+  min-height: 2.875rem;
+  align-items: center;
+  padding-inline: 1rem;
+  border: 1.5px solid #7da396;
+  border-radius: 0.5rem;
+}
+
+.choices label:hover span {
+  background: var(--pine-lift);
+}
+
+.choices input:checked + span {
+  border-color: var(--marker);
+  background: var(--marker);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.choices input:focus-visible + span {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.people {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0 1rem;
+}
+
+.people output {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.people input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 2.75rem;
+  cursor: pointer;
+  accent-color: var(--marker);
+}
+
+.finder input[type="range"]:focus-visible {
+  outline-color: var(--marker);
+}
+
+/* Set out like an invoice, because that is what the app makes. */
+.bill {
+  align-self: start;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.billTitle {
+  padding-bottom: 0.875rem;
+  border-bottom: 2px solid var(--ink);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.bill dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.bill dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.bill .total {
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+.total dd {
+  font-size: clamp(2.5rem, 2rem + 2vw, 3.75rem);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.note {
+  margin-block: 0.25rem 1.25rem;
+  color: var(--quiet);
+}
+
+.billTitle + .note {
+  margin-top: 1rem;
+}
+
+.included {
+  padding-top: 1.5rem;
+  border-top: 1px solid #3b6a5c;
+}
+
+.included h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.included ul {
+  display: grid;
+  gap: 0.625rem 2.5rem;
+  margin-top: 0.875rem;
+}
+
+.included li {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.included svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  margin-top: 0.25rem;
+  color: var(--marker);
+}
+
+@media (min-width: 56rem) {
+  .finder {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+
+  .included {
+    grid-column: 1 / -1;
+  }
+
+  .included ul {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.table {
+  width: 100%;
+  margin-top: 2rem;
+  border-top: 2px solid var(--ink);
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table :is(th, td) {
+  padding: 1rem 1rem 1rem 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.table thead th {
+  color: var(--quiet);
+  font-weight: 500;
+}
+
+.table tbody th {
+  font-weight: 600;
+}
